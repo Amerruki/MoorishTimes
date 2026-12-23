@@ -150,6 +150,8 @@
     lightboxImg = el('img', 'mt-lightbox__img', { alt: '' });
     var next = el('button', 'mt-lightbox__nav mt-lightbox__next', { type: 'button', 'aria-label': 'Image suivante' });
     next.textContent = '›';
+    lightboxImg.addEventListener('load', showCaption);
+    lightboxImg.addEventListener('error', showCaption);
     lightboxCaption = el('div', 'mt-lightbox__caption', { 'aria-live': 'polite' });
     lightboxCounter = el('div', 'mt-lightbox__counter');
 
@@ -187,6 +189,9 @@
     currentImages = images;
     currentIndex = index;
     lightbox.setAttribute('data-count', images.length);
+    lightbox.classList.toggle('captioned', images.some(function (image) { return image.caption; }));
+    lightbox.classList.remove('has-caption');
+    lightboxCaption.textContent = '';
     showImage();
     lightbox.classList.add('active');
     document.body.style.overflow = 'hidden';
@@ -205,10 +210,15 @@
   function showImage() {
     var image = currentImages[currentIndex];
     lightboxImg.src = image.url;
-    lightboxCaption.textContent = image.caption;
-    lightbox.classList.toggle('has-caption', !!image.caption);
     lightboxImg.alt = 'Image ' + (currentIndex + 1) + ' sur ' + currentImages.length;
     lightboxCounter.textContent = (currentIndex + 1) + ' / ' + currentImages.length;
+  }
+
+  // The caption waits for its picture, so it never sits under the previous one.
+  function showCaption() {
+    var caption = currentImages[currentIndex].caption;
+    lightboxCaption.textContent = caption;
+    lightbox.classList.toggle('has-caption', !!caption);
   }
 
   function attachHandlers(built) {

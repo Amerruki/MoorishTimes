@@ -184,7 +184,7 @@
 .mt-lightbox.has-caption .mt-lightbox__caption {
   display: block;
   flex: none;
-  max-width: min(88vw, 720px);
+  max-width: min(100vw - 152px, 720px);
   color: rgba(255, 255, 255, 0.85);
   font-family: 'Open Sans', sans-serif;
   font-size: 14px;
@@ -252,6 +252,23 @@
 
 .mt-lightbox__prev { left: 20px; }
 .mt-lightbox__next { right: 20px; }
+
+/* A phone held upright: the arrows go down beside the counter, clear of the caption */
+@media (max-width: 600px) and (orientation: portrait) {
+  .mt-lightbox.captioned .mt-lightbox__nav {
+    top: auto;
+    bottom: 8px;
+    transform: none;
+  }
+
+  .mt-lightbox.has-caption {
+    padding-bottom: 68px;
+  }
+
+  .mt-lightbox.has-caption .mt-lightbox__caption {
+    max-width: 88vw;
+  }
+}
 
 .mt-lightbox__counter {
   position: absolute;
