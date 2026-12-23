@@ -198,6 +198,10 @@
     gap: 8px;
     padding: 14px 0 42px;
   }
+
+  .mt-lightbox.has-caption .mt-lightbox__counter {
+    bottom: 6px;
+  }
 }
 
 .mt-lightbox__close {
