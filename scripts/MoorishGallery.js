@@ -1,6 +1,10 @@
 /*!
- * MoorishGallery v2.1 — CMS photo galleries as grid + lightbox.
+ * MoorishGallery v2.2 — CMS photo galleries as grid + lightbox.
  * One script, replaces both the 2021 slider-init paste and mt-gallery.js.
+ *
+ * v2.2: a picture's caption shows under it in the lightbox. It comes from the
+ * alt of the hidden image the template keeps in each CMS item; a picture with
+ * no alt, or an item with no image, opens without a caption.
  *
  * v2.1: galleries anchor on the CMS wrapper when the slider element is absent
  * — the 7 template slider components are now deletable in the Designer (the
@@ -51,31 +55,34 @@
     return url && url !== 'none' ? url : null;
   }
 
-  function imageUrls(wrapper) {
-    var urls = [];
+  function readImages(wrapper) {
+    var images = [];
     var items = wrapper.querySelectorAll('.w-dyn-item');
     for (var i = 0; i < items.length; i++) {
       var url = extractUrl(items[i].getAttribute('style') || '');
-      if (url) urls.push(url);
+      var source = items[i].querySelector('img');
+      var caption = ((source && source.getAttribute('alt')) || '').trim();
+      if (url) images.push({ url: url, caption: caption });
     }
-    return urls;
+    return images;
   }
 
-  function buildGallery(urls, n) {
+  function buildGallery(images, n) {
     var g = el('div', 'mt-gallery', {
-      'data-count': urls.length,
+      'data-count': images.length,
       role: 'group',
       'aria-label': 'Galerie photo ' + n
     });
-    for (var i = 0; i < urls.length; i++) {
+    for (var i = 0; i < images.length; i++) {
       var fig = el('figure', 'mt-gallery__item');
       var btn = el('button', 'mt-gallery__zoom', {
         type: 'button',
         'data-index': i,
-        'aria-label': 'Agrandir l’image ' + (i + 1) + ' sur ' + urls.length
+        'aria-label': 'Agrandir l’image ' + (i + 1) + ' sur ' + images.length +
+          (images[i].caption ? ': ' + images[i].caption : '')
       });
-      var img = el('img', null, { alt: '', loading: 'lazy', decoding: 'async' });
-      img.src = urls[i];
+      var img = el('img', null, { alt: images[i].caption, loading: 'lazy', decoding: 'async' });
+      img.src = images[i].url;
       btn.appendChild(img);
       fig.appendChild(btn);
       g.appendChild(fig);
@@ -95,13 +102,13 @@
       var conditionHidden =
         (slider && slider.className.indexOf('w-condition-invisible') !== -1) ||
         (!slider && wrapper && wrapper.className.indexOf('w-condition-invisible') !== -1);
-      var urls = wrapper ? imageUrls(wrapper) : [];
+      var images = wrapper ? readImages(wrapper) : [];
       var anchor = slider || wrapper;
 
-      if (anchor && urls.length && !conditionHidden) {
-        var gallery = buildGallery(urls, n);
+      if (anchor && images.length && !conditionHidden) {
+        var gallery = buildGallery(images, n);
         anchor.parentNode.insertBefore(gallery, anchor);
-        built.push({ gallery: gallery, urls: urls });
+        built.push({ gallery: gallery, images: images });
       }
       // Either way the platform slider machinery leaves the page.
       if (slider) slider.parentNode.removeChild(slider);
@@ -127,7 +134,7 @@
   }
 
   // ── Lightbox ──
-  var lightbox, lightboxImg, lightboxCounter, currentImages = [], currentIndex = 0;
+  var lightbox, lightboxImg, lightboxCaption, lightboxCounter, currentImages = [], currentIndex = 0;
 
   function createLightbox() {
     lightbox = el('div', 'mt-lightbox', {
@@ -143,11 +150,15 @@
     lightboxImg = el('img', 'mt-lightbox__img', { alt: '' });
     var next = el('button', 'mt-lightbox__nav mt-lightbox__next', { type: 'button', 'aria-label': 'Image suivante' });
     next.textContent = '›';
+    lightboxImg.addEventListener('load', showCaption);
+    lightboxImg.addEventListener('error', showCaption);
+    lightboxCaption = el('div', 'mt-lightbox__caption', { 'aria-live': 'polite' });
     lightboxCounter = el('div', 'mt-lightbox__counter');
 
     lightbox.appendChild(close);
     lightbox.appendChild(prev);
     lightbox.appendChild(lightboxImg);
+    lightbox.appendChild(lightboxCaption);
     lightbox.appendChild(next);
     lightbox.appendChild(lightboxCounter);
     document.body.appendChild(lightbox);
@@ -178,6 +189,9 @@
     currentImages = images;
     currentIndex = index;
     lightbox.setAttribute('data-count', images.length);
+    lightbox.classList.toggle('captioned', images.some(function (image) { return image.caption; }));
+    lightbox.classList.remove('has-caption');
+    lightboxCaption.textContent = '';
     showImage();
     lightbox.classList.add('active');
     document.body.style.overflow = 'hidden';
@@ -194,9 +208,17 @@
   }
 
   function showImage() {
-    lightboxImg.src = currentImages[currentIndex];
+    var image = currentImages[currentIndex];
+    lightboxImg.src = image.url;
     lightboxImg.alt = 'Image ' + (currentIndex + 1) + ' sur ' + currentImages.length;
     lightboxCounter.textContent = (currentIndex + 1) + ' / ' + currentImages.length;
+  }
+
+  // The caption waits for its picture, so it never sits under the previous one.
+  function showCaption() {
+    var caption = currentImages[currentIndex].caption;
+    lightboxCaption.textContent = caption;
+    lightbox.classList.toggle('has-caption', !!caption);
   }
 
   function attachHandlers(built) {
@@ -205,7 +227,7 @@
         entry.gallery.addEventListener('click', function (e) {
           var btn = e.target.closest && e.target.closest('.mt-gallery__zoom');
           if (!btn || !entry.gallery.contains(btn)) return;
-          openLightbox(entry.urls, parseInt(btn.getAttribute('data-index'), 10) || 0);
+          openLightbox(entry.images, parseInt(btn.getAttribute('data-index'), 10) || 0);
         });
       })(built[i]);
     }
