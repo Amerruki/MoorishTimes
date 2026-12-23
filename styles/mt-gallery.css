@@ -1,5 +1,5 @@
 /* ============================================
-   MT Gallery v2.3 — grid + lightbox for CMS photo
+   MT Gallery v2.4 — grid + lightbox for CMS photo
    galleries. v2.2: lone-image galleries and the
    single-column mobile stack show images at their
    natural aspect (no cover crop); multi-column
@@ -162,6 +162,42 @@
   border-radius: 4px;
   user-select: none;
   -webkit-user-drag: none;
+}
+
+/* v2.4: the caption sits under the picture, which gives up height for it */
+.mt-lightbox__caption {
+  display: none;
+}
+
+.mt-lightbox.has-caption {
+  flex-direction: column;
+  gap: 14px;
+  padding: 72px 0 52px;
+  box-sizing: border-box;
+}
+
+.mt-lightbox.has-caption .mt-lightbox__img {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.mt-lightbox.has-caption .mt-lightbox__caption {
+  display: block;
+  flex: none;
+  max-width: min(88vw, 720px);
+  color: rgba(255, 255, 255, 0.85);
+  font-family: 'Open Sans', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* A phone on its side: the picture may sit beside the close button */
+@media (max-height: 500px) {
+  .mt-lightbox.has-caption {
+    gap: 8px;
+    padding: 14px 0 42px;
+  }
 }
 
 .mt-lightbox__close {
