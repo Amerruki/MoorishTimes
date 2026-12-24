@@ -1,6 +1,10 @@
 /*!
- * MoorishGallery v2.2 — CMS photo galleries as grid + lightbox.
+ * MoorishGallery v2.3 — CMS photo galleries as grid + lightbox.
  * One script, replaces both the 2021 slider-init paste and mt-gallery.js.
+ *
+ * v2.3: labels follow the page language, and the keyboard stays inside the
+ * open lightbox: focus goes to Close, Tab loops over its buttons, and closing
+ * returns to the picture that opened it.
  *
  * v2.2: a picture's caption shows under it in the lightbox. It comes from the
  * alt of the hidden image the template keeps in each CMS item; a picture with
@@ -34,6 +38,25 @@
   'use strict';
 
   var MAX_GALLERIES = 20;
+  var LABELS = /^en/i.test(document.documentElement.lang) ? {
+    gallery: 'Photo gallery ',
+    enlarge: 'Enlarge image ',
+    image: 'Image ',
+    of: ' of ',
+    dialog: 'Image gallery',
+    close: 'Close',
+    prev: 'Previous image',
+    next: 'Next image'
+  } : {
+    gallery: 'Galerie photo ',
+    enlarge: 'Agrandir l’image ',
+    image: 'Image ',
+    of: ' sur ',
+    dialog: 'Galerie d’images',
+    close: 'Fermer',
+    prev: 'Image précédente',
+    next: 'Image suivante'
+  };
 
   function el(tag, className, attrs) {
     var node = document.createElement(tag);
@@ -71,14 +94,14 @@
     var g = el('div', 'mt-gallery', {
       'data-count': images.length,
       role: 'group',
-      'aria-label': 'Galerie photo ' + n
+      'aria-label': LABELS.gallery + n
     });
     for (var i = 0; i < images.length; i++) {
       var fig = el('figure', 'mt-gallery__item');
       var btn = el('button', 'mt-gallery__zoom', {
         type: 'button',
         'data-index': i,
-        'aria-label': 'Agrandir l’image ' + (i + 1) + ' sur ' + images.length +
+        'aria-label': LABELS.enlarge + (i + 1) + LABELS.of + images.length +
           (images[i].caption ? ': ' + images[i].caption : '')
       });
       var img = el('img', null, { alt: images[i].caption, loading: 'lazy', decoding: 'async' });
@@ -134,21 +157,22 @@
   }
 
   // ── Lightbox ──
-  var lightbox, lightboxImg, lightboxCaption, lightboxCounter, currentImages = [], currentIndex = 0;
+  var lightbox, lightboxClose, lightboxImg, lightboxCaption, lightboxCounter, opener, currentImages = [], currentIndex = 0;
 
   function createLightbox() {
     lightbox = el('div', 'mt-lightbox', {
       role: 'dialog',
       'aria-modal': 'true',
-      'aria-label': 'Galerie d’images'
+      'aria-label': LABELS.dialog
     });
 
-    var close = el('button', 'mt-lightbox__close', { type: 'button', 'aria-label': 'Fermer' });
+    var close = el('button', 'mt-lightbox__close', { type: 'button', 'aria-label': LABELS.close });
     close.textContent = '×';
-    var prev = el('button', 'mt-lightbox__nav mt-lightbox__prev', { type: 'button', 'aria-label': 'Image précédente' });
+    lightboxClose = close;
+    var prev = el('button', 'mt-lightbox__nav mt-lightbox__prev', { type: 'button', 'aria-label': LABELS.prev });
     prev.textContent = '‹';
     lightboxImg = el('img', 'mt-lightbox__img', { alt: '' });
-    var next = el('button', 'mt-lightbox__nav mt-lightbox__next', { type: 'button', 'aria-label': 'Image suivante' });
+    var next = el('button', 'mt-lightbox__nav mt-lightbox__next', { type: 'button', 'aria-label': LABELS.next });
     next.textContent = '›';
     lightboxImg.addEventListener('load', showCaption);
     lightboxImg.addEventListener('error', showCaption);
@@ -174,6 +198,7 @@
       if (e.key === 'Escape') closeLightbox();
       if (e.key === 'ArrowLeft') navigate(-1);
       if (e.key === 'ArrowRight') navigate(1);
+      if (e.key === 'Tab') keepFocusInside(e);
     });
     var touchStartX = 0;
     lightbox.addEventListener('touchstart', function (e) {
@@ -185,7 +210,21 @@
     }, { passive: true });
   }
 
-  function openLightbox(images, index) {
+  // Close and the arrows that show: a single picture hides its arrows.
+  function visibleButtons() {
+    return [].filter.call(lightbox.querySelectorAll('button'), function (b) { return b.offsetWidth; });
+  }
+
+  function keepFocusInside(e) {
+    var buttons = visibleButtons();
+    var at = buttons.indexOf(document.activeElement);
+    var to = at < 0 ? 0 : (at + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
+    e.preventDefault();
+    buttons[to].focus();
+  }
+
+  function openLightbox(images, index, from) {
+    opener = from;
     currentImages = images;
     currentIndex = index;
     lightbox.setAttribute('data-count', images.length);
@@ -193,13 +232,19 @@
     lightbox.classList.remove('has-caption');
     lightboxCaption.textContent = '';
     showImage();
+    // Only opacity fades in: while visibility fades too, its buttons take no focus.
+    lightbox.style.transition = 'opacity 0.3s ease';
     lightbox.classList.add('active');
     document.body.style.overflow = 'hidden';
+    lightboxClose.focus();
   }
 
   function closeLightbox() {
+    lightbox.style.transition = '';
     lightbox.classList.remove('active');
     document.body.style.overflow = '';
+    if (opener) opener.focus({ preventScroll: true });
+    opener = null;
   }
 
   function navigate(dir) {
@@ -210,7 +255,7 @@
   function showImage() {
     var image = currentImages[currentIndex];
     lightboxImg.src = image.url;
-    lightboxImg.alt = 'Image ' + (currentIndex + 1) + ' sur ' + currentImages.length;
+    lightboxImg.alt = LABELS.image + (currentIndex + 1) + LABELS.of + currentImages.length;
     lightboxCounter.textContent = (currentIndex + 1) + ' / ' + currentImages.length;
   }
 
@@ -227,7 +272,7 @@
         entry.gallery.addEventListener('click', function (e) {
           var btn = e.target.closest && e.target.closest('.mt-gallery__zoom');
           if (!btn || !entry.gallery.contains(btn)) return;
-          openLightbox(entry.images, parseInt(btn.getAttribute('data-index'), 10) || 0);
+          openLightbox(entry.images, parseInt(btn.getAttribute('data-index'), 10) || 0, btn);
         });
       })(built[i]);
     }
