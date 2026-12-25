@@ -1,6 +1,9 @@
 /*!
- * MoorishGallery v2.3 — CMS photo galleries as grid + lightbox.
+ * MoorishGallery v2.4 — CMS photo galleries as grid + lightbox.
  * One script, replaces both the 2021 slider-init paste and mt-gallery.js.
+ *
+ * v2.4: no fade when the reader asks for reduced motion, and a held Enter no
+ * longer opens and closes the viewer in a loop.
  *
  * v2.3: labels follow the page language, and the keyboard stays inside the
  * open lightbox: focus goes to Close, Tab loops over its buttons, and closing
@@ -194,6 +197,7 @@
     prev.addEventListener('click', function (e) { e.stopPropagation(); navigate(-1); });
     next.addEventListener('click', function (e) { e.stopPropagation(); navigate(1); });
     document.addEventListener('keydown', function (e) {
+      if (e.repeat && e.key === 'Enter' && togglesViewer(e.target)) e.preventDefault();
       if (!lightbox.classList.contains('active')) return;
       if (e.key === 'Escape') closeLightbox();
       if (e.key === 'ArrowLeft') navigate(-1);
@@ -208,6 +212,15 @@
       var diff = touchStartX - e.changedTouches[0].screenX;
       if (Math.abs(diff) > 50) navigate(diff > 0 ? 1 : -1);
     }, { passive: true });
+  }
+
+  function reducedMotion() {
+    return !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  // Focus jumps between a tile and Close, so a held Enter would open and close the viewer in a loop.
+  function togglesViewer(target) {
+    return target === lightboxClose || !!(target.closest && target.closest('.mt-gallery__zoom'));
   }
 
   // Close and the arrows that show: a single picture hides its arrows.
@@ -233,7 +246,7 @@
     lightboxCaption.textContent = '';
     showImage();
     // Only opacity fades in: while visibility fades too, its buttons take no focus.
-    lightbox.style.transition = 'opacity 0.3s ease';
+    if (!reducedMotion()) lightbox.style.transition = 'opacity 0.3s ease';
     lightbox.classList.add('active');
     document.body.style.overflow = 'hidden';
     lightboxClose.focus();
