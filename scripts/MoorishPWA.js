@@ -1,105 +1,133 @@
-// MoorishPWA v1.2 — installed-app chrome for The Moorish Times.
-// v1.2: cog + bookmark redrawn as inline stroke SVGs (site style, sized to the
-// circle); FR copy « publications » per owner; served same-origin at
-// /pwa/app.js by the mt-pwa worker, which injects var MT_APP_PIN — the update
-// toast compares that against /pwa/release.json (script-src pin as fallback).
-// v1.1: update toast, utm launch-param tidy + pwa_context analytics,
-// SW updateViaCache:'none' + visible-hour update polls.
-// Replaces MoorishPush (v1.0.x): the bell is retired for two honest controls.
+// MoorishPWA v2.0: alerts, resume reading, and the installed site's own controls.
 //
-//   ⚙ bottom-LEFT  — app settings: a small panel with two tabs.
-//        Alertes     — publication alerts by section (Articles: Histoire,
-//                      Culture · Actualités: Politique, Économie, Sport,
-//                      Actualité) or everything. Permission is requested only
-//                      when the reader first enables something.
-//        Sauvegardés — the reading list (see below).
-//   🔖 bottom-RIGHT — on article/news pages only: bookmark the piece into
-//        IndexedDB. Article-scoped control, article-side placement.
+//   Every browser    one line at the top of an article left halfway takes the
+//                    reader back to it. The place stays on the device.
+//   Not on iPhone    a quiet line at the end of each piece turns alerts on. The
+//   or iPad          browser asks for permission only after a tap. The native app
+//                    owns those devices.
+//   Installable      an install row in the menu, and in the footer on computers,
+//                    shown only when the browser offers the install.
+//   Installed site   "read later" at the end of each piece, saved pieces and
+//                    alerts in the menu, the latest articles kept for offline.
 //
-// Installed app only (display-mode: standalone); the website never sees any
-// of it. iOS is excluded — the native app owns that platform. All DOM is
-// built with createElement/textContent — no innerHTML anywhere. Loaded
-// commit-pinned from jsDelivr in the site-wide footer.
+// The service worker (pwa/sw.js) makes and serves the offline copies. All DOM is
+// built with createElement and textContent. Served same-origin at /pwa/app.js by
+// the mt-pwa worker, which injects MT_APP_PIN for the update toast.
 
 (function () {
   'use strict';
 
-  // ---- gates --------------------------------------------------------------
   if (!/(^|\.)moorishtimes\.com$/.test(location.hostname)) return;
   var standalone =
     (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
     window.navigator.standalone === true;
-  if (!standalone) return;
   var ua = navigator.userAgent || '';
   var isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  if (isIOS) return;
-
-  var canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-
-  if ('clearAppBadge' in navigator) {
-    try { navigator.clearAppBadge(); } catch (e) { /* garnish */ }
-  }
+  var hasWorker = 'serviceWorker' in navigator;
+  var canPush = !isIOS && hasWorker && 'PushManager' in window && 'Notification' in window;
+  var installed = standalone && !isIOS;
 
   var EN = location.pathname === '/en' || location.pathname.indexOf('/en/') === 0;
+  var PIECE = /^(?:\/en)?\/(articles|news)\/[^/]+$/.exec(location.pathname);
   var API = location.origin + '/app-api/v1';
-  var LS_SECTIONS = 'mt-alert-sections';
+  var LS_ALERTS = 'mt-alerts';
   var LS_SYNCED = 'mt-push-synced-at';
+  var LS_READING = 'mt-reading';
   var WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-  var ALL = ['hist', 'cult', 'pol', 'eco', 'sport', 'actu'];
+  var ARTICLE_TOPICS = ['art-hist', 'art-cult', 'art-pol'];
+  var NEWS_TOPICS = ['pol', 'eco', 'sport', 'actu'];
+  var ALL = ARTICLE_TOPICS.concat(NEWS_TOPICS);
 
   var T = EN
     ? {
-        settings: 'Settings', alerts: 'Alerts', saved: 'Saved',
-        all: 'All publications', articles: 'Articles', news: 'News',
-        sections: { hist: 'History', cult: 'Culture', pol: 'Politics', eco: 'Economy', sport: 'Sport', actu: 'News wire' },
-        noPush: 'Alerts are not supported in this browser.',
+        next: 'Get notified of the next article', front: 'Get notified of front-page briefs',
+        alertMe: 'Alert me', alertFor: 'Alert me about', turnOn: 'Turn on', turnOff: 'Turn off',
+        on: 'Alerts on: ', change: 'Change', frontShort: 'front page',
+        failed: 'Not possible right now. Try again later.',
         denied: 'Notifications are blocked in your browser settings.',
-        empty: 'No saved articles yet. Tap the bookmark on any piece to keep it here.',
-        bookmark: 'Save this article', bookmarked: 'Saved - tap to remove', remove: 'Remove',
+        noPush: 'Alerts are not supported in this browser.',
+        later: 'Read later', keep: 'Save', keeping: 'Saving\u2026', kept: 'Saved, readable offline', keptOnly: 'Saved', remove: 'Remove',
+        stopped: 'You stopped at \u201c', stoppedEnd: '\u201d', stoppedPlain: 'You left this article halfway', resume: 'Resume',
+        install: 'Install The Moorish Times', saved: 'My saved articles', alerts: 'Alerts', close: 'Close',
+        all: 'Everything', articles: 'Articles', news: 'News', featured: 'Front page',
+        topics: { 'art-hist': 'History', 'art-cult': 'Culture', 'art-pol': 'Politics', pol: 'Politics', eco: 'Economy', sport: 'Sport', actu: 'News wire' },
+        empty: 'No saved articles yet. Choose \u201cRead later\u201d at the end of a piece to keep it here.',
+        offline: 'Readable offline', edition: 'Ready to read offline',
       }
     : {
-        settings: 'Réglages', alerts: 'Alertes', saved: 'Sauvegardés',
-        all: 'Toutes les publications', articles: 'Articles', news: 'Actualités',
-        sections: { hist: 'Histoire', cult: 'Culture', pol: 'Politique', eco: 'Économie', sport: 'Sport', actu: 'Actualité' },
+        next: '\u00catre notifi\u00e9 du prochain article', front: '\u00catre notifi\u00e9 des d\u00e9p\u00eaches \u00e0 la une',
+        alertMe: 'M\u2019alerter', alertFor: 'M\u2019alerter pour', turnOn: 'Activer', turnOff: 'D\u00e9sactiver',
+        on: 'Alertes activ\u00e9es: ', change: 'Modifier', frontShort: '\u00e0 la une',
+        failed: 'Impossible pour le moment. R\u00e9essayez plus tard.',
+        denied: 'Les notifications sont bloqu\u00e9es dans les r\u00e9glages du navigateur.',
         noPush: 'Les alertes ne sont pas prises en charge par ce navigateur.',
-        denied: 'Les notifications sont bloquées dans les réglages du navigateur.',
-        empty: 'Aucun article sauvegardé. Touchez le marque-page sur un article pour le garder ici.',
-        bookmark: 'Sauvegarder cet article', bookmarked: 'Sauvegardé — toucher pour retirer', remove: 'Retirer',
+        later: 'Lire plus tard', keep: 'Garder', keeping: 'Un instant\u2026', kept: 'Gard\u00e9, lisible hors ligne', keptOnly: 'Gard\u00e9', remove: 'Retirer',
+        stopped: 'Vous en \u00e9tiez \u00e0 \u00ab\u00a0', stoppedEnd: '\u00a0\u00bb', stoppedPlain: 'Vous aviez commenc\u00e9 cet article', resume: 'Reprendre',
+        install: 'Installer The Moorish Times', saved: 'Mes articles gard\u00e9s', alerts: 'Alertes', close: 'Fermer',
+        all: 'Tout', articles: 'Articles', news: 'Actualit\u00e9s', featured: '\u00c0 la une',
+        topics: { 'art-hist': 'Histoire', 'art-cult': 'Culture', 'art-pol': 'Politique', pol: 'Politique', eco: '\u00c9conomie', sport: 'Sport', actu: 'Actualit\u00e9' },
+        empty: 'Aucun article gard\u00e9. Choisissez \u00ab\u00a0Lire plus tard\u00a0\u00bb \u00e0 la fin d\u2019un article pour le retrouver ici.',
+        offline: 'Lisible hors ligne', edition: '\u00c0 lire sans connexion',
       };
-  var GROUPS = [
-    { label: T.articles, keys: ['hist', 'cult'] },
-    { label: T.news, keys: ['pol', 'eco', 'sport', 'actu'] },
-  ];
+
+  /* The browser fires this early and once a page, so it is caught before anything else runs. */
+  var installEvent = null;
+  if (!isIOS && !standalone) {
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      installEvent = e;
+      renderRows();
+    });
+    window.addEventListener('appinstalled', function () {
+      installEvent = null;
+      renderRows();
+    });
+  }
 
   // ---- styles -------------------------------------------------------------
   var css = '' +
-    '.mt-app-fab{position:fixed;z-index:999;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.28);' +
-    ' background:#151515;color:#F8DB5A;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;' +
-    ' box-shadow:0 2px 10px rgba(0,0,0,.35);transition:transform .15s ease,background .2s ease}' +
-    '.mt-app-fab svg{width:21px;height:21px;display:block}' +
-    '#mt-app-mark.mt-on svg .mt-fillable{fill:currentColor}' +
-    '.mt-app-fab:hover{transform:scale(1.08)}' +
-    '#mt-app-cog{bottom:16px;left:16px}' +
-    '#mt-app-mark{bottom:88px;right:16px}' +
-    '#mt-app-mark.mt-on{background:#1D7BBC;color:#fff;border-color:#1D7BBC}' +
-    '#mt-app-panel{position:fixed;z-index:1000;bottom:68px;left:16px;width:min(320px,calc(100vw - 32px));' +
-    ' background:#151515;color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:3px;' +
-    ' box-shadow:0 8px 32px rgba(0,0,0,.5);font-family:\'Open Sans\',-apple-system,\'Segoe UI\',sans-serif}' +
-    '#mt-app-panel .mt-tabs{display:flex;border-bottom:1px solid rgba(255,255,255,.14)}' +
-    '#mt-app-panel .mt-tabs button{flex:1;background:none;border:0;color:#C9C4BC;font:600 12px/1 inherit;' +
-    ' letter-spacing:.12em;text-transform:uppercase;padding:13px 0;cursor:pointer;border-bottom:2px solid transparent}' +
-    '#mt-app-panel .mt-tabs button.mt-active{color:#fff;border-bottom-color:#1D7BBC}' +
-    '#mt-app-panel .mt-body{padding:14px 16px 16px;max-height:52vh;overflow:auto}' +
-    '.mt-row{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:14px}' +
-    '.mt-row input{accent-color:#1D7BBC;width:16px;height:16px;margin:0}' +
-    '.mt-group{margin:10px 0 2px;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#777}' +
-    '.mt-master{border-bottom:1px solid rgba(255,255,255,.14);padding-bottom:10px;margin-bottom:4px;font-weight:600}' +
-    '.mt-note{font-size:12.5px;color:#C9C4BC;line-height:1.5;margin:6px 0 0}' +
-    '.mt-saved-item{display:flex;align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}' +
-    '.mt-saved-item a{color:#fff;text-decoration:none;font-size:13.5px;line-height:1.45;flex:1}' +
-    '.mt-saved-item a:hover{color:#4FA3D9}' +
-    '.mt-saved-item button{background:none;border:0;color:#777;cursor:pointer;font-size:14px;padding:0 2px}' +
-    '.mt-saved-item button:hover{color:#F24137}' +
+    '.mt-app-lines{box-sizing:border-box;clear:both;max-width:var(--mt-measure,590px);margin:0 auto 18px}' +
+    '.mt-app-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;border-top:1px solid var(--mt-line,#e4e4e4);' +
+    ' padding:6px 0;color:var(--dark,#151515);font:400 14px/20px \'Open Sans\',sans-serif;text-align:left}' +
+    '.mt-app-lines .mt-app-line:last-child{border-bottom:1px solid var(--mt-line,#e4e4e4)}' +
+    '.mt-app-line svg{flex:none;width:20px;height:20px;color:var(--dim-grey,#7c6f65)}' +
+    '.mt-app-line.mt-is-on svg .mt-fillable{fill:currentColor}' +
+    '.mt-app-line>span{flex:1 1 150px}' +
+    '.mt-app-line button{min-height:44px;border:0;background:none;padding:0 0 0 8px;color:var(--mt-link,#1669a3);' +
+    ' font:700 14px/20px \'Open Sans\',sans-serif;cursor:pointer}' +
+    '.mt-app-line button:disabled{opacity:.6;cursor:default}' +
+    '.mt-app-line .mt-chips{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%;margin:0 0 4px}' +
+    '.mt-app-line .mt-chips button{padding:0 14px;border:1px solid var(--mt-line,#e4e4e4);border-radius:3px;color:var(--mt-soft,#4a4a4a);font-weight:600}' +
+    '.mt-app-line .mt-chips button[aria-pressed="true"]{border-color:var(--pacha-blue,#1d7bbc);color:var(--mt-link,#1669a3)}' +
+    '.mt-app-line .mt-chips button[aria-pressed="true"]::before{content:"\\2713\\00a0"}' +
+    '.mt-app-line button.mt-go{background:var(--pacha-blue,#1d7bbc);color:#fff}' +
+    '.mt-app-line button.mt-go{padding:0 22px;border-radius:3px;margin:2px 0 8px}' +
+    '.mt-app-line button:focus-visible,.mt-app-row:focus-visible,#mt-app-panel :focus-visible{outline:2px solid var(--pacha-blue,#1d7bbc);outline-offset:2px}' +
+    '@media (max-width:624px){article.page-content .mt-app-lines{margin-right:var(--mt-app-side,17px);margin-left:var(--mt-app-side,17px)}article.news-article .mt-app-lines{--mt-app-side:9px}}' +
+    '.mt-app-rows{display:flex;flex-direction:column;align-items:flex-start;clear:both}' +
+    '.nav-menu .mt-app-rows{border-top:1px solid rgba(255,255,255,.18);margin:14px 0 0;padding:8px 0}' +
+    '.mt-app-rows:empty{display:none}' +
+    '.mt-app-row{min-height:44px;border:0;background:none;padding:0;color:#f8db5a;font:600 16px/22px \'Open Sans\',sans-serif;text-align:left;cursor:pointer}' +
+    'footer .mt-app-rows{flex-direction:row;flex-wrap:wrap;gap:0 26px;flex:1 1 100%;width:100%;grid-column:1/-1}' +
+    'footer .mt-app-row{font-size:13px}' +
+    '@media (max-width:991px){footer .mt-app-rows{display:none}}' +
+    '#mt-app-panel{box-sizing:border-box;width:min(400px,calc(100vw - 32px));max-height:min(80vh,620px);margin:auto;padding:0;overflow:auto;' +
+    ' background:#201f1d;color:#ebe5db;border:1px solid #3b3936;border-radius:10px;font:400 14px/20px \'Open Sans\',sans-serif}' +
+    '#mt-app-panel::backdrop{background:rgba(0,0,0,.6)}' +
+    '#mt-app-panel .mt-tabs{display:flex;border-bottom:1px solid #3b3936}' +
+    '#mt-app-panel .mt-tabs button{flex:1;min-height:48px;background:none;border:0;border-bottom:2px solid transparent;color:#bdb6ab;font:600 14px/20px \'Open Sans\',sans-serif;cursor:pointer}' +
+    '#mt-app-panel .mt-tabs button[aria-selected="true"]{color:#fff;border-bottom-color:#62a9dc}' +
+    '#mt-app-panel .mt-tabs .mt-close{flex:0 0 48px;color:#fff}' +
+    '#mt-app-panel .mt-body{padding:14px 18px 18px}' +
+    '#mt-app-panel label{display:flex;align-items:center;gap:12px;min-height:44px;margin:0;color:#ebe5db;' +
+    ' font:400 15px/20px \'Open Sans\',sans-serif;letter-spacing:normal;text-transform:none}' +
+    '#mt-app-panel input{width:18px;height:18px;margin:0;accent-color:#62a9dc}' +
+    '#mt-app-panel h2{margin:14px 0 2px;color:#a79b8e;font:700 13px/20px \'Open Sans\',sans-serif;text-transform:none}' +
+    '#mt-app-panel p{margin:8px 0;color:#bdb6ab;font-size:14px;line-height:21px}' +
+    '#mt-app-panel .mt-saved{display:flex;align-items:center;gap:12px;border-top:1px solid #3b3936;padding:10px 0}' +
+    '#mt-app-panel .mt-saved a{flex:1;color:#ebe5db;font-weight:600;line-height:20px;text-decoration:none}' +
+    '#mt-app-panel .mt-saved small{display:block;color:#a79b8e;font-size:13px;font-weight:400}' +
+    '#mt-app-panel .mt-saved button{min-width:44px;min-height:44px;border:0;background:none;color:#bdb6ab;font:600 13px/20px \'Open Sans\',sans-serif;cursor:pointer}' +
     '#mt-update-toast{position:fixed;z-index:1001;left:50%;transform:translateX(-50%);bottom:74px;' +
     ' display:flex;align-items:center;gap:14px;background:#151515;color:#fff;border:1px solid rgba(255,255,255,.22);' +
     ' border-radius:3px;box-shadow:0 8px 32px rgba(0,0,0,.5);padding:12px 14px 12px 18px;font-size:14px;' +
@@ -108,6 +136,7 @@
     ' padding:9px 20px;font:600 13px/1 inherit;letter-spacing:.04em}' +
     '#mt-update-toast .mt-up:hover{background:#125A8C}' +
     '#mt-update-toast .mt-x{background:none;border:0;color:#777;cursor:pointer;font-size:15px;padding:0 2px}';
+
   var styleEl = document.createElement('style');
   styleEl.textContent = css;
   document.head.appendChild(styleEl);
@@ -138,18 +167,36 @@
     });
     return svg;
   }
-  function settingsIcon() { // two sliders — the house-minimal « réglages » mark
+  function bellIcon() {
     return svgIcon([
-      ['line', { x1: 4, y1: 8, x2: 20, y2: 8 }],
-      ['circle', { cx: 14.6, cy: 8, r: 2.6, fill: '#151515' }],
-      ['line', { x1: 4, y1: 16, x2: 20, y2: 16 }],
-      ['circle', { cx: 9.4, cy: 16, r: 2.6, fill: '#151515' }],
+      ['path', { d: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z', 'class': 'mt-fillable' }],
+      ['path', { d: 'M10 20.5h4' }],
     ]);
   }
   function bookmarkIcon() {
     return svgIcon([
       ['path', { d: 'M7 4.5h10a1 1 0 0 1 1 1V20l-6-4.4L6 20V5.5a1 1 0 0 1 1-1z', 'class': 'mt-fillable' }],
     ]);
+  }
+  function button(text, onClick, className) {
+    var b = el('button', className, text);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  function clearChildren(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+  function readStore(key, fallback) {
+    try {
+      var v = JSON.parse(localStorage.getItem(key) || 'null');
+      return v === null || typeof v !== 'object' ? fallback : v;
+    } catch (e) {
+      return fallback;
+    }
+  }
+  function writeStore(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage is full or off */ }
   }
 
   // ---- IndexedDB bookmarks ------------------------------------------------
@@ -178,17 +225,38 @@
   function putBookmark(b) { return idbOp('readwrite', function (s) { return s.put(b); }); }
   function delBookmark(url) { return idbOp('readwrite', function (s) { return s.delete(url); }); }
 
-  // ---- alert preferences --------------------------------------------------
-  function savedSections() {
-    try {
-      var v = JSON.parse(localStorage.getItem(LS_SECTIONS) || 'null');
-      if (Array.isArray(v)) return v.filter(function (s) { return ALL.indexOf(s) !== -1; });
-    } catch (e) { /* fallthrough */ }
-    return [];
+  // ---- offline copies, made by the service worker ---------------------------
+  function askWorker(message, patience) {
+    if (!hasWorker) return Promise.resolve(null);
+    return new Promise(function (resolve) {
+      var channel = new MessageChannel();
+      var timer = setTimeout(function () { resolve(null); }, patience || 120000);
+      channel.port1.onmessage = function (e) {
+        clearTimeout(timer);
+        resolve(e.data);
+      };
+      navigator.serviceWorker.ready.then(function (reg) {
+        reg.active.postMessage(message, [channel.port2]);
+      });
+    });
   }
-  function storeSections(list) {
-    try { localStorage.setItem(LS_SECTIONS, JSON.stringify(list)); } catch (e) {}
+
+  // ---- alerts ---------------------------------------------------------------
+  function alertPrefs() {
+    var v = readStore(LS_ALERTS, {});
+    var topics = Array.isArray(v.topics) ? v.topics : [];
+    return {
+      topics: ALL.filter(function (t) { return topics.indexOf(t) !== -1; }),
+      front: v.front === true,
+      locale: v.locale === 'en' || v.locale === 'fr' ? v.locale : EN ? 'en' : 'fr',
+    };
   }
+  /* What the page may claim: nothing, while the browser has no subscription to send to. */
+  var alertsDown = false;
+  function shownPrefs() {
+    return alertsDown ? { topics: [], front: false } : alertPrefs();
+  }
+  function isOff(prefs) { return prefs.topics.length === 0 && !prefs.front; }
 
   function b64urlToUint8(s) {
     var pad = s.length % 4 === 0 ? '' : '===='.slice(s.length % 4);
@@ -198,7 +266,7 @@
     return out;
   }
 
-  function registerWithBackend(sub, sections) {
+  function registerWithBackend(sub, prefs) {
     var j = sub.toJSON();
     return fetch(API + '/web-push/subscriptions', {
       method: 'POST',
@@ -206,203 +274,476 @@
       body: JSON.stringify({
         endpoint: j.endpoint,
         keys: { p256dh: j.keys.p256dh, auth: j.keys.auth },
-        locale: EN ? 'en' : 'fr',
-        sections: sections,
+        locale: prefs.locale,
+        sections: prefs.topics,
+        breaking: prefs.front,
       }),
     }).then(function (r) {
-      if (r.ok) { try { localStorage.setItem(LS_SYNCED, String(Date.now())); } catch (e) {} }
-      return r.ok;
+      if (!r.ok) throw new Error('refused');
+      try { localStorage.setItem(LS_SYNCED, String(Date.now())); } catch (e) {}
     });
   }
 
-  /** Make reality match `sections`: subscribe/re-register, or tear down on []. */
-  function applySections(sections) {
-    return navigator.serviceWorker.ready.then(function (reg) {
-      return reg.pushManager.getSubscription().then(function (existing) {
-        if (sections.length === 0) {
-          if (!existing) return true;
-          return fetch(API + '/web-push/subscriptions', {
-            method: 'DELETE',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ endpoint: existing.endpoint }),
-          }).catch(function () {}).then(function () { return existing.unsubscribe(); })
-            .then(function () { return true; });
-        }
-        if (existing) return registerWithBackend(existing, sections);
-        return Notification.requestPermission().then(function (perm) {
-          if (perm !== 'granted') return false;
-          return fetch(API + '/web-push/vapid-public-key')
-            .then(function (r) { return r.json(); })
-            .then(function (j) {
-              return reg.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: b64urlToUint8(j.key),
-              });
-            })
-            .then(function (sub) { return registerWithBackend(sub, sections); });
+  function workerReady() {
+    return new Promise(function (resolve, reject) {
+      setTimeout(function () { reject(new Error('no worker')); }, 10000);
+      navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+        .then(function () { return navigator.serviceWorker.ready; })
+        .then(resolve, reject);
+    });
+  }
+
+  function unsubscribe(sub) {
+    if (!sub) return Promise.resolve();
+    return fetch(API + '/web-push/subscriptions', {
+      method: 'DELETE',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ endpoint: sub.endpoint }),
+    }).catch(function () {}).then(function () { return sub.unsubscribe(); });
+  }
+
+  function subscribe(reg, prefs) {
+    return fetch(API + '/web-push/vapid-public-key')
+      .then(function (r) {
+        if (!r.ok) throw new Error('no key');
+        return r.json();
+      })
+      .then(function (j) {
+        return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToUint8(j.key) });
+      })
+      .then(function (sub) {
+        return registerWithBackend(sub, prefs).catch(function (e) {
+          return sub.unsubscribe().then(function () { throw e; });
         });
       });
-    });
   }
 
-  // ---- panel --------------------------------------------------------------
-  var panel = null;
-
-  function closePanel() {
-    if (panel) { panel.remove(); panel = null; }
-  }
-
-  function clearChildren(node) {
-    while (node.firstChild) node.removeChild(node.firstChild);
-  }
-
-  function checkboxRow(labelText, value, checked, extraClass) {
-    var label = el('label', 'mt-row' + (extraClass ? ' ' + extraClass : ''));
-    var input = document.createElement('input');
-    input.type = 'checkbox';
-    if (value) { input.className = 'mt-sec'; input.value = value; }
-    else input.id = 'mt-all';
-    input.checked = checked;
-    label.appendChild(input);
-    label.appendChild(document.createTextNode(' ' + labelText));
-    return label;
-  }
-
-  function renderAlertsTab(body) {
-    clearChildren(body);
-    if (!canPush) { body.appendChild(el('p', 'mt-note', T.noPush)); return; }
-    if (Notification.permission === 'denied') { body.appendChild(el('p', 'mt-note', T.denied)); return; }
-    var sections = savedSections();
-    body.appendChild(checkboxRow(T.all, null, sections.length === ALL.length, 'mt-master'));
-    GROUPS.forEach(function (g) {
-      body.appendChild(el('div', 'mt-group', g.label));
-      g.keys.forEach(function (k) {
-        body.appendChild(checkboxRow(T.sections[k], k, sections.indexOf(k) !== -1));
+  /* Resolves to 'ok', 'denied', 'dismissed' or 'failed'. The choice is kept only on 'ok', so
+     what the page shows is what the server holds. */
+  function applyAlerts(prefs) {
+    prefs.locale = EN ? 'en' : 'fr';
+    var ask = isOff(prefs) || Notification.permission === 'granted'
+      ? Promise.resolve('granted')
+      : Promise.resolve(Notification.requestPermission());
+    return ask.then(function (permission) {
+      if (permission === 'denied') return 'denied';
+      if (permission !== 'granted') return 'dismissed';
+      return workerReady().then(function (reg) {
+        return reg.pushManager.getSubscription().then(function (sub) {
+          if (isOff(prefs)) return unsubscribe(sub);
+          return sub ? registerWithBackend(sub, prefs) : subscribe(reg, prefs);
+        });
+      }).then(function () {
+        alertsDown = false;
+        writeStore(LS_ALERTS, prefs);
+        return 'ok';
       });
-    });
-    wireAlerts(body);
+    }).catch(function () { return 'failed'; });
   }
 
-  function renderSavedTab(body) {
-    clearChildren(body);
-    allBookmarks().then(function (items) {
-      if (!items || items.length === 0) {
-        body.appendChild(el('p', 'mt-note', T.empty));
-        return;
+  function names(topics) {
+    return topics.map(function (t) { return T.topics[t]; }).join(', ');
+  }
+  function onlyArticles(topics) {
+    return topics.filter(function (t) { return ARTICLE_TOPICS.indexOf(t) !== -1; });
+  }
+
+  function alertLine(isArticle) {
+    var line = el('div', 'mt-app-line');
+    line.setAttribute('role', 'group');
+    line.setAttribute('aria-label', T.alerts);
+
+    function status(text) {
+      var span = el('span', null, text);
+      span.setAttribute('role', 'status');
+      return span;
+    }
+    function draw(note, focus) {
+      clearChildren(line);
+      var prefs = shownPrefs();
+      var mine = isArticle ? onlyArticles(prefs.topics) : prefs.front ? ['front'] : [];
+      line.classList.toggle('mt-is-on', mine.length > 0);
+      line.appendChild(bellIcon());
+      var action;
+      if (note) line.appendChild(status(note));
+      else if (mine.length) line.appendChild(status(T.on + (isArticle ? names(mine) : T.frontShort)));
+      else line.appendChild(el('span', null, isArticle ? T.next : T.front));
+      if (isArticle) action = button(mine.length ? T.change : T.alertMe, choose);
+      else action = button(mine.length ? T.turnOff : T.alertMe, function () { save(shownPrefs().topics, !mine.length, action); });
+      if (note !== T.denied) line.appendChild(action);
+      if (focus) action.focus({ preventScroll: true });
+    }
+    function save(topics, front, pressed) {
+      pressed.disabled = true;
+      applyAlerts({ topics: topics, front: front }).then(function (result) {
+        var here = line.contains(document.activeElement) || document.activeElement === document.body;
+        draw(result === 'denied' ? T.denied : result === 'failed' ? T.failed : '', here);
+      });
+    }
+    function choose() {
+      var prefs = shownPrefs();
+      var had = onlyArticles(prefs.topics);
+      var picked = had.length ? had.slice() : ARTICLE_TOPICS.slice();
+      clearChildren(line);
+      line.appendChild(el('span', null, T.alertFor));
+      var chips = el('div', 'mt-chips');
+      var go = button('', function () {
+        var now = shownPrefs();
+        var others = now.topics.filter(function (t) { return ARTICLE_TOPICS.indexOf(t) === -1; });
+        save(picked.concat(others), now.front, go);
+      }, 'mt-go');
+      function label() {
+        go.textContent = picked.length || !had.length ? T.turnOn : T.turnOff;
+        go.disabled = !picked.length && !had.length;
       }
-      items.sort(function (a, b) { return b.savedAt - a.savedAt; });
-      items.forEach(function (b) {
-        var row = el('div', 'mt-saved-item');
-        var a = el('a', null, b.title);
-        a.href = b.url;
-        var x = el('button', null, '✕');
-        x.type = 'button';
-        x.setAttribute('aria-label', T.remove);
-        x.onclick = function () {
-          delBookmark(b.url).then(function () {
-            row.remove();
-            if (markBtn && b.url === location.pathname) setMark(false);
-          });
-        };
-        row.appendChild(a);
-        row.appendChild(x);
-        body.appendChild(row);
+      ARTICLE_TOPICS.forEach(function (topic) {
+        var chip = button(T.topics[topic], function () {
+          var at = picked.indexOf(topic);
+          if (at === -1) picked.push(topic);
+          else picked.splice(at, 1);
+          chip.setAttribute('aria-pressed', String(at === -1));
+          label();
+        });
+        chip.setAttribute('aria-pressed', String(picked.indexOf(topic) !== -1));
+        chips.appendChild(chip);
       });
+      line.appendChild(chips);
+      line.appendChild(go);
+      label();
+      chips.firstChild.focus();
+    }
+    draw();
+    return line;
+  }
+
+  /* The browser can drop a subscription or a permission on its own. */
+  function syncAlerts() {
+    if (!canPush) return;
+    var prefs = alertPrefs();
+    if (isOff(prefs)) return;
+    if (Notification.permission !== 'granted') {
+      writeStore(LS_ALERTS, { topics: [], front: false });
+      redrawLines();
+      return;
+    }
+    var lost = false;
+    workerReady().then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (sub) {
+        lost = !sub;
+        if (!sub) return subscribe(reg, prefs);
+        var last = 0;
+        try { last = parseInt(localStorage.getItem(LS_SYNCED) || '0', 10) || 0; } catch (e) {}
+        if (Date.now() - last > WEEK_MS) return registerWithBackend(sub, prefs);
+      });
+    }).catch(function () {
+      /* The choice is kept, and the next page tries again. */
+      if (!lost) return;
+      alertsDown = true;
+      redrawLines();
     });
   }
 
-  function wireAlerts(body) {
-    var boxes = body.querySelectorAll('.mt-sec');
-    var master = body.querySelector('#mt-all');
-    if (!master) return;
-    function current() {
-      var out = [];
-      boxes.forEach(function (b) { if (b.checked) out.push(b.value); });
-      return out;
-    }
-    function sync() {
-      var list = current();
-      master.checked = list.length === ALL.length;
-      storeSections(list);
-      applySections(list).then(function (ok) {
-        if (ok === false) { // permission refused: reset the UI to reality
-          boxes.forEach(function (b) { b.checked = false; });
-          master.checked = false;
-          storeSections([]);
-          if (Notification.permission === 'denied') renderAlertsTab(body);
-        }
-      });
-    }
-    master.addEventListener('change', function () {
-      boxes.forEach(function (b) { b.checked = master.checked; });
-      sync();
-    });
-    boxes.forEach(function (b) { b.addEventListener('change', sync); });
-  }
-
-  function openPanel() {
-    if (panel) { closePanel(); return; }
-    panel = el('div');
-    panel.id = 'mt-app-panel';
-    var tabs = el('div', 'mt-tabs');
-    var body = el('div', 'mt-body');
-
-    function makeTab(name, label, render) {
-      var b = el('button', null, label);
-      b.type = 'button';
-      b.setAttribute('data-tab', name);
-      b.addEventListener('click', function () {
-        tabs.querySelectorAll('button').forEach(function (o) { o.classList.remove('mt-active'); });
-        b.classList.add('mt-active');
-        render(body);
-      });
-      tabs.appendChild(b);
-      return b;
-    }
-    var alertsBtn = makeTab('alerts', T.alerts, renderAlertsTab);
-    makeTab('saved', T.saved, renderSavedTab);
-
-    panel.appendChild(tabs);
-    panel.appendChild(body);
-    document.body.appendChild(panel);
-    alertsBtn.classList.add('mt-active');
-    renderAlertsTab(body);
-  }
-
-  // ---- bookmark control ---------------------------------------------------
-  var ARTICLE_RE = /^(\/en)?\/(articles|news)\/[^/]+$/;
-  var markBtn = null;
-
-  function setMark(on) {
-    markBtn.classList.toggle('mt-on', on);
-    markBtn.title = on ? T.bookmarked : T.bookmark;
-    markBtn.setAttribute('aria-label', markBtn.title);
-  }
-
+  // ---- read later -----------------------------------------------------------
   function pageTitle() {
     var og = document.querySelector('meta[property="og:title"]');
     var t = (og && og.content) || document.title;
     return t.replace(/\s*[-—|]\s*The Moorish Times.*$/i, '').trim() || t;
   }
 
-  function makeMark() {
-    markBtn = el('button', 'mt-app-fab');
-    markBtn.id = 'mt-app-mark';
-    markBtn.type = 'button';
-    markBtn.appendChild(bookmarkIcon());
-    document.body.appendChild(markBtn);
-    getBookmark(location.pathname).then(function (b) { setMark(!!b); });
-    markBtn.addEventListener('click', function () {
-      getBookmark(location.pathname).then(function (b) {
-        if (b) return delBookmark(location.pathname).then(function () { setMark(false); });
-        return putBookmark({
-          url: location.pathname,
-          title: pageTitle(),
-          locale: EN ? 'en' : 'fr',
-          savedAt: Date.now(),
-        }).then(function () { setMark(true); });
+  function saveOffline(bookmark) {
+    return askWorker({ type: 'MT_SAVE', path: bookmark.url, title: bookmark.title }).then(function (answer) {
+      if (!answer || !answer.ok) return false;
+      bookmark.offlineAt = Date.now();
+      return getBookmark(bookmark.url).then(function (still) {
+        if (!still) {
+          askWorker({ type: 'MT_FORGET', path: bookmark.url });
+          return false;
+        }
+        return putBookmark(bookmark).then(function () { return true; });
       });
     });
+  }
+  function forget(url) {
+    askWorker({ type: 'MT_FORGET', path: url });
+    return delBookmark(url);
+  }
+
+  function laterLine() {
+    var line = el('div', 'mt-app-line');
+    var path = location.pathname;
+    function draw(bookmark, busy) {
+      clearChildren(line);
+      line.classList.toggle('mt-is-on', !!bookmark);
+      line.appendChild(bookmarkIcon());
+      var text = el('span', null, busy ? T.keeping : bookmark ? (bookmark.offlineAt ? T.kept : T.keptOnly) : T.later);
+      text.setAttribute('role', 'status');
+      line.appendChild(text);
+      line.appendChild(button(bookmark ? T.remove : T.keep, function () {
+        if (bookmark) return forget(path).then(function () { draw(null); });
+        var fresh = { url: path, title: pageTitle(), locale: EN ? 'en' : 'fr', savedAt: Date.now() };
+        putBookmark(fresh).then(function () {
+          draw(fresh, true);
+          return saveOffline(fresh);
+        }).then(function () { return getBookmark(path); }).then(function (b) { draw(b); });
+      }));
+    }
+    getBookmark(path).then(function (bookmark) {
+      draw(bookmark);
+      if (bookmark && navigator.onLine !== false) saveOffline(bookmark).then(function (ok) { if (ok) draw(bookmark); });
+    });
+    return line;
+  }
+
+  // ---- resume reading -------------------------------------------------------
+  function readingBlocks() {
+    var out = [];
+    var texts = document.querySelectorAll('article.page-content .post-text:not(.references)');
+    Array.prototype.forEach.call(texts, function (text) {
+      Array.prototype.forEach.call(text.children, function (block) { out.push(block); });
+    });
+    return out;
+  }
+
+  function resumeReading() {
+    if (!PIECE || PIECE[1] !== 'articles') return;
+    var article = document.querySelector('article.page-content');
+    var blocks = readingBlocks();
+    if (!article || blocks.length < 12) return;
+    var path = location.pathname;
+    var EDGE = 120;
+    var places = readStore(LS_READING, {});
+    var place = places[path];
+    /* True from the start: this script can run after the reader has begun to scroll. */
+    var moved = true;
+
+    function headingAt(index) {
+      for (var i = index; i >= 0; i--) {
+        if (/^H[23]$/.test(blocks[i].tagName) && blocks[i].textContent.trim()) return blocks[i].textContent.trim();
+      }
+      return '';
+    }
+    if (place && place.of === blocks.length && blocks[place.at] && !location.hash && window.pageYOffset < 200) {
+      var line = el('div', 'mt-app-lines');
+      var row = el('div', 'mt-app-line');
+      var heading = headingAt(place.at);
+      row.appendChild(el('span', null, heading ? T.stopped + heading + T.stoppedEnd : T.stoppedPlain));
+      row.appendChild(button(T.resume, function () {
+        var top = blocks[place.at].getBoundingClientRect().top;
+        line.remove();
+        top = blocks[place.at].getBoundingClientRect().top;
+        window.scrollTo(0, top + window.pageYOffset - EDGE + 10);
+      }));
+      line.appendChild(row);
+      article.insertBefore(line, article.firstChild);
+    }
+
+    function remember() {
+      if (!moved) return;
+      moved = false;
+      var at = -1;
+      for (var i = 0; i < blocks.length; i++) {
+        if (blocks[i].getBoundingClientRect().top > EDGE) break;
+        at = i;
+      }
+      places = readStore(LS_READING, {});
+      if (at < 3) return;
+      if (at > blocks.length - 4) delete places[path];
+      else places[path] = { at: at, of: blocks.length, on: Date.now() };
+      Object.keys(places).sort(function (a, b) { return places[b].on - places[a].on; }).slice(30)
+        .forEach(function (old) { delete places[old]; });
+      writeStore(LS_READING, places);
+    }
+    window.addEventListener('scroll', function () { moved = true; }, { passive: true });
+    setInterval(remember, 3000);
+    window.addEventListener('pagehide', remember);
+  }
+
+  // ---- panel ----------------------------------------------------------------
+  var panel = null;
+
+  function renderAlerts(body) {
+    clearChildren(body);
+    if (!canPush) { body.appendChild(el('p', null, T.noPush)); return; }
+    if (Notification.permission === 'denied') { body.appendChild(el('p', null, T.denied)); return; }
+    var prefs = shownPrefs();
+    var boxes = [];
+    var note = el('p');
+    note.setAttribute('role', 'status');
+
+    function row(text, value, checked) {
+      var label = el('label');
+      var input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = value;
+      input.checked = checked;
+      label.appendChild(input);
+      label.appendChild(document.createTextNode(text));
+      body.appendChild(label);
+      return input;
+    }
+    var master = row(T.all, 'all', prefs.front && prefs.topics.length === ALL.length);
+    body.appendChild(el('h2', null, T.articles));
+    ARTICLE_TOPICS.forEach(function (t) { boxes.push(row(T.topics[t], t, prefs.topics.indexOf(t) !== -1)); });
+    body.appendChild(el('h2', null, T.news));
+    boxes.push(row(T.featured, 'front', prefs.front));
+    NEWS_TOPICS.forEach(function (t) { boxes.push(row(T.topics[t], t, prefs.topics.indexOf(t) !== -1)); });
+    body.appendChild(note);
+
+    function save() {
+      var chosen = boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
+      var next = { topics: chosen.filter(function (v) { return v !== 'front'; }), front: chosen.indexOf('front') !== -1 };
+      master.checked = chosen.length === boxes.length;
+      var focused = document.activeElement;
+      boxes.concat(master).forEach(function (b) { b.disabled = true; });
+      applyAlerts(next).then(function (result) {
+        if (result === 'ok') {
+          boxes.concat(master).forEach(function (b) { b.disabled = false; });
+          if (body.contains(focused) && document.activeElement === document.body) focused.focus();
+          return;
+        }
+        renderAlerts(body);
+        if (result === 'failed') body.lastChild.textContent = T.failed;
+      });
+    }
+    master.addEventListener('change', function () {
+      boxes.forEach(function (b) { b.checked = master.checked; });
+      save();
+    });
+    boxes.forEach(function (b) { b.addEventListener('change', save); });
+  }
+
+  function savedRow(item, note, onRemove) {
+    var row = el('div', 'mt-saved');
+    var link = el('a', null, item.title);
+    link.href = item.url;
+    if (note) link.appendChild(el('small', null, note));
+    row.appendChild(link);
+    if (onRemove) row.appendChild(button(T.remove, function () { onRemove(row); }));
+    return row;
+  }
+
+  function renderSaved(body, current) {
+    clearChildren(body);
+    Promise.all([allBookmarks(), askWorker({ type: 'MT_EDITION_LIST', locale: EN ? 'en' : 'fr' }, 1500)]).then(function (both) {
+      if (!current()) return;
+      clearChildren(body);
+      var items = (both[0] || []).sort(function (a, b) { return b.savedAt - a.savedAt; });
+      if (!items.length) body.appendChild(el('p', null, T.empty));
+      items.forEach(function (b) {
+        body.appendChild(savedRow(b, b.offlineAt ? T.offline : '', function (row) {
+          forget(b.url).then(function () {
+            row.remove();
+            renderLines();
+          });
+        }));
+      });
+      var saved = items.map(function (b) { return b.url; });
+      var edition = ((both[1] && both[1].items) || []).filter(function (i) { return saved.indexOf(i.url) === -1; });
+      if (!edition.length) return;
+      body.appendChild(el('h2', null, T.edition));
+      edition.forEach(function (i) { body.appendChild(savedRow(i, '')); });
+    });
+  }
+
+  function openPanel(which) {
+    if (panel) panel.remove();
+    panel = document.createElement('dialog');
+    panel.id = 'mt-app-panel';
+    panel.setAttribute('aria-label', which === 'saved' ? T.saved : T.alerts);
+    var tabs = el('div', 'mt-tabs');
+    var list = el('div');
+    list.setAttribute('role', 'tablist');
+    list.style.cssText = 'display:flex;flex:1';
+    var body = el('div', 'mt-body');
+    body.setAttribute('role', 'tabpanel');
+    var tabButtons = [];
+    var selected = '';
+    function select(name) {
+      selected = name;
+      tabButtons.forEach(function (b) { b.setAttribute('aria-selected', String(b.name === name)); });
+      if (name === 'saved') renderSaved(body, function () { return selected === 'saved'; });
+      else renderAlerts(body);
+    }
+    [['saved', T.saved], ['alerts', T.alerts]].forEach(function (tab) {
+      var b = button(tab[1], function () { select(tab[0]); });
+      b.name = tab[0];
+      b.setAttribute('role', 'tab');
+      tabButtons.push(b);
+      list.appendChild(b);
+    });
+    tabs.appendChild(list);
+    var close = button('\u2715', function () { panel.close(); }, 'mt-close');
+    close.setAttribute('aria-label', T.close);
+    tabs.appendChild(close);
+    panel.appendChild(tabs);
+    panel.appendChild(body);
+    panel.addEventListener('click', function (e) { if (e.target === panel) panel.close(); });
+    panel.addEventListener('close', renderLines);
+    document.body.appendChild(panel);
+    select(which);
+    panel.showModal();
+  }
+
+  // ---- lines at the end of a piece, rows in the menu and the footer -----------
+  var lines = null;
+  function renderLines() {
+    var comments = PIECE && document.querySelector('article.page-content .comment-section');
+    if (!comments || isIOS) return;
+    if (!lines) {
+      lines = el('div', 'mt-app-lines');
+      comments.parentNode.insertBefore(lines, comments);
+    }
+    clearChildren(lines);
+    if (canPush && Notification.permission !== 'denied') lines.appendChild(alertLine(PIECE[1] === 'articles'));
+    if (installed && 'indexedDB' in window) lines.appendChild(laterLine());
+  }
+
+  /* A choice being made stays on the screen. */
+  function redrawLines() {
+    if (lines && !lines.querySelector('.mt-chips')) renderLines();
+  }
+
+  var rowHosts = [];
+  function mountRows() {
+    var social = document.querySelector('.nav-menu .nav-social');
+    var footer = document.querySelector('footer.footer-v2');
+    if (social) {
+      rowHosts.push(el('div', 'mt-app-rows'));
+      social.parentNode.insertBefore(rowHosts[rowHosts.length - 1], social);
+    }
+    if (footer) {
+      rowHosts.push(el('div', 'mt-app-rows'));
+      footer.appendChild(rowHosts[rowHosts.length - 1]);
+    }
+  }
+  function renderRows() {
+    rowHosts.forEach(function (host) {
+      clearChildren(host);
+      if (installEvent) {
+        host.appendChild(button(T.install, function () {
+          var event = installEvent;
+          installEvent = null;
+          event.prompt();
+          event.userChoice.then(renderRows, renderRows);
+        }, 'mt-app-row'));
+      }
+      if (installed) {
+        host.appendChild(button(T.saved, function () { openPanel('saved'); }, 'mt-app-row'));
+        host.appendChild(button(T.alerts, function () { openPanel('alerts'); }, 'mt-app-row'));
+      }
+    });
+  }
+
+  // ---- the latest articles, kept for offline ----------------------------------
+  function keepEdition() {
+    var locale = EN ? 'en' : 'fr';
+    if (navigator.connection && navigator.connection.saveData) return;
+    askWorker({ type: 'MT_EDITION', locale: locale });
+    navigator.serviceWorker.ready.then(function (reg) {
+      if (!reg.periodicSync) return;
+      return reg.periodicSync.register('mt-edition-' + locale, { minInterval: 12 * 60 * 60 * 1000 })
+        .then(function () { return reg.periodicSync.unregister('mt-edition-' + (EN ? 'fr' : 'en')); });
+    }).catch(function () { /* the browser keeps this for sites it sees used often */ });
   }
 
   // ---- update toast (« Nous avons fait une mise à jour ») -----------------
@@ -507,38 +848,27 @@
     } catch (e) { /* analytics is garnish */ }
   }
 
-  // ---- boot ---------------------------------------------------------------
-  window.addEventListener('load', function () {
-    var cog = el('button', 'mt-app-fab');
-    cog.id = 'mt-app-cog';
-    cog.type = 'button';
-    cog.appendChild(settingsIcon());
-    cog.title = T.settings;
-    cog.setAttribute('aria-label', T.settings);
-    cog.addEventListener('click', openPanel);
-    document.body.appendChild(cog);
-
-    if (ARTICLE_RE.test(location.pathname)) makeMark();
-
+  // ---- boot -----------------------------------------------------------------
+  function boot() {
+    resumeReading();
+    if (isIOS) return;
+    if ('clearAppBadge' in navigator) {
+      navigator.clearAppBadge().catch(function () { /* garnish */ });
+    }
+    mountRows();
+    renderRows();
+    renderLines();
+    syncAlerts();
+    window.addEventListener('storage', function (e) { if (e.key === LS_ALERTS) redrawLines(); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) redrawLines(); });
+    if (!installed) return;
     launchAnalytics();
     wireUpdateChecks();
-    // Re-assert the registration with updateViaCache:'none' so the SW's own
-    // update checks always hit the network (the head block registers plain).
-    if ('serviceWorker' in navigator) {
+    if (hasWorker) {
       navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(function () {});
+      keepEdition();
     }
-
-    // Weekly re-sync keeps the registry's updated_at fresh.
-    if (canPush) {
-      navigator.serviceWorker.ready.then(function (reg) {
-        return reg.pushManager.getSubscription();
-      }).then(function (sub) {
-        if (!sub) return;
-        var last = 0;
-        try { last = parseInt(localStorage.getItem(LS_SYNCED) || '0', 10) || 0; } catch (e) {}
-        var sections = savedSections();
-        if (sections.length > 0 && Date.now() - last > WEEK_MS) registerWithBackend(sub, sections);
-      }).catch(function () { /* nothing to sync */ });
-    }
-  });
+  }
+  if (document.readyState === 'complete') boot();
+  else window.addEventListener('load', boot);
 })();
