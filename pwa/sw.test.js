@@ -281,12 +281,12 @@ test('the reader\'s light or dark choice holds offline, and automatic follows th
       localStorage: { getItem: function () { if (choice === 'refused') throw new Error('refused'); return choice; } },
       addEventListener: function () {},
     });
-    return [root.attributes['data-theme'], sheet.media];
+    return [root.attributes['data-theme'], sheet.media, root.style.colorScheme];
   }
   var device = 'screen and (prefers-color-scheme:dark)';
-  assert.deepEqual(open('dark', false), ['dark', 'screen']);
-  assert.deepEqual(open('light', true), ['light', 'not all']);
-  assert.deepEqual(open(null, true), ['dark', device]);
-  assert.deepEqual(open(null, false), ['light', device]);
-  assert.deepEqual(open('refused', true), ['dark', device]);
+  assert.deepEqual(open('dark', false), ['dark', 'screen', 'dark']);
+  assert.deepEqual(open('light', true), ['light', 'not all', 'only light']);
+  assert.deepEqual(open(null, true), ['dark', device, '']);
+  assert.deepEqual(open(null, false), ['light', device, '']);
+  assert.deepEqual(open('refused', true), ['dark', device, '']);
 });
