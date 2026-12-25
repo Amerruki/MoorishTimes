@@ -1,4 +1,4 @@
-/* MoorishSW v4.5: The Moorish Times service worker.
+/* MoorishSW v4.6: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
  * is shown only when the network fails, or takes too long to answer.
@@ -8,6 +8,8 @@
  *   moorish-saved:<path>      a piece the reader saved, with its pictures
  *   moorish-edition:<path>    one of the latest articles, fetched ahead
  *   moorish-edition           the list of those articles, per language
+ *   moorish-count             the pieces announced since the reader last opened the
+ *                             site, for the number on the installed site's icon
  *
  * A kept page carries none of its scripts, only LOOK, which applies the reader's light or dark
  * choice to a style element named mt-night, on kept pages and on the offline page alike. Its pictures and styles are asked for at
@@ -23,6 +25,8 @@
 
 var SHELL_CACHE = 'moorish-shell-v4';
 var EDITION_CACHE = 'moorish-edition';
+var COUNT_CACHE = 'moorish-count';
+var COUNT_KEY = '/pwa/count';
 var SAVED = 'moorish-saved:';
 var AHEAD = 'moorish-edition:';
 
@@ -76,7 +80,7 @@ self.addEventListener('activate', function (event) {
     var keys = await caches.keys();
     await Promise.all(keys
       .filter(function (k) {
-        return k.indexOf('moorish-') === 0 && k !== SHELL_CACHE && k !== EDITION_CACHE &&
+        return k.indexOf('moorish-') === 0 && k !== SHELL_CACHE && k !== EDITION_CACHE && k !== COUNT_CACHE &&
           k.indexOf(SAVED) !== 0 && k.indexOf(AHEAD) !== 0;
       })
       .map(function (k) { return caches.delete(k); }));
@@ -357,6 +361,33 @@ self.addEventListener('message', function (event) {
 });
 
 // ---- alerts -------------------------------------------------------------------
+/* One at a time: two alerts landing together would both read the same list and lose one.
+   A piece announced twice counts once. With the site on screen there is nothing to count. */
+var counting = Promise.resolve();
+function countPiece(piece) {
+  if (!('setAppBadge' in navigator)) return Promise.resolve();
+  counting = counting.then(async function () {
+    var windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (windows.some(function (w) { return w.visibilityState === 'visible'; })) return;
+    var cache = await caches.open(COUNT_CACHE);
+    var kept = await cache.match(COUNT_KEY);
+    var pieces = kept ? await kept.json() : [];
+    if (pieces.indexOf(piece) === -1) pieces.push(piece);
+    await cache.put(COUNT_KEY, new Response(JSON.stringify(pieces)));
+    await navigator.setAppBadge(pieces.length);
+  }).catch(function () { /* the number is garnish */ });
+  return counting;
+}
+
+function clearCount() {
+  if (!('clearAppBadge' in navigator)) return Promise.resolve();
+  counting = counting.then(async function () {
+    await caches.delete(COUNT_CACHE);
+    await navigator.clearAppBadge();
+  }).catch(function () { /* the number is garnish */ });
+  return counting;
+}
+
 self.addEventListener('push', function (event) {
   // Payload: {title, body, url, tag, locale, section} — unknown fields ignored.
   // Always show something: Safari revokes the subscription on silent pushes.
@@ -376,9 +407,7 @@ self.addEventListener('push', function (event) {
   };
   event.waitUntil((async function () {
     await self.registration.showNotification(title, options);
-    if ('setAppBadge' in navigator) {
-      try { await navigator.setAppBadge(); } catch (e) { /* badge is garnish */ }
-    }
+    await countPiece(new URL(options.data.url, self.location.origin).pathname);
   })());
 });
 
@@ -386,9 +415,7 @@ self.addEventListener('notificationclick', function (event) {
   event.notification.close();
   var url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin);
   event.waitUntil((async function () {
-    if ('clearAppBadge' in navigator) {
-      try { await navigator.clearAppBadge(); } catch (e) { /* ignore */ }
-    }
+    await clearCount();
     // A tab that shows something else is the reader's: the piece opens beside it.
     var windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (var i = 0; i < windows.length; i++) {

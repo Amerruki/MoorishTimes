@@ -1,4 +1,4 @@
-// MoorishPWA v2.0: alerts, resume reading, and the installed site's own controls.
+// MoorishPWA v2.1: alerts, resume reading, and the installed site's own controls.
 //
 //   Every browser    one line at the top of an article left halfway takes the
 //                    reader back to it. The place stays on the device.
@@ -9,6 +9,7 @@
 //                    shown only when the browser offers the install.
 //   Installed site   "read later" at the end of each piece, saved pieces and
 //                    alerts in the menu, the latest articles kept for offline.
+//                    Its icon counts the pieces announced since the last visit.
 //
 // The service worker (pwa/sw.js) makes and serves the offline copies. All DOM is
 // built with createElement and textContent. Served same-origin at /pwa/app.js by
@@ -848,12 +849,20 @@
     } catch (e) { /* analytics is garnish */ }
   }
 
+  // The service worker adds to the number with each alert (pwa/sw.js).
+  function clearCount() {
+    if (document.visibilityState !== 'visible') return;
+    navigator.clearAppBadge().catch(function () { /* garnish */ });
+    if ('caches' in window) caches.delete('moorish-count').catch(function () { /* garnish */ });
+  }
+
   // ---- boot -----------------------------------------------------------------
   function boot() {
     resumeReading();
     if (isIOS) return;
     if ('clearAppBadge' in navigator) {
-      navigator.clearAppBadge().catch(function () { /* garnish */ });
+      clearCount();
+      document.addEventListener('visibilitychange', clearCount);
     }
     mountRows();
     renderRows();
