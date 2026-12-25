@@ -1,5 +1,5 @@
 /* ============================================
-   MT Article v1.0: the reading page. Loaded on the
+   MT Article v1.1: the reading page. Loaded on the
    article template only, after mt-gallery.css.
    The classes come from the site; what is written here
    is what its style panel cannot say: rich text children,
@@ -209,6 +209,36 @@ article.page-content .mt-gallery {
   article.page-content .mt-gallery[data-count="1"] {
     max-width: calc(var(--mt-measure) + var(--mt-out));
   }
+}
+
+/* --- Text box and link card placed in the text: the site styles them,
+   this undoes what running text would impose on them --- */
+
+.post-text:not(.references) .article-aside-text,
+.post-text:not(.references) .article-aside-text p,
+.post-text:not(.references) .article-aside-text li {
+  font-size: 16px;
+  line-height: 26px;
+  text-align: left;
+  word-spacing: normal;
+  -webkit-hyphens: manual;
+  hyphens: manual;
+}
+
+.article-aside-text > :last-child { margin-bottom: 0; }
+
+.post-text a.article-link-card {
+  color: var(--dark);
+  text-decoration: none;
+}
+
+.article-link-card:focus-visible {
+  outline: 2px solid var(--pacha-blue);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .article-link-card:hover .article-link-title { text-decoration: underline; text-underline-offset: 3px; }
 }
 
 /* --- Contents and sources: one line each, opened by a tap --- */
