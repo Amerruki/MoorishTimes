@@ -1,5 +1,5 @@
 /* ============================================
-   MT Gallery v2.4 — grid + lightbox for CMS photo
+   MT Gallery v2.5 — grid + lightbox for CMS photo
    galleries. v2.2: lone-image galleries and the
    single-column mobile stack show images at their
    natural aspect (no cover crop); multi-column
@@ -47,13 +47,32 @@
    A tile alone on the last row becomes a full-width figure;
    two tiles on the last row fill it as one normal + one wide. */
 @media (min-width: 992px) {
-  .mt-gallery:not([data-count="2"]):not([data-count="4"]) .mt-gallery__item:last-child:nth-child(3n+1) {
+  .mt-gallery:not([data-count="1"]):not([data-count="2"]):not([data-count="4"]) .mt-gallery__item:last-child:nth-child(3n+1) {
     grid-column: 1 / -1;
     aspect-ratio: 16 / 9;
   }
   .mt-gallery:not([data-count="2"]):not([data-count="4"]) .mt-gallery__item:last-child:nth-child(3n+2) {
     grid-column: span 2;
     aspect-ratio: 8 / 3;
+  }
+}
+
+/* v2.5: on desktop a lone picture stays whole AND fits the screen. Full width,
+   a portrait would run to twice the window's height; here the tile takes the
+   picture's own shape, centred, and never enlarges it. */
+@media (min-width: 992px) {
+  .mt-gallery[data-count="1"] .mt-gallery__item {
+    justify-self: center;
+    max-width: 100%;
+  }
+  .mt-gallery[data-count="1"] .mt-gallery__zoom {
+    width: auto;
+  }
+  .mt-gallery[data-count="1"] .mt-gallery__zoom img {
+    width: auto;
+    max-width: 100%;
+    max-height: 85vh;
+    margin: 0 auto;
   }
 }
 
