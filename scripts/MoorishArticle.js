@@ -1,6 +1,8 @@
 /*!
- * MoorishArticle v1.0: contents, chapter bar, quote sources, picture credits,
- * folded references and the share line for the article template.
+ * MoorishArticle v1.1: contents, chapter bar, quote sources, picture credits,
+ * folded references, the citation and the share line for the article template.
+ *
+ * v1.1: « Citer cet article », a second folded line under the sources.
  *
  * Everything is read from the page: chapters are the level 2 headings of the
  * text, or its level 3 headings when it has fewer than two of the former.
@@ -25,8 +27,8 @@
 
   var EN = /^en/i.test(root.lang);
   var L = EN
-    ? { contents: 'Contents', chapters: 'Chapters', source: ' source', sources: ' sources', plain: 'Sources', top: 'Top', share: 'Share', link: 'Link', copied: 'Copied' }
-    : { contents: 'Sommaire', chapters: 'Chapitres', source: ' source', sources: ' sources', plain: 'Sources', top: 'Haut de page', share: 'Partager', link: 'Lien', copied: 'Copié' };
+    ? { contents: 'Contents', chapters: 'Chapters', source: ' source', sources: ' sources', plain: 'Sources', top: 'Top', share: 'Share', link: 'Link', copied: 'Copied', cite: 'Cite this article', copy: 'Copy', open: '“', close: '”' }
+    : { contents: 'Sommaire', chapters: 'Chapitres', source: ' source', sources: ' sources', plain: 'Sources', top: 'Haut de page', share: 'Partager', link: 'Lien', copied: 'Copié', cite: 'Citer cet article', copy: 'Copier', open: '«\u00A0', close: '\u00A0»' };
   var WORDS_A_MINUTE = 200;
   var CREDIT = /^([\s\S]*?[.!?»"”)])\s+((?:Photos?|Photographies?|Photographs?|Gravures?|Engravings?|Documents?|Cartes?|Maps?|Images?|Illustrations?|Crédits?|Credits?|Source|Sources)\s?:[\s\S]*)$/;
   var DASH = /^\s*(?:—|–|-)\s*\S/;
@@ -320,13 +322,58 @@
     date.appendChild(label);
   }
 
+  function pageAddress() {
+    var canonical = doc.querySelector('link[rel="canonical"]');
+    return (canonical && canonical.href) || location.origin + location.pathname;
+  }
+
+  function copyButton(name, text) {
+    var button = el('button', '', name);
+    button.type = 'button';
+    button.setAttribute('aria-live', 'polite');
+    button.addEventListener('click', function () {
+      navigator.clipboard.writeText(text).then(function () {
+        button.textContent = L.copied;
+        setTimeout(function () { button.textContent = name; }, 2000);
+      }, function () {});
+    });
+    return button;
+  }
+
+  function canCopy() {
+    return !!(navigator.clipboard && navigator.clipboard.writeText);
+  }
+
+  /* Author, title, magazine, date, address. An author the page hides is left out. Without a list of sources the line
+     goes above the tags, where the sources would have been. */
+  function citation() {
+    var title = doc.querySelector('h1');
+    var after = article.querySelector('.mt-sources');
+    var tags = article.querySelector('.post-tags');
+    if (!title || !title.textContent.trim() || (!after && !tags)) return;
+    var author = [].filter.call(doc.querySelectorAll('.hero-byline-row .post-hero-author a'), function (one) {
+      return one.textContent.trim() && !one.closest('.w-condition-invisible');
+    })[0];
+    var date = doc.querySelector('meta[property="article:published_time"]');
+    date = date && /^(\d{4})-(\d\d)-(\d\d)/.exec(date.content);
+    var text = (author ? author.textContent.trim() + ', ' : '') +
+      L.open + title.textContent.trim() + L.close + ', The Moorish Times' +
+      (date ? ', ' + date[3] + '/' + date[2] + '/' + date[1] : '') + '. ' + pageAddress();
+    var box = el('details', 'mt-sources mt-cite');
+    box.appendChild(el('summary', '', L.cite));
+    box.appendChild(el('p', '', text));
+    if (canCopy()) box.appendChild(copyButton(L.copy, text));
+    if (after) after.parentNode.insertBefore(box, after.nextSibling);
+    else tags.parentNode.insertBefore(box, tags);
+    box.addEventListener('toggle', function () { window.dispatchEvent(new Event('resize')); });
+  }
+
   /* One quiet line of plain links after the text. The page brings the WhatsApp link;
      the others need no more than an address, so no outside script loads for them. */
   function shareRow() {
     var row = article.querySelector('.social-share-buttons');
     if (!row) return;
-    var canonical = doc.querySelector('link[rel="canonical"]');
-    var url = (canonical && canonical.href) || location.origin + location.pathname;
+    var url = pageAddress();
     var title = doc.querySelector('h1');
     title = title ? title.textContent.trim() : doc.title;
     var whatsapp = row.querySelector('a[href*="wa.me"]');
@@ -346,18 +393,7 @@
     out('WhatsApp', whatsapp ? whatsapp.href : 'https://wa.me/?text=' + encodeURIComponent(title + '\n' + url));
     out('X', 'https://x.com/intent/post?text=' + encodeURIComponent(title) + '&url=' + encodeURIComponent(url) + '&via=MoorishTimes');
     out('Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url));
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      var copy = el('button', '', L.link);
-      copy.type = 'button';
-      copy.setAttribute('aria-live', 'polite');
-      copy.addEventListener('click', function () {
-        navigator.clipboard.writeText(url).then(function () {
-          copy.textContent = L.copied;
-          setTimeout(function () { copy.textContent = L.link; }, 2000);
-        }, function () {});
-      });
-      line.appendChild(copy);
-    }
+    if (canCopy()) line.appendChild(copyButton(L.link, url));
     row.textContent = '';
     row.appendChild(line);
   }
@@ -366,6 +402,7 @@
   credits();
   shapes();
   foldSources();
+  citation();
   shareRow();
   var chapters = findChapters();
   each(chapters, function (chapter, i) {

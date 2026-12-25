@@ -380,6 +380,39 @@ article.page-content .mt-gallery {
   overflow-wrap: anywhere;
 }
 
+.mt-sources + .mt-cite {
+  margin-top: -20px;
+  border-top: 0;
+}
+
+.mt-cite p {
+  margin: 0 0 6px;
+  color: var(--mt-soft);
+  font-size: 14px;
+  line-height: 22px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.mt-cite button {
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mt-link);
+  font-family: var(--_tokens---font-brand);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mt-cite button:focus-visible {
+  outline: 2px solid var(--pacha-blue);
+  outline-offset: 2px;
+}
+
 /* --- End of the sheet: tags, one line of share links, comments, all on the column --- */
 
 article.page-content .post-tags {
