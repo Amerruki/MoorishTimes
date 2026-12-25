@@ -115,7 +115,9 @@ test('a saved piece opens without a network, with its pictures and without its s
   offline.now = true;
   var text = await (await sw.visit('/articles/un?utm_source=x')).text();
   assert.match(text, /Texte/);
-  assert.doesNotMatch(text, /<script|srcset|preload|integrity/);
+  assert.doesNotMatch(text, /bad\(\)|text\/x|srcset|preload|integrity/);
+  assert.equal(text.split('<script').length, 2);
+  assert.match(text, /<script>[^<]*mt-look[^<]*<\/script><\/head>/);
   var kept = [...text.matchAll(/\/pwa\/kept\?u=[^"&)]+/g)].map(function (m) { return m[0]; });
   assert.equal(kept.length, 3);
   for (var k of kept) {
@@ -263,4 +265,28 @@ test('keeping a piece keeps the fonts, and a font that cannot be had does not st
     var file = await sw.fire('fetch', { request: { url: address, mode: 'cors', method: 'GET' } });
     assert.equal(await file.text(), 'font');
   }
+});
+
+test('the reader\'s light or dark choice holds offline, and automatic follows the device', async function () {
+  var sw = boot(site({ now: true }));
+  var text = await (await sw.visit('/about')).text();
+  assert.ok(text.indexOf('id="mt-night"') < text.indexOf('mt-look'));
+  var script = /<script>([^]*?)<\/script>/.exec(text)[1];
+  function open(choice, night) {
+    var root = { attributes: {}, style: {}, setAttribute: function (k, v) { this.attributes[k] = v; } };
+    var sheet = {};
+    vm.runInNewContext(script, {
+      document: { documentElement: root, getElementById: function () { return sheet; } },
+      matchMedia: function () { return { matches: night, addEventListener: function () {} }; },
+      localStorage: { getItem: function () { if (choice === 'refused') throw new Error('refused'); return choice; } },
+      addEventListener: function () {},
+    });
+    return [root.attributes['data-theme'], sheet.media];
+  }
+  var device = 'screen and (prefers-color-scheme:dark)';
+  assert.deepEqual(open('dark', false), ['dark', 'screen']);
+  assert.deepEqual(open('light', true), ['light', 'not all']);
+  assert.deepEqual(open(null, true), ['dark', device]);
+  assert.deepEqual(open(null, false), ['light', device]);
+  assert.deepEqual(open('refused', true), ['dark', device]);
 });
