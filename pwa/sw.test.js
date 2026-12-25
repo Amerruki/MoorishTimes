@@ -185,9 +185,9 @@ test('an edition that is missing an article is tried again within the hour', asy
 
 test('an update keeps what the reader saved and clears the old shell', async function () {
   var sw = boot(async function () { return null; });
-  for (var name of ['moorish-shell-v1', 'moorish-shell-v2', 'moorish-saved:/articles/un', 'moorish-edition', 'moorish-edition:/articles/un', 'other']) await sw.caches.open(name).then(function (c) { return c.put('/x', new Response('x')); });
+  for (var name of ['moorish-shell-v2', 'moorish-shell-v3', 'moorish-saved:/articles/un', 'moorish-edition', 'moorish-edition:/articles/un', 'other']) await sw.caches.open(name).then(function (c) { return c.put('/x', new Response('x')); });
   await sw.fire('activate', {});
-  assert.deepEqual((await sw.caches.keys()).sort(), ['moorish-edition', 'moorish-edition:/articles/un', 'moorish-saved:/articles/un', 'moorish-shell-v2', 'other']);
+  assert.deepEqual((await sw.caches.keys()).sort(), ['moorish-edition', 'moorish-edition:/articles/un', 'moorish-saved:/articles/un', 'moorish-shell-v3', 'other']);
 });
 
 test('a tapped alert opens beside what the reader has open, or focuses the piece', async function () {

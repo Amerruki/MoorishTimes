@@ -27,6 +27,8 @@ Disqus `count.js` is Disqus, not this repo.
 
 The footer loads `/pwa/app.js`, not jsDelivr. `/sw.js` is same-origin too. The worker that proxies these files is not in this repo. It pins one commit of this repo, and its `/pwa/release.json` announces that pin. Push display, offline copies and the offline page live in `pwa/sw.js`. Tests: `node --test pwa/sw.test.js`.
 
+In the manifests, Android takes the smallest maskable icon that is large enough. The launcher asks for 332 pixels at most and gets the letters; on a sharp screen the opening screen asks for more and gets `opening-star`. Add no maskable size above 332 with letters.
+
 ## Release a change
 
 1. Merge the change to `main` and take the full SHA of the commit on `main`:
