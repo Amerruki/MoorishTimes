@@ -290,3 +290,37 @@ test('the reader\'s light or dark choice holds offline, and automatic follows th
   assert.deepEqual(open(null, false), ['light', device, '']);
   assert.deepEqual(open('refused', true), ['dark', device, '']);
 });
+
+test('the icon counts each announced piece once, and starts again when an alert is opened', async function () {
+  var windows = [];
+  var sw = boot(async function () {}, windows);
+  var shown = [];
+  sw.context.navigator.setAppBadge = async function (n) { shown.push(n); };
+  sw.context.navigator.clearAppBadge = async function () { shown.push('clear'); };
+  var alerts = 0;
+  sw.context.self.registration = { showNotification: async function () { alerts++; } };
+  var push = function (url) { return sw.fire('push', { data: { json: function () { return { title: 'x', url: url }; } } }); };
+  await Promise.all([push('/articles/un'), push('/news/deux')]);
+  await push(ORIGIN + '/articles/un?utm_source=x');
+  assert.deepEqual(shown, [1, 2, 2]);
+  await sw.fire('activate', {});
+  await push('/news/trois');
+  assert.equal(shown.at(-1), 3);
+  await sw.fire('notificationclick', { notification: { close: function () {}, data: { url: '/news/trois' } } });
+  await push('/news/quatre');
+  assert.deepEqual(shown.slice(-2), ['clear', 1]);
+  windows.push({ url: ORIGIN + '/', visibilityState: 'visible' });
+  await push('/news/cinq');
+  assert.equal(shown.length, 6);
+  assert.equal(alerts, 6);
+});
+
+test('an alert still shows where the icon cannot carry a number', async function () {
+  var sw = boot(async function () {});
+  var alerts = 0;
+  sw.context.self.registration = { showNotification: async function () { alerts++; } };
+  await sw.fire('push', { data: null });
+  sw.context.navigator.setAppBadge = async function () { throw new Error('refused'); };
+  await sw.fire('push', { data: null });
+  assert.equal(alerts, 2);
+});
