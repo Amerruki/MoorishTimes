@@ -20,19 +20,25 @@
   ],
   "icons": [
     {
-      "src": "/pwa/icons/icon-192-v2.png",
+      "src": "/pwa/icons/icon-192-v3.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/pwa/icons/icon-512-v2.png",
+      "src": "/pwa/icons/icon-512-v3.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/pwa/icons/icon-maskable-512-v2.png",
+      "src": "/pwa/icons/icon-maskable-332-v3.png",
+      "sizes": "332x332",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/pwa/icons/opening-star-512-v3.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -44,7 +50,7 @@
       "url": "/en/news?utm_source=pwa&utm_medium=shortcut",
       "icons": [
         {
-          "src": "/pwa/icons/icon-192-v2.png",
+          "src": "/pwa/icons/icon-192-v3.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -55,7 +61,7 @@
       "url": "/en/articles?utm_source=pwa&utm_medium=shortcut",
       "icons": [
         {
-          "src": "/pwa/icons/icon-192-v2.png",
+          "src": "/pwa/icons/icon-192-v3.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -66,7 +72,7 @@
       "url": "/en/search?utm_source=pwa&utm_medium=shortcut",
       "icons": [
         {
-          "src": "/pwa/icons/icon-192-v2.png",
+          "src": "/pwa/icons/icon-192-v3.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -75,21 +81,21 @@
   ],
   "screenshots": [
     {
-      "src": "/pwa/screenshots/en-home-wide.jpg",
+      "src": "/pwa/screenshots/en-home-wide-v2.jpg",
       "sizes": "2560x1600",
       "type": "image/jpeg",
       "form_factor": "wide",
       "label": "The Moorish Times front page"
     },
     {
-      "src": "/pwa/screenshots/en-home-narrow.jpg",
+      "src": "/pwa/screenshots/en-home-narrow-v2.jpg",
       "sizes": "1560x3376",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "The front page on mobile"
     },
     {
-      "src": "/pwa/screenshots/en-news-narrow.jpg",
+      "src": "/pwa/screenshots/en-news-narrow-v2.jpg",
       "sizes": "1560x3376",
       "type": "image/jpeg",
       "form_factor": "narrow",

@@ -1,10 +1,10 @@
-/* MoorishSW v4.0: The Moorish Times service worker.
+/* MoorishSW v4.1: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
  * is shown only when the network fails, or takes too long to answer.
  *
  * What is kept, one cache each:
- *   moorish-shell-v2          wordmark, app icon and fonts, for the offline page
+ *   moorish-shell-v3          wordmark, app icon and fonts, for the offline page
  *   moorish-saved:<path>      a piece the reader saved, with its pictures
  *   moorish-edition:<path>    one of the latest articles, fetched ahead
  *   moorish-edition           the list of those articles, per language
@@ -20,13 +20,13 @@
  * worker to serve pwa/sw-noop.js instead (it clears every moorish-* cache).
  */
 
-var SHELL_CACHE = 'moorish-shell-v2';
+var SHELL_CACHE = 'moorish-shell-v3';
 var EDITION_CACHE = 'moorish-edition';
 var SAVED = 'moorish-saved:';
 var AHEAD = 'moorish-edition:';
 
 var WORDMARK = 'https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/60321dcc615751d58ea7b297_MoorishTimes-p-500.png';
-var APP_ICON = '/pwa/icons/icon-192-v2.png';
+var APP_ICON = '/pwa/icons/icon-192-v3.png';
 var FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap';
 var PRECACHE = [WORDMARK, APP_ICON, FONTS_CSS];
 
@@ -334,7 +334,7 @@ self.addEventListener('push', function (event) {
   var title = (n && n.title) || 'The Moorish Times';
   var options = {
     body: (n && n.body) || '',
-    icon: '/pwa/icons/icon-192-v2.png',
+    icon: '/pwa/icons/icon-192-v3.png',
     badge: '/pwa/icons/badge-96.png',
     tag: (n && n.tag) || 'mt-news',
     data: { url: (n && n.url) || '/' },
