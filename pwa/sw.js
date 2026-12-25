@@ -1,10 +1,10 @@
-/* MoorishSW v4.1: The Moorish Times service worker.
+/* MoorishSW v4.2: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
  * is shown only when the network fails, or takes too long to answer.
  *
  * What is kept, one cache each:
- *   moorish-shell-v3          wordmark, app icon and fonts, for the offline page
+ *   moorish-shell-v4          wordmark, app icon and fonts, for the offline page
  *   moorish-saved:<path>      a piece the reader saved, with its pictures
  *   moorish-edition:<path>    one of the latest articles, fetched ahead
  *   moorish-edition           the list of those articles, per language
@@ -20,15 +20,27 @@
  * worker to serve pwa/sw-noop.js instead (it clears every moorish-* cache).
  */
 
-var SHELL_CACHE = 'moorish-shell-v3';
+var SHELL_CACHE = 'moorish-shell-v4';
 var EDITION_CACHE = 'moorish-edition';
 var SAVED = 'moorish-saved:';
 var AHEAD = 'moorish-edition:';
 
-var WORDMARK = 'https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/60321dcc615751d58ea7b297_MoorishTimes-p-500.png';
+var WORDMARK = 'https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/6b2dddb360c6e315bdc0025a_moorish-times-logo-animated.svg';
 var APP_ICON = '/pwa/icons/icon-192-v3.png';
-var FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap';
-var PRECACHE = [WORDMARK, APP_ICON, FONTS_CSS];
+var PRECACHE = [WORDMARK, APP_ICON];
+
+/* The site's own font files, the same addresses as in its page head. */
+var FONT_FILES = 'https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/';
+var FONT_TITLE = FONT_FILES + '6b2e8fdc6897af7c8c6dc4f2-mt-fraunces.woff2';
+var FONT_TEXT = FONT_FILES + '6b2e8fd1d51a4b7ff82aa9d9-mt-literata.woff2';
+var FONTS = [
+  FONT_TITLE,
+  FONT_TEXT,
+  FONT_FILES + '6b2e8fdda75bd6ded7b7c009-mt-literata-italic.woff2',
+  FONT_FILES + '6b2e8fde624e7c184ae5e834-mt-noto-sans.woff2',
+  FONT_FILES + '6b2e8fe14c326e9665772ea8-mt-baloo2.woff2',
+  FONT_FILES + '6b2e8fe26e9ecb38a43c41fd-mt-star.woff2',
+];
 
 var PIECE = /^(?:\/en)?\/(?:articles|news)\/[^/]+$/;
 var KEPT = '/pwa/kept';
@@ -41,7 +53,6 @@ var RETRY_MS = 60 * 60 * 1000;
 
 function isShellAsset(url) {
   if (PRECACHE.indexOf(url.href) !== -1) return true;
-  if (url.hostname === 'fonts.gstatic.com') return true;
   return ASSET_HOSTS.indexOf(url.hostname) !== -1 && /\.woff2$/.test(url.pathname);
 }
 
@@ -185,9 +196,9 @@ function offlineCopy(html, base, en) {
     picturesIn(html.slice(open, end)) + html.slice(end);
 
   html = html.replace(/<\/head>/i, function () {
-    return '<link rel="stylesheet" href="' + escapeHtml(FONTS_CSS) + '"><style>' +
+    return '<style>' +
       '.nav-dropdown,.navbar-grid,.side-social,.social-share-buttons,.comment-section,.after-article,footer{display:none!important}' +
-      '.mt-kept-note{max-width:590px;margin:18px auto 14px;color:#6a6a6a;font:600 13px/20px "Open Sans",sans-serif}' +
+      '.mt-kept-note{max-width:590px;margin:18px auto 14px;color:var(--mt-meta,#6a6a6a);font:600 13px/20px var(--_tokens---font-reading,sans-serif)}' +
       '@media (max-width:624px){.mt-kept-note{margin-right:17px;margin-left:17px}}' +
       '</style></head>';
   });
@@ -202,6 +213,16 @@ async function inTurns(items, size, work) {
   var workers = [];
   for (var i = 0; i < size; i++) workers.push(worker());
   await Promise.all(workers);
+}
+
+/* Only for a reader who keeps pieces: 190 KB is too much to fetch ahead for everyone. */
+async function keepFonts() {
+  var cache = await caches.open(SHELL_CACHE);
+  await Promise.all(FONTS.map(async function (address) {
+    if (await cache.match(address)) return;
+    var file = await fetch(address, { mode: 'cors', credentials: 'omit' });
+    if (file.ok) await cache.put(address, file);
+  }));
 }
 
 /* Keeps one piece in the cache `name`. Throws when the page or a style cannot be had, so a copy is
@@ -228,6 +249,7 @@ async function keepPage(path, name, most) {
     if (isNew) await caches.delete(name);
     throw e;
   }
+  await keepFonts().catch(function () { /* the piece reads in the phone's own font */ });
   await inTurns(pictures, 4, function (address) { return add(address).catch(function () {}); });
   await cache.put(path, new Response(copy.html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
 
@@ -426,15 +448,16 @@ async function offlinePage(url) {
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
     '<meta name="theme-color" content="#151515">\n' +
     '<title>' + t.title + ' · The Moorish Times</title>\n' +
-    '<link rel="stylesheet" href="' + escapeHtml(FONTS_CSS) + '">\n' +
     '<style>\n' +
+    '@font-face{font-family:"MT Title";src:url("' + FONT_TITLE + '") format("woff2");font-weight:500 700;font-display:swap}\n' +
+    '@font-face{font-family:"MT Text";src:url("' + FONT_TEXT + '") format("woff2");font-weight:400 700;font-display:swap}\n' +
     ':root{color-scheme:light dark;--sheet:#fff;--text:#151515;--soft:#4a4a4a;--meta:#6a6a6a;--line:#e4e4e4}\n' +
     '@media (prefers-color-scheme:dark){:root{--sheet:#201f1d;--text:#ebe5db;--soft:#bdb6ab;--meta:#a79b8e;--line:#3b3936}}\n' +
-    "body{margin:0;background:var(--sheet);color:var(--text);font:400 16px/26px 'Open Sans',-apple-system,'Segoe UI',Arial,sans-serif}\n" +
+    "body{margin:0;background:var(--sheet);color:var(--text);font:400 16px/26px 'MT Text',Georgia,serif}\n" +
     'header{background:#151515;padding:22px 20px;text-align:center}\n' +
     'header img{display:block;margin:0 auto;width:min(230px,60%);height:auto}\n' +
     'main{max-width:590px;margin:0 auto;padding:40px 20px 56px}\n' +
-    'h1{margin:0 0 8px;font-size:26px;line-height:34px}\n' +
+    'h1{margin:0 0 8px;font-family:"MT Title",Georgia,serif;font-weight:600;font-size:26px;line-height:34px}\n' +
     'p{margin:0 0 20px;color:var(--soft)}\n' +
     'button{min-height:44px;border:0;border-radius:3px;padding:0 26px;background:#1d7bbc;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}\n' +
     'h2{margin:40px 0 6px;color:var(--meta);font-size:14px;line-height:20px}\n' +

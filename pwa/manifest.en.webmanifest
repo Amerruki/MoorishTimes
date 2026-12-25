@@ -81,25 +81,25 @@
   ],
   "screenshots": [
     {
-      "src": "/pwa/screenshots/en-home-wide-v2.jpg",
+      "src": "/pwa/screenshots/en-home-wide-v3.jpg",
       "sizes": "2560x1600",
       "type": "image/jpeg",
       "form_factor": "wide",
       "label": "The Moorish Times front page"
     },
     {
-      "src": "/pwa/screenshots/en-home-narrow-v2.jpg",
+      "src": "/pwa/screenshots/en-home-narrow-v3.jpg",
       "sizes": "1560x3376",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "The front page on mobile"
     },
     {
-      "src": "/pwa/screenshots/en-news-narrow-v2.jpg",
+      "src": "/pwa/screenshots/en-article-narrow-v3.jpg",
       "sizes": "1560x3376",
       "type": "image/jpeg",
       "form_factor": "narrow",
-      "label": "The news feed"
+      "label": "An article on mobile"
     }
   ]
 }
