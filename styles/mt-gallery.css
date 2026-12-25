@@ -205,7 +205,7 @@
   flex: none;
   max-width: min(100vw - 152px, 720px);
   color: rgba(255, 255, 255, 0.85);
-  font-family: 'Open Sans', sans-serif;
+  font-family: var(--_tokens---font-reading);
   font-size: 14px;
   line-height: 1.5;
   text-align: center;
@@ -295,7 +295,7 @@
   left: 50%;
   transform: translateX(-50%);
   color: rgba(255, 255, 255, 0.6);
-  font-family: 'Open Sans', sans-serif;
+  font-family: var(--_tokens---font-reading);
   font-size: 14px;
 }
 
@@ -365,3 +365,6 @@ html[lang^="en"] [data-mt="view-original"]::before { content: "View original"; }
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
+
+/* The share button's frame is 1000px wide until its contents load. */
+.fb_iframe_widget iframe { max-width: 160px; }
