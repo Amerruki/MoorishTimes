@@ -1,0 +1,381 @@
+/*!
+ * MoorishArticle v1.0: contents, chapter bar, quote sources, picture credits,
+ * folded references and the share line for the article template.
+ *
+ * Everything is read from the page: chapters are the level 2 headings of the
+ * text, or its level 3 headings when it has fewer than two of the former.
+ * Under three chapters the contents and the chapter bar stay off. Reading time
+ * is the text's word count at 200 words a minute, rounded up.
+ *
+ * The gold bar itself belongs to MoorishProgress. This script lays the chapter
+ * cuts over it and names the current chapter beside the logo.
+ *
+ * Zero-dep ES5 IIFE. Inert when the page has no article text. Loads after
+ * MoorishGallery, with styles/mt-article.css.
+ */
+(function () {
+  'use strict';
+
+  var doc = document;
+  var root = doc.documentElement;
+  var article = doc.querySelector('article.page-content');
+  if (!article) return;
+  var texts = article.querySelectorAll('.post-text:not(.references)');
+  if (!texts.length) return;
+
+  var EN = /^en/i.test(root.lang);
+  var L = EN
+    ? { contents: 'Contents', chapters: 'Chapters', source: ' source', sources: ' sources', plain: 'Sources', top: 'Top', share: 'Share', link: 'Link', copied: 'Copied' }
+    : { contents: 'Sommaire', chapters: 'Chapitres', source: ' source', sources: ' sources', plain: 'Sources', top: 'Haut de page', share: 'Partager', link: 'Lien', copied: 'Copié' };
+  var WORDS_A_MINUTE = 200;
+  var CREDIT = /^([\s\S]*?[.!?»"”)])\s+((?:Photos?|Photographies?|Photographs?|Gravures?|Engravings?|Documents?|Cartes?|Maps?|Images?|Illustrations?|Crédits?|Credits?|Source|Sources)\s?:[\s\S]*)$/;
+  var DASH = /^\s*(?:—|–|-)\s*\S/;
+  var BLANK = /[\u200B-\u200D\uFEFF]/g;
+
+  function el(tag, className, text) {
+    var node = doc.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function words(node) {
+    var text = node.textContent.trim();
+    return text ? text.split(/\s+/).length : 0;
+  }
+
+  function each(list, fn) {
+    for (var i = 0; i < list.length; i++) fn(list[i], i);
+  }
+
+  /* A last line reads as the source when it opens on a dash. Older pieces leave the
+     dash out: there, a short line with no closing stop, under text that has one. */
+  function readsAsSource(line, before) {
+    line = line.replace(BLANK, '').trim();
+    before = before.replace(BLANK, '').trim();
+    if (DASH.test(line)) return true;
+    return line.length > 3 && line.length < 90 && before.length > 80 &&
+      /[.!?»"”)]$/.test(before) && !/[.!?»"”]$/.test(line);
+  }
+
+  function quoteSources() {
+    each(article.querySelectorAll('.post-text:not(.references) blockquote'), function (quote) {
+      var last = quote.lastElementChild;
+      if (last && last.tagName === 'P' && last !== quote.firstElementChild) {
+        if (readsAsSource(last.textContent, last.previousElementSibling.textContent)) last.className += ' mt-quote-source';
+        return;
+      }
+      var breaks = quote.querySelectorAll('br');
+      var at = breaks.length - 1;
+      var rest = doc.createRange();
+      while (at >= 0) {
+        rest.setStartAfter(breaks[at]);
+        rest.setEndAfter(quote.lastChild);
+        if (rest.toString().replace(BLANK, '').trim()) break;
+        at--;
+      }
+      if (at < 0 || breaks[at].parentNode !== quote && breaks[at].parentNode.parentNode !== quote) return;
+      var before = doc.createRange();
+      before.setStart(quote, 0);
+      before.setEndBefore(breaks[at]);
+      if (!readsAsSource(rest.toString(), before.toString())) return;
+      var line = el('span', 'mt-quote-source');
+      line.appendChild(rest.extractContents());
+      while (breaks[at] && !gapText(quote, breaks[at])) {
+        breaks[at].parentNode.removeChild(breaks[at]);
+        at--;
+      }
+      quote.appendChild(line);
+    });
+  }
+
+  /* Text left between a line break and the end of the quote */
+  function gapText(quote, br) {
+    var gap = doc.createRange();
+    gap.setStartAfter(br);
+    gap.setEndAfter(quote.lastChild);
+    return gap.toString().replace(BLANK, '').trim();
+  }
+
+  function credits() {
+    each(article.querySelectorAll('.post-text figcaption'), function (caption) {
+      if (caption.children.length) return;
+      var parts = CREDIT.exec(caption.textContent.trim());
+      if (!parts) return;
+      caption.textContent = parts[1] + ' ';
+      caption.appendChild(el('span', 'mt-credit', parts[2]));
+    });
+  }
+
+  function shapes() {
+    each(article.querySelectorAll('.post-text figure.w-richtext-figure-type-image img'), function (img) {
+      var figure = img.closest('figure');
+      function mark() {
+        if (!img.naturalWidth) return;
+        var ratio = img.naturalWidth / img.naturalHeight;
+        if (ratio < 1) figure.className += ' mt-tall';
+        else if (img.naturalWidth >= 800 && ratio >= 1.2) figure.className += ' mt-wide';
+      }
+      if (img.complete) mark();
+      else img.addEventListener('load', mark, { once: true });
+    });
+  }
+
+  function foldSources() {
+    var list = article.querySelector('.post-text.references');
+    if (!list || !list.textContent.trim()) return;
+    var label = article.querySelector('.references-label');
+    var count = list.querySelectorAll('li').length;
+    var box = el('details', 'mt-sources');
+    var line = el('summary', '', count ? count + (count > 1 ? L.sources : L.source) : L.plain);
+    list.parentNode.insertBefore(box, label || list);
+    box.appendChild(line);
+    box.appendChild(list);
+    if (label) label.parentNode.removeChild(label);
+
+    /* A closed fold keeps its height for anyone who measures it. Out of the text's
+       class while closed, the references no longer count in the reading progress. */
+    function refit() {
+      list.classList.toggle('post-text', box.open);
+      window.dispatchEvent(new Event('resize'));
+    }
+    box.addEventListener('toggle', refit);
+
+    var openedToPrint = false;
+    window.addEventListener('beforeprint', function () {
+      if (box.open) return;
+      openedToPrint = box.open = true;
+      list.classList.add('post-text');
+    });
+    window.addEventListener('afterprint', function () {
+      if (openedToPrint) box.open = openedToPrint = false;
+    });
+    list.classList.remove('post-text');
+  }
+
+  function findChapters() {
+    var heads = article.querySelectorAll('.post-text:not(.references) h2');
+    if (heads.length < 2) heads = article.querySelectorAll('.post-text:not(.references) h3');
+    var found = [];
+    each(heads, function (head) {
+      if (head.textContent.trim()) found.push({ head: head, title: head.textContent.trim(), words: 0 });
+    });
+    return found;
+  }
+
+  function countWords(chapters) {
+    var total = 0;
+    var current = -1;
+    each(texts, function (text) {
+      each(text.children, function (block) {
+        if (current + 1 < chapters.length && chapters[current + 1].head === block) current++;
+        var n = words(block);
+        total += n;
+        if (current >= 0) chapters[current].words += n;
+      });
+    });
+    return total;
+  }
+
+  /* The site's own handler for in-page links stops headings flush under the header.
+     Kept from it, the browser jumps by itself and leaves the room the stylesheet asks for. */
+  function ownJump(e) {
+    e.stopPropagation();
+  }
+
+  function chapterList(chapters) {
+    var list = el('ol');
+    list.addEventListener('click', ownJump);
+    each(chapters, function (chapter, i) {
+      var item = el('li');
+      var link = el('a');
+      link.href = '#' + chapter.head.id;
+      link.appendChild(el('b', '', String(i + 1)));
+      link.appendChild(el('span', '', chapter.title));
+      link.appendChild(el('i', '', Math.max(1, Math.round(chapter.words / WORDS_A_MINUTE)) + ' min'));
+      item.appendChild(link);
+      list.appendChild(item);
+    });
+    return list;
+  }
+
+  function contents(chapters, minutes) {
+    var box = el('details', 'mt-contents');
+    var line = el('summary');
+    line.appendChild(el('span', '', L.contents));
+    line.appendChild(el('i', '', minutes + ' min'));
+    box.appendChild(line);
+    box.appendChild(chapterList(chapters));
+    if (window.matchMedia && matchMedia('(min-width: 992px)').matches) box.open = true;
+    article.insertBefore(box, article.firstChild);
+  }
+
+  function chapterBar(chapters) {
+    var bar = doc.querySelector('.progress-bar');
+    var nav = doc.querySelector('.nav-container');
+    if (!bar || !nav) return;
+
+    var cuts = el('div', 'mt-cuts');
+    cuts.setAttribute('aria-hidden', 'true');
+    each(chapters.slice(1), function () { cuts.appendChild(el('i')); });
+    bar.parentNode.insertBefore(cuts, bar.nextSibling);
+
+    var canPop = 'popover' in HTMLElement.prototype;
+    var button = el(canPop ? 'button' : 'div', 'mt-chapter');
+    var number = el('b');
+    var name = el('span');
+    button.appendChild(number);
+    button.appendChild(name);
+    nav.appendChild(button);
+
+    var pop = null;
+    if (canPop) {
+      pop = el('nav', 'mt-chapters');
+      pop.id = 'mt-chapters';
+      pop.setAttribute('popover', '');
+      pop.setAttribute('aria-label', L.chapters);
+      pop.appendChild(chapterList(chapters));
+      var up = el('a', 'mt-chapters-top', L.top);
+      up.href = '#Hero';
+      up.addEventListener('click', ownJump);
+      pop.appendChild(up);
+      doc.body.appendChild(pop);
+      button.type = 'button';
+      button.setAttribute('popovertarget', 'mt-chapters');
+      pop.addEventListener('click', function (e) {
+        if (e.target.closest('a')) pop.hidePopover();
+      }, true);
+    }
+    var links = pop ? pop.querySelectorAll('li a') : [];
+    var first = texts[0];
+    var current = -2;
+    var waiting = false;
+
+    function navHeight() {
+      return Math.round(parseFloat(getComputedStyle(bar).top)) || 90;
+    }
+
+    function lastText() {
+      var last = null;
+      each(article.querySelectorAll('.post-text'), function (text) {
+        if (text.offsetParent !== null) last = text;
+      });
+      return last;
+    }
+
+    function frame() {
+      waiting = false;
+      var last = lastText();
+      if (!last) return;
+      var edge = navHeight();
+      var start = first.getBoundingClientRect().top;
+      var end = last.getBoundingClientRect().bottom;
+      var span = end - start;
+      var view = window.innerHeight || root.clientHeight;
+      var active = -1;
+      each(chapters, function (chapter, i) {
+        var top = chapter.head.getBoundingClientRect().top;
+        if (top < edge + 40) active = i;
+        if (i) cuts.children[i - 1].style.left = Math.min(100, (top - start + view - edge - 40) / span * 100) + '%';
+      });
+      root.classList.toggle('mt-reading', start < edge && article.getBoundingClientRect().bottom > edge);
+      root.classList.toggle('mt-in-chapter', start < edge && end > edge + 60 && active >= 0);
+      if (active === current) return;
+      current = active;
+      if (active >= 0) {
+        number.textContent = active + 1;
+        name.textContent = chapters[active].title;
+        button.setAttribute('aria-label', L.chapters + ': ' + (active + 1) + ', ' + chapters[active].title);
+      }
+      each(links, function (link, i) {
+        if (i === active) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      });
+    }
+
+    function ask() {
+      if (waiting) return;
+      waiting = true;
+      if (window.requestAnimationFrame && !doc.hidden) requestAnimationFrame(frame);
+      else setTimeout(frame, 33);
+    }
+
+    window.addEventListener('scroll', ask, { passive: true });
+    window.addEventListener('resize', ask);
+    window.addEventListener('load', ask);
+    ask();
+  }
+
+  function readingTime(minutes) {
+    var date = doc.querySelector('.hero-byline-row .article-date');
+    if (date) date.appendChild(el('span', 'mt-minutes', minutes + ' min'));
+  }
+
+  /* The dot before the revision date takes the only ::before its element has */
+  function revisionDate() {
+    var date = doc.querySelector('.hero-byline-row .updated-date:not(.w-dyn-bind-empty)');
+    if (!date) return;
+    var label = el('span', 'mt-revised', date.textContent);
+    date.textContent = '';
+    date.appendChild(label);
+  }
+
+  /* One quiet line of plain links after the text. The page brings the WhatsApp link;
+     the others need no more than an address, so no outside script loads for them. */
+  function shareRow() {
+    var row = article.querySelector('.social-share-buttons');
+    if (!row) return;
+    var canonical = doc.querySelector('link[rel="canonical"]');
+    var url = (canonical && canonical.href) || location.origin + location.pathname;
+    var title = doc.querySelector('h1');
+    title = title ? title.textContent.trim() : doc.title;
+    var whatsapp = row.querySelector('a[href*="wa.me"]');
+    var line = el('div', 'mt-share');
+    line.setAttribute('role', 'group');
+    line.setAttribute('aria-label', L.share);
+    line.appendChild(el('span', '', L.share));
+
+    function out(name, href) {
+      var link = el('a', '', name);
+      link.href = href;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      line.appendChild(link);
+    }
+
+    out('WhatsApp', whatsapp ? whatsapp.href : 'https://wa.me/?text=' + encodeURIComponent(title + '\n' + url));
+    out('X', 'https://x.com/intent/post?text=' + encodeURIComponent(title) + '&url=' + encodeURIComponent(url));
+    out('Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url));
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      var copy = el('button', '', L.link);
+      copy.type = 'button';
+      copy.setAttribute('aria-live', 'polite');
+      copy.addEventListener('click', function () {
+        navigator.clipboard.writeText(url).then(function () {
+          copy.textContent = L.copied;
+          setTimeout(function () { copy.textContent = L.link; }, 2000);
+        }, function () {});
+      });
+      line.appendChild(copy);
+    }
+    row.textContent = '';
+    row.appendChild(line);
+  }
+
+  quoteSources();
+  credits();
+  shapes();
+  foldSources();
+  shareRow();
+  var chapters = findChapters();
+  each(chapters, function (chapter, i) {
+    if (!chapter.head.id) chapter.head.id = 'chapitre-' + (i + 1);
+  });
+  var minutes = Math.max(1, Math.ceil(countWords(chapters) / WORDS_A_MINUTE));
+  readingTime(minutes);
+  revisionDate();
+  if (chapters.length >= 3) {
+    contents(chapters, minutes);
+    chapterBar(chapters);
+  }
+})();
