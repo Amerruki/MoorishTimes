@@ -816,6 +816,173 @@ html[lang^="en"] .hero-byline-row.article-photo > .updated-date:not(:has(.mt-rev
 .mt-revised::before { content: "mis à jour le "; }
 html[lang^="en"] .mt-revised::before { content: "updated "; }
 
+/* --- Grand format: the article's switch shows an empty .grand-format block, and the
+   page takes a cover picture, a serif reading face and quote sources in the margin.
+   The faces load only where the switch is on. --- */
+
+@font-face {
+  font-family: 'MT Serif';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource-variable/source-serif-4@5.3.2/files/source-serif-4-latin-opsz-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'MT Serif';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource-variable/source-serif-4@5.3.2/files/source-serif-4-latin-ext-opsz-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'MT Serif';
+  font-style: italic;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource-variable/source-serif-4@5.3.2/files/source-serif-4-latin-wght-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.grand-format { display: none; }
+
+html:has(.grand-format:not(.w-condition-invisible)) {
+  --mt-serif: 'MT Serif', Georgia, 'Times New Roman', serif;
+  --mt-cover: min(92svh, 820px);
+
+  .hero-background.article-photo {
+    position: absolute;
+    top: 0;
+    margin-top: 0;
+    right: 0;
+    left: 0;
+    width: 100%;
+    height: var(--mt-cover);
+    max-height: none;
+    aspect-ratio: auto;
+  }
+
+  .hero-gradient.article-photo {
+    display: block;
+    background-image: linear-gradient(to right, #15151580, #15151500 65%), linear-gradient(to bottom, #15151599 0, #15151500 150px, #15151500 30%, #151515d1 68%, var(--dark) 97%);
+  }
+
+  .hero-image.article-photo { background-position: 50% 30%; }
+
+  .section.article-hero.article-photo {
+    min-height: var(--mt-cover);
+    padding-top: 220px;
+  }
+
+  .hero-intro.article-photo {
+    width: 100%;
+    text-shadow: 0 1px 14px #151515b3;
+  }
+
+  .headline.article-photo {
+    max-width: 18ch;
+    font-family: var(--mt-serif);
+    font-size: 37px;
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.012em;
+  }
+
+  .headline-paragraph.standfirst {
+    max-width: 30em;
+    color: #f0f0f0;
+    font-family: var(--mt-serif);
+    font-size: 19px;
+    line-height: 1.45;
+  }
+
+  .page-content { --mt-measure: 590px; }
+
+  .post-text:not(.references),
+  .post-text:not(.references) p {
+    font-family: var(--mt-serif);
+    font-size: 18px;
+    font-variant-numeric: oldstyle-nums proportional-nums;
+    line-height: 30px;
+  }
+
+  .post-text p.mt-lettrine::first-letter {
+    font-family: var(--mt-serif);
+    font-weight: 600;
+  }
+
+  .post-text h2,
+  .post-text h3 { font-variant-numeric: normal; }
+
+  .post-text h2 { font-size: 25px; line-height: 30px; }
+  .post-text h3 { font-size: 20px; line-height: 26px; }
+
+  .post-text blockquote { font-style: italic; }
+
+  .post-text figcaption,
+  .post-text:not(.references) .mt-quote-source {
+    font-family: 'Open Sans', sans-serif;
+    font-style: normal;
+    font-variant-numeric: normal;
+  }
+
+  .post-text:not(.references) .mt-quote-source { font-size: 13.5px; line-height: 19px; }
+
+  .mt-contents li span { font-family: var(--mt-serif); font-size: 17.5px; }
+}
+
+@media (min-width: 600px) {
+  html:has(.grand-format:not(.w-condition-invisible)) {
+    .headline.article-photo { font-size: 52px; }
+  }
+}
+
+@media (min-width: 768px) {
+  html:has(.grand-format:not(.w-condition-invisible)) {
+    .page-content { --mt-measure: 624px; }
+
+    .post-text:not(.references),
+    .post-text:not(.references) p { font-size: 20px; line-height: 34px; }
+
+    .post-text:not(.references) .mt-quote-source { font-size: 13.5px; line-height: 19px; }
+
+    .post-text h2 { font-size: 30px; line-height: 36px; }
+    .post-text h3 { font-size: 22px; line-height: 29px; }
+  }
+}
+
+@media (min-width: 992px) {
+  html:has(.grand-format:not(.w-condition-invisible)) {
+    --mt-cover: min(94svh, 900px);
+
+    .headline.article-photo {
+      max-width: 17ch;
+      font-size: 72px;
+      line-height: 1.03;
+      letter-spacing: -0.018em;
+    }
+
+    .headline-paragraph.standfirst { font-size: 22px; }
+  }
+}
+
+@container (min-width: 1100px) {
+  html:has(.grand-format:not(.w-condition-invisible)) .post-text blockquote { position: relative; }
+
+  html:has(.grand-format:not(.w-condition-invisible)) .post-text:not(.references) .mt-quote-source {
+    position: absolute;
+    top: 4px;
+    right: calc(100% + 32px);
+    width: calc(var(--mt-out) - 32px);
+    margin: 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--mt-line);
+  }
+}
+
 @media print {
   .mt-chapter,
   .mt-cuts { display: none; }
