@@ -18,6 +18,7 @@ The live site loads these files from jsDelivr pinned to a full 40-character comm
 | Gallery stylesheet | Same article and news templates, plus the archives template | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-gallery.css` |
 | Article page | Article template, after the gallery | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishArticle.js` |
 | Article page stylesheet | Article template, after the gallery stylesheet | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-article.css` |
+| List stylesheet | Articles, category, tag, author and search pages, page head | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-lists.css` |
 
 Disqus `count.js` is Disqus, not this repo.
 
