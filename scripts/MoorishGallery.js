@@ -1,6 +1,9 @@
 /*!
- * MoorishGallery v2.4 — CMS photo galleries as grid + lightbox.
+ * MoorishGallery v2.5 — CMS photo galleries as grid + lightbox.
  * One script, replaces both the 2021 slider-init paste and mt-gallery.js.
+ *
+ * v2.5: on articles, a picture inside the text opens in the same lightbox,
+ * with its own caption.
  *
  * v2.4: no fade when the reader asks for reduced motion, and a held Enter no
  * longer opens and closes the viewer in a loop.
@@ -44,6 +47,7 @@
   var LABELS = /^en/i.test(document.documentElement.lang) ? {
     gallery: 'Photo gallery ',
     enlarge: 'Enlarge image ',
+    zoom: 'Enlarge image',
     image: 'Image ',
     of: ' of ',
     dialog: 'Image gallery',
@@ -53,6 +57,7 @@
   } : {
     gallery: 'Galerie photo ',
     enlarge: 'Agrandir l’image ',
+    zoom: 'Agrandir l’image',
     image: 'Image ',
     of: ' sur ',
     dialog: 'Galerie d’images',
@@ -197,7 +202,7 @@
     prev.addEventListener('click', function (e) { e.stopPropagation(); navigate(-1); });
     next.addEventListener('click', function (e) { e.stopPropagation(); navigate(1); });
     document.addEventListener('keydown', function (e) {
-      if (e.repeat && e.key === 'Enter' && togglesViewer(e.target)) e.preventDefault();
+      if (e.repeat && (e.key === 'Enter' || e.key === ' ') && togglesViewer(e.target)) e.preventDefault();
       if (!lightbox.classList.contains('active')) return;
       if (e.key === 'Escape') closeLightbox();
       if (e.key === 'ArrowLeft') navigate(-1);
@@ -291,6 +296,27 @@
     }
   }
 
+  function attachBodyPictures(figures) {
+    for (var i = 0; i < figures.length; i++) {
+      (function (img) {
+        var figure = img.closest('figure');
+        img.setAttribute('role', 'button');
+        img.setAttribute('tabindex', '0');
+        img.setAttribute('aria-label', LABELS.zoom + (img.alt ? ': ' + img.alt : ''));
+        function open() {
+          var caption = figure.querySelector('figcaption');
+          openLightbox([{ url: img.currentSrc || img.src, caption: caption ? caption.textContent.trim() : '' }], 0, img);
+        }
+        img.addEventListener('click', open);
+        img.addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (!e.repeat) open();
+        });
+      })(figures[i]);
+    }
+  }
+
   function run() {
     var built = initGalleries();
     if (!built.found && document.readyState === 'loading') {
@@ -299,9 +325,11 @@
       return;
     }
     hideEmptySections();
-    if (built.length) {
+    var figures = document.querySelectorAll('article.page-content .post-text figure.w-richtext-figure-type-image > div > img');
+    if (built.length || figures.length) {
       createLightbox();
       attachHandlers(built);
+      attachBodyPictures(figures);
     }
   }
 
