@@ -1,0 +1,101 @@
+/*!
+ * MoorishWire v1.0: day headings and tag filters for the news list.
+ * Reads the dates and tags already on the page. Inert without the list.
+ */
+(function () {
+  'use strict';
+
+  var LIST = '.news-front-grid';
+  if (window.__mtWire || !document.querySelector(LIST)) return;
+  window.__mtWire = true;
+
+  var lang = document.documentElement.lang === 'en' ? 'en' : 'fr';
+
+  function label(text) {
+    var m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(text);
+    if (!m) return '';
+    var day = new Date(Date.UTC(+m[3], m[2] - 1, +m[1]));
+    var name = day.toLocaleDateString(lang, { weekday: 'long', timeZone: 'UTC' });
+    return name.charAt(0).toUpperCase() + name.slice(1) + ' ' + m[0];
+  }
+
+  function group() {
+    var list = document.querySelector(LIST);
+    if (!list || list.querySelector('.mt-day')) return;
+    var items = list.querySelectorAll('.w-dyn-item');
+    var last = '';
+    for (var i = 0; i < items.length; i++) {
+      var date = items[i].querySelector('.post-date');
+      var text = date ? label(date.textContent) : '';
+      if (!text) return;
+      if (text !== last) {
+        var head = document.createElement('div');
+        head.className = 'mt-day';
+        head.setAttribute('role', 'presentation');
+        head.textContent = text;
+        list.insertBefore(head, items[i]);
+        last = text;
+      }
+    }
+    chips(list, items);
+  }
+
+  function chips(list, items) {
+    var old = document.querySelector('.mt-chips');
+    if (old) old.parentNode.removeChild(old);
+    var counts = {};
+    var names = [];
+    for (var i = 0; i < items.length; i++) {
+      var tag = items[i].querySelector('.post-category');
+      var name = tag ? tag.textContent.trim() : '';
+      items[i].setAttribute('data-mt-tag', name);
+      if (!name) continue;
+      if (!counts[name]) { counts[name] = 0; names.push(name); }
+      counts[name]++;
+    }
+    names = names.filter(function (n) { return counts[n] > 1; });
+    names.sort(function (a, b) { return counts[b] - counts[a]; });
+    if (names.length < 2) return;
+    var row = document.createElement('div');
+    row.className = 'mt-chips';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', lang === 'en' ? 'Filter by tag' : 'Filtrer par tag');
+    add('', lang === 'en' ? 'All' : 'Tout', items.length);
+    for (var k = 0; k < names.length; k++) add(names[k], names[k], counts[names[k]]);
+    list.parentNode.insertBefore(row, list);
+
+    function add(value, text, count) {
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'mt-chip';
+      chip.setAttribute('aria-pressed', value ? 'false' : 'true');
+      chip.appendChild(document.createTextNode(text));
+      var number = document.createElement('span');
+      number.textContent = count;
+      chip.appendChild(number);
+      chip.addEventListener('click', function () { pick(value, chip); });
+      row.appendChild(chip);
+    }
+
+    function pick(value, chip) {
+      var all = row.children;
+      for (var c = 0; c < all.length; c++) all[c].setAttribute('aria-pressed', all[c] === chip ? 'true' : 'false');
+      var head = null;
+      for (var n = list.firstElementChild; n; n = n.nextElementSibling) {
+        if (n.className === 'mt-day') {
+          head = n;
+          head.hidden = true;
+        } else {
+          n.hidden = !!value && n.getAttribute('data-mt-tag') !== value;
+          if (!n.hidden && head) head.hidden = false;
+        }
+      }
+    }
+  }
+
+  group();
+  var swap = document.querySelector('#seamless-replace');
+  if (swap && window.MutationObserver) {
+    new MutationObserver(group).observe(swap.parentNode, { childList: true, subtree: true });
+  }
+})();

@@ -12,6 +12,7 @@ The live site loads these files from jsDelivr pinned to a full 40-character comm
 | Pagination | Every page | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishPaginate.js` |
 | Comment counts | Every page | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishQus.js` |
 | Reading progress | Every page | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishProgress.js` |
+| News list | News page, after pagination | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishWire.js` |
 | In-browser agent tools | Every page | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishWebMCP.js` |
 | Gallery | Article and news templates | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishGallery.js` |
 | Gallery stylesheet | Same article and news templates, plus the archives template | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-gallery.css` |
