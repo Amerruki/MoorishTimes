@@ -185,9 +185,9 @@ test('an edition that is missing an article is tried again within the hour', asy
 
 test('an update keeps what the reader saved and clears the old shell', async function () {
   var sw = boot(async function () { return null; });
-  for (var name of ['moorish-shell-v2', 'moorish-shell-v3', 'moorish-saved:/articles/un', 'moorish-edition', 'moorish-edition:/articles/un', 'other']) await sw.caches.open(name).then(function (c) { return c.put('/x', new Response('x')); });
+  for (var name of ['moorish-shell-v3', 'moorish-shell-v4', 'moorish-saved:/articles/un', 'moorish-edition', 'moorish-edition:/articles/un', 'other']) await sw.caches.open(name).then(function (c) { return c.put('/x', new Response('x')); });
   await sw.fire('activate', {});
-  assert.deepEqual((await sw.caches.keys()).sort(), ['moorish-edition', 'moorish-edition:/articles/un', 'moorish-saved:/articles/un', 'moorish-shell-v3', 'other']);
+  assert.deepEqual((await sw.caches.keys()).sort(), ['moorish-edition', 'moorish-edition:/articles/un', 'moorish-saved:/articles/un', 'moorish-shell-v4', 'other']);
 });
 
 test('a tapped alert opens beside what the reader has open, or focuses the piece', async function () {
@@ -242,4 +242,25 @@ test('nothing is fetched ahead on mobile data', async function () {
   sw.context.navigator.connection = { type: 'cellular' };
   await sw.ask({ type: 'MT_EDITION', locale: 'fr' });
   assert.equal(asked, 0);
+});
+
+test('keeping a piece keeps the fonts, and a font that cannot be had does not stop it', async function () {
+  var offline = {};
+  var refused = 0;
+  var sw = boot(async function (address) {
+    if (offline.now) return null;
+    if (!/\.woff2$/.test(address)) return site(offline)(address);
+    if (/baloo/.test(address)) { refused++; return null; }
+    return new Response('font');
+  });
+  assert.deepEqual({ ...(await sw.ask({ type: 'MT_SAVE', path: '/articles/un' })) }, { ok: true });
+  assert.equal(refused, 1);
+  offline.now = true;
+  var page = await (await sw.visit('/about')).text();
+  var fonts = [...page.matchAll(/url\("([^"]+\.woff2)"\)/g)].map(function (m) { return m[1]; });
+  assert.equal(fonts.length, 2);
+  for (var address of fonts) {
+    var file = await sw.fire('fetch', { request: { url: address, mode: 'cors', method: 'GET' } });
+    assert.equal(await file.text(), 'font');
+  }
 });

@@ -81,25 +81,25 @@
   ],
   "screenshots": [
     {
-      "src": "/pwa/screenshots/fr-home-wide-v2.jpg",
+      "src": "/pwa/screenshots/fr-home-wide-v3.jpg",
       "sizes": "2560x1600",
       "type": "image/jpeg",
       "form_factor": "wide",
       "label": "La une de The Moorish Times"
     },
     {
-      "src": "/pwa/screenshots/fr-home-narrow-v2.jpg",
+      "src": "/pwa/screenshots/fr-home-narrow-v3.jpg",
       "sizes": "1560x3376",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "La une sur mobile"
     },
     {
-      "src": "/pwa/screenshots/fr-news-narrow-v2.jpg",
+      "src": "/pwa/screenshots/fr-article-narrow-v3.jpg",
       "sizes": "1560x3376",
       "type": "image/jpeg",
       "form_factor": "narrow",
-      "label": "Le fil d’actualité"
+      "label": "Un article sur mobile"
     }
   ]
 }
