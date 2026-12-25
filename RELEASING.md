@@ -19,6 +19,7 @@ The live site loads these files from jsDelivr pinned to a full 40-character comm
 | Gallery stylesheet | Same article and news templates, plus the archives template | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-gallery.css` |
 | Article page | Article template, after the gallery | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishArticle.js` |
 | Daily passage | Inside the Daily Passage component (homepage, news and article templates) | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishPassage.js` |
+| Share button | Article and news templates, before the closing body tag | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishShare.js` |
 | Article page stylesheet | Article template, after the gallery stylesheet | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-article.css` |
 | List stylesheet | Articles, author and search pages, page head | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-lists.css` |
 | Section and tag stylesheet | Category and tag pages, page head | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-fronts.css` |
