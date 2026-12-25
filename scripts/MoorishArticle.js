@@ -344,7 +344,7 @@
     }
 
     out('WhatsApp', whatsapp ? whatsapp.href : 'https://wa.me/?text=' + encodeURIComponent(title + '\n' + url));
-    out('X', 'https://x.com/intent/post?text=' + encodeURIComponent(title) + '&url=' + encodeURIComponent(url));
+    out('X', 'https://x.com/intent/post?text=' + encodeURIComponent(title) + '&url=' + encodeURIComponent(url) + '&via=MoorishTimes');
     out('Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url));
     if (navigator.clipboard && navigator.clipboard.writeText) {
       var copy = el('button', '', L.link);
