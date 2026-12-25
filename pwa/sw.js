@@ -1,4 +1,4 @@
-/* MoorishSW v4.2: The Moorish Times service worker.
+/* MoorishSW v4.3: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
  * is shown only when the network fails, or takes too long to answer.
@@ -9,7 +9,8 @@
  *   moorish-edition:<path>    one of the latest articles, fetched ahead
  *   moorish-edition           the list of those articles, per language
  *
- * A kept page carries no scripts, and its pictures and styles are asked for at
+ * A kept page carries none of its scripts, only LOOK, which applies the reader's light or dark
+ * choice to a style element named mt-night, on kept pages and on the offline page alike. Its pictures and styles are asked for at
  * /pwa/kept?u=<address>, which only this file answers.
  *
  * MoorishPWA.js asks for copies with messages; it is also where a reader turns
@@ -145,6 +146,17 @@ async function keptAsset(address) {
   return (await caches.match(url.href)) || fetch(url.href, { mode: 'cors' });
 }
 
+/* The site keeps the choice in localStorage as mt-look: light, dark, or nothing for automatic.
+   A worker cannot read it, so the page does. */
+var LOOK = '<script>(function(){var d=document.documentElement,s=document.getElementById("mt-night"),' +
+  'q=matchMedia("(prefers-color-scheme:dark)");' +
+  'function set(){var v=null;try{v=localStorage.getItem("mt-look")}catch(e){}' +
+  'if(v!=="light"&&v!=="dark")v="";' +
+  'd.setAttribute("data-theme",(v?v==="dark":q.matches)?"dark":"light");d.style.colorScheme=v;' +
+  'if(s)s.media=v==="dark"?"screen":v==="light"?"not all":"screen and (prefers-color-scheme:dark)"}' +
+  'set();addEventListener("pageshow",set);addEventListener("storage",set);' +
+  'if(q.addEventListener)q.addEventListener("change",set)})()</script>';
+
 // ---- making a copy ------------------------------------------------------------
 function unescapeAttribute(value) {
   return value.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -197,10 +209,10 @@ function offlineCopy(html, base, en) {
 
   html = html.replace(/<\/head>/i, function () {
     return '<style>' +
-      '.nav-dropdown,.navbar-grid,.side-social,.social-share-buttons,.comment-section,.after-article,footer{display:none!important}' +
+      '.nav-dropdown,.navbar-grid,.side-social,.social-share-buttons,.theme-button,.comment-section,.after-article,footer{display:none!important}' +
       '.mt-kept-note{max-width:590px;margin:18px auto 14px;color:var(--mt-meta,#6a6a6a);font:600 13px/20px var(--_tokens---font-reading,sans-serif)}' +
       '@media (max-width:624px){.mt-kept-note{margin-right:17px;margin-left:17px}}' +
-      '</style></head>';
+      '</style>' + LOOK + '</head>';
   });
   return { html: html, styles: styles, pictures: pictures };
 }
@@ -452,7 +464,6 @@ async function offlinePage(url) {
     '@font-face{font-family:"MT Title";src:url("' + FONT_TITLE + '") format("woff2");font-weight:500 700;font-display:swap}\n' +
     '@font-face{font-family:"MT Text";src:url("' + FONT_TEXT + '") format("woff2");font-weight:400 700;font-display:swap}\n' +
     ':root{color-scheme:light dark;--sheet:#fff;--text:#151515;--soft:#4a4a4a;--meta:#6a6a6a;--line:#e4e4e4}\n' +
-    '@media (prefers-color-scheme:dark){:root{--sheet:#201f1d;--text:#ebe5db;--soft:#bdb6ab;--meta:#a79b8e;--line:#3b3936}}\n' +
     "body{margin:0;background:var(--sheet);color:var(--text);font:400 16px/26px 'MT Text',Georgia,serif}\n" +
     'header{background:#151515;padding:22px 20px;text-align:center}\n' +
     'header img{display:block;margin:0 auto;width:min(230px,60%);height:auto}\n' +
@@ -466,7 +477,9 @@ async function offlinePage(url) {
     'li a{display:block;padding:13px 0;color:var(--text);font-weight:600;line-height:22px;text-decoration:none}\n' +
     'li a:hover{text-decoration:underline}\n' +
     ':focus-visible{outline:2px solid #1d7bbc;outline-offset:2px}\n' +
-    '</style>\n</head>\n<body>\n' +
+    '</style>\n' +
+    '<style id="mt-night" media="screen and (prefers-color-scheme:dark)">:root{--sheet:#201f1d;--text:#ebe5db;--soft:#bdb6ab;--meta:#a79b8e;--line:#3b3936}</style>\n' +
+    LOOK + '\n</head>\n<body>\n' +
     '<header><a href="' + (en ? '/en' : '/') + '"><img src="' + WORDMARK + '" alt="The Moorish Times"></a></header>\n' +
     '<main>\n<h1>' + t.title + '</h1>\n<p>' + t.body + '</p>\n' +
     '<button onclick="location.reload()">' + t.retry + '</button>\n' +
