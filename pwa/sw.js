@@ -1,4 +1,4 @@
-/* MoorishSW v4.3: The Moorish Times service worker.
+/* MoorishSW v4.4: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
  * is shown only when the network fails, or takes too long to answer.
@@ -147,12 +147,13 @@ async function keptAsset(address) {
 }
 
 /* The site keeps the choice in localStorage as mt-look: light, dark, or nothing for automatic.
-   A worker cannot read it, so the page does. */
+   A worker cannot read it, so the page does. "only light" keeps a browser that darkens pages by
+   itself away from a page the reader asked to have light; one that does not know it keeps "light". */
 var LOOK = '<script>(function(){var d=document.documentElement,s=document.getElementById("mt-night"),' +
   'q=matchMedia("(prefers-color-scheme:dark)");' +
   'function set(){var v=null;try{v=localStorage.getItem("mt-look")}catch(e){}' +
   'if(v!=="light"&&v!=="dark")v="";' +
-  'd.setAttribute("data-theme",(v?v==="dark":q.matches)?"dark":"light");d.style.colorScheme=v;' +
+  'd.setAttribute("data-theme",(v?v==="dark":q.matches)?"dark":"light");d.style.colorScheme=v;if(v==="light")d.style.colorScheme="only light";' +
   'if(s)s.media=v==="dark"?"screen":v==="light"?"not all":"screen and (prefers-color-scheme:dark)"}' +
   'set();addEventListener("pageshow",set);addEventListener("storage",set);' +
   'if(q.addEventListener)q.addEventListener("change",set)})()</script>';
