@@ -235,3 +235,11 @@ test('two languages refreshed at once keep every article of both', async functio
   assert.ok(await sw.caches.match('/articles/a'));
   assert.ok(await sw.caches.match('/en/articles/b'));
 });
+
+test('nothing is fetched ahead on mobile data', async function () {
+  var asked = 0;
+  var sw = boot(async function () { asked++; });
+  sw.context.navigator.connection = { type: 'cellular' };
+  await sw.ask({ type: 'MT_EDITION', locale: 'fr' });
+  assert.equal(asked, 0);
+});

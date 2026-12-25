@@ -245,6 +245,9 @@ async function readEdition(locale) {
 }
 
 async function refreshEdition(locale) {
+  // Four articles weigh about 10 MB: never on a reader's mobile data.
+  var line = navigator.connection;
+  if (line && (line.saveData || line.type === 'cellular')) return;
   var before = await readEdition(locale);
   if (Date.now() - before.at < EDITION_AGE_MS) return;
   var res = await fetch('/app-api/v1/articles?limit=' + EDITION_SIZE);
