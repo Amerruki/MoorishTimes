@@ -1,37 +1,54 @@
-/* MoorishSW v3.1 — The Moorish Times service worker.
+/* MoorishSW v4.0: The Moorish Times service worker.
  *
- * Doctrine: pages are NEVER cached — every navigation is network-first, so a
- * site publish can never be masked. What v3.0 adds is a small versioned
- * SHELL cache of stable brand assets (wordmark, app icon, Open Sans), so the
- * offline page can wear the site's real header: masthead, category nav, type.
- * Font files also cache-first at runtime (they are immutable by URL).
+ * Pages are network-first: a site publish can never be masked. A copy of a page
+ * is shown only when the network fails, or takes too long to answer.
  *
- * Web Push (since v2.0): show the backend's composed notification, open the
- * article on tap. Subscribing lives in MoorishPWA.js — this file never asks.
+ * What is kept, one cache each:
+ *   moorish-shell-v2          wordmark, app icon and fonts, for the offline page
+ *   moorish-saved:<path>      a piece the reader saved, with its pictures
+ *   moorish-edition:<path>    one of the latest articles, fetched ahead
+ *   moorish-edition           the list of those articles, per language
+ *
+ * A kept page carries no scripts, and its pictures and styles are asked for at
+ * /pwa/kept?u=<address>, which only this file answers.
+ *
+ * MoorishPWA.js asks for copies with messages; it is also where a reader turns
+ * alerts on. This file never asks for a permission.
  *
  * Served same-origin at moorishtimes.com/sw.js by the `mt-pwa` Cloudflare
  * zone worker (commit-pinned jsDelivr proxy). Kill switch: repin the zone
  * worker to serve pwa/sw-noop.js instead (it clears every moorish-* cache).
  */
 
-var SHELL_CACHE = 'moorish-shell-v1';
+var SHELL_CACHE = 'moorish-shell-v2';
+var EDITION_CACHE = 'moorish-edition';
+var SAVED = 'moorish-saved:';
+var AHEAD = 'moorish-edition:';
 
 var WORDMARK = 'https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/60321dcc615751d58ea7b297_MoorishTimes-p-500.png';
 var APP_ICON = '/pwa/icons/icon-192-v2.png';
 var FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap';
-
 var PRECACHE = [WORDMARK, APP_ICON, FONTS_CSS];
+
+var PIECE = /^(?:\/en)?\/(?:articles|news)\/[^/]+$/;
+var KEPT = '/pwa/kept';
+var ASSET_HOSTS = ['cdn.prod.website-files.com', 'cdn.jsdelivr.net'];
+var SLOW_MS = 10000;
+var EDITION_SIZE = 4;
+var EDITION_PICTURES = 12;
+var EDITION_AGE_MS = 12 * 60 * 60 * 1000;
+var RETRY_MS = 60 * 60 * 1000;
 
 function isShellAsset(url) {
   if (PRECACHE.indexOf(url.href) !== -1) return true;
-  if (url.hostname === 'fonts.gstatic.com') return true; // immutable font files
-  return false;
+  if (url.hostname === 'fonts.gstatic.com') return true;
+  return ASSET_HOSTS.indexOf(url.hostname) !== -1 && /\.woff2$/.test(url.pathname);
 }
 
 self.addEventListener('install', function (event) {
   event.waitUntil((async function () {
     var cache = await caches.open(SHELL_CACHE);
-    // Tolerant precache: a missing asset must never block installation.
+    // A missing asset must never block installation.
     await Promise.all(PRECACHE.map(async function (u) {
       try {
         var res = await fetch(u, { mode: 'cors' });
@@ -44,15 +61,16 @@ self.addEventListener('install', function (event) {
 
 self.addEventListener('activate', function (event) {
   event.waitUntil((async function () {
-    // Purge every moorish-* cache except the current shell version.
     var keys = await caches.keys();
     await Promise.all(keys
-      .filter(function (k) { return k.indexOf('moorish-') === 0 && k !== SHELL_CACHE; })
+      .filter(function (k) {
+        return k.indexOf('moorish-') === 0 && k !== SHELL_CACHE && k !== EDITION_CACHE &&
+          k.indexOf(SAVED) !== 0 && k.indexOf(AHEAD) !== 0;
+      })
       .map(function (k) { return caches.delete(k); }));
     await self.clients.claim();
-    // Hint every open window that a deployment happened. This is a nudge, not
-    // a command: pages confirm against /pwa/release.json before showing the
-    // update toast (MoorishPWA.js), and never auto-reload.
+    // A nudge, not a command: pages confirm against /pwa/release.json before
+    // showing the update toast (MoorishPWA.js), and never reload by themselves.
     var windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     windows.forEach(function (c) { c.postMessage({ type: 'MT_SW_ACTIVATED' }); });
   })());
@@ -62,21 +80,26 @@ self.addEventListener('fetch', function (event) {
   var url = new URL(event.request.url);
 
   if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request).catch(function () { return shellResponse(url); })
-    );
+    event.respondWith(openPage(event.request, url));
+    return;
+  }
+  if (event.request.method !== 'GET') return;
+
+  if (url.origin === self.location.origin && url.pathname === KEPT) {
+    event.respondWith(keptAsset(url.searchParams.get('u') || ''));
     return;
   }
 
-  // Shell assets: cache-first, filling the cache on first sight.
-  if (event.request.method === 'GET' && isShellAsset(url)) {
+  if (isShellAsset(url)) {
     event.respondWith((async function () {
       var cached = await caches.match(event.request.url, { cacheName: SHELL_CACHE });
       if (cached) return cached;
       var res = await fetch(event.request);
       if (res.ok) {
-        var cache = await caches.open(SHELL_CACHE);
-        cache.put(event.request.url, res.clone());
+        var copy = res.clone();
+        event.waitUntil(caches.open(SHELL_CACHE).then(function (cache) {
+          return cache.put(event.request.url, copy);
+        }).catch(function () { /* storage is full */ }));
       }
       return res;
     })());
@@ -84,6 +107,221 @@ self.addEventListener('fetch', function (event) {
   // Everything else: untouched passthrough.
 });
 
+// ---- pages ------------------------------------------------------------------
+function trimmed(path) {
+  return path.length > 1 ? path.replace(/\/+$/, '') : path;
+}
+
+async function findCopy(path) {
+  return (await caches.match(path, { cacheName: SAVED + path })) ||
+    (await caches.match(path, { cacheName: AHEAD + path }));
+}
+
+async function openPage(request, url) {
+  var network = fetch(request).catch(function () { return null; });
+  var path = trimmed(url.pathname);
+  var copy = PIECE.test(path) ? await findCopy(path).catch(function () { return null; }) : null;
+  if (!copy) return (await network) || offlinePage(url);
+  var slow = new Promise(function (resolve) { setTimeout(resolve, SLOW_MS, null); });
+  var res = await Promise.race([network, slow]);
+  return res && res.status < 500 ? res : copy;
+}
+
+async function keptAsset(address) {
+  var url;
+  try { url = new URL(address); } catch (e) { return Response.error(); }
+  if (url.protocol !== 'https:' || ASSET_HOSTS.indexOf(url.hostname) === -1) return Response.error();
+  return (await caches.match(url.href)) || fetch(url.href, { mode: 'cors' });
+}
+
+// ---- making a copy ------------------------------------------------------------
+function unescapeAttribute(value) {
+  return value.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+}
+function escapeHtml(value) {
+  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/* The page without its scripts, with every style and picture of the piece asked for at KEPT.
+   `styles` and `pictures` are the files to keep beside it. */
+function offlineCopy(html, base, en) {
+  var styles = [];
+  var pictures = [];
+  function keep(list, raw) {
+    var url;
+    try { url = new URL(unescapeAttribute(raw), base); } catch (e) { return raw; }
+    if (url.protocol !== 'https:' || ASSET_HOSTS.indexOf(url.hostname) === -1) return raw;
+    if (list.indexOf(url.href) === -1) list.push(url.href);
+    return KEPT + '?u=' + encodeURIComponent(url.href).replace(/'/g, '%27');
+  }
+  function picturesIn(part) {
+    return part
+      .replace(/<img\b[^>]*>/g, function (tag) {
+        return tag
+          .replace(/\s(?:srcset|sizes)="[^"]*"/g, '')
+          .replace(/(\ssrc=")([^"]*)(")/, function (_, before, src, after) { return before + keep(pictures, src) + after; });
+      })
+      .replace(/url\((&quot;|'|)([^"<>]*?)\1\)/g, function (_, quote, src) { return 'url(' + quote + keep(pictures, src) + quote + ')'; });
+  }
+
+  html = html
+    .replace(/<script\b[\s\S]*?<\/script\s*>/gi, '')
+    .replace(/<noscript\b[\s\S]*?<\/noscript\s*>/gi, '')
+    .replace(/<iframe\b[\s\S]*?<\/iframe\s*>/gi, '')
+    .replace(/<link\b[^>]*>/gi, function (tag) {
+      if (/\brel="(?:preload|preconnect|prefetch|dns-prefetch|modulepreload)"/i.test(tag)) return '';
+      if (!/\brel="stylesheet"/i.test(tag)) return tag;
+      var href = /\shref="([^"]*)"/.exec(tag);
+      return href ? '<link rel="stylesheet" href="' + keep(styles, href[1]) + '">' : '';
+    })
+    .replace(/<div\b[^>]*\bclass="hero-image[^>]*>/g, picturesIn);
+
+  var start = html.indexOf('<article');
+  var end = html.lastIndexOf('</article>');
+  if (start < 0 || end < start) return null;
+  var open = html.indexOf('>', start) + 1;
+  html = html.slice(0, open) +
+    '<p class="mt-kept-note">' + (en ? 'Offline copy' : 'Copie hors ligne') + '</p>' +
+    picturesIn(html.slice(open, end)) + html.slice(end);
+
+  html = html.replace(/<\/head>/i, function () {
+    return '<link rel="stylesheet" href="' + escapeHtml(FONTS_CSS) + '"><style>' +
+      '.nav-dropdown,.navbar-grid,.side-social,.social-share-buttons,.comment-section,.after-article,footer{display:none!important}' +
+      '.mt-kept-note{max-width:590px;margin:18px auto 14px;color:#6a6a6a;font:600 13px/20px "Open Sans",sans-serif}' +
+      '@media (max-width:624px){.mt-kept-note{margin-right:17px;margin-left:17px}}' +
+      '</style></head>';
+  });
+  return { html: html, styles: styles, pictures: pictures };
+}
+
+async function inTurns(items, size, work) {
+  var next = 0;
+  async function worker() {
+    while (next < items.length) await work(items[next++]);
+  }
+  var workers = [];
+  for (var i = 0; i < size; i++) workers.push(worker());
+  await Promise.all(workers);
+}
+
+/* Keeps one piece in the cache `name`. Throws when the page or a style cannot be had, so a copy is
+   either readable or absent. A picture that fails is left out. */
+async function keepPage(path, name, most) {
+  var res = await fetch(path);
+  if (!res.ok || trimmed(new URL(res.url).pathname) !== path) throw new Error('page ' + res.status);
+  if ((res.headers.get('content-type') || '').indexOf('text/html') === -1) throw new Error('not a page');
+  var copy = offlineCopy(await res.text(), res.url, path.indexOf('/en/') === 0);
+  if (!copy) throw new Error('no article');
+  var isNew = (await caches.keys()).indexOf(name) === -1;
+  var cache = await caches.open(name);
+  var pictures = copy.pictures.slice(0, most);
+
+  async function add(address) {
+    if (await cache.match(address)) return;
+    var file = await fetch(address, { mode: 'cors', credentials: 'omit' });
+    if (!file.ok) throw new Error('file ' + file.status);
+    await cache.put(address, file);
+  }
+  try {
+    await Promise.all(copy.styles.map(add));
+  } catch (e) {
+    if (isNew) await caches.delete(name);
+    throw e;
+  }
+  await inTurns(pictures, 4, function (address) { return add(address).catch(function () {}); });
+  await cache.put(path, new Response(copy.html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+
+  var wanted = copy.styles.concat(pictures, new URL(path, self.location.origin).href);
+  var entries = await cache.keys();
+  await Promise.all(entries
+    .filter(function (request) { return wanted.indexOf(request.url) === -1; })
+    .map(function (request) { return cache.delete(request); }));
+}
+
+// ---- the latest articles, fetched ahead ------------------------------------------
+async function readEdition(locale) {
+  var res = await caches.match('/pwa/edition-' + locale, { cacheName: EDITION_CACHE });
+  return res ? res.json() : { at: 0, items: [] };
+}
+
+async function refreshEdition(locale) {
+  // Four articles weigh about 10 MB: never on a reader's mobile data.
+  var line = navigator.connection;
+  if (line && (line.saveData || line.type === 'cellular')) return;
+  var before = await readEdition(locale);
+  if (Date.now() - before.at < EDITION_AGE_MS) return;
+  var res = await fetch('/app-api/v1/articles?limit=' + EDITION_SIZE);
+  if (!res.ok) throw new Error('list ' + res.status);
+  var en = locale === 'en';
+  var latest = ((await res.json()).items || [])
+    .filter(function (i) { return en ? i.slugEn && i.titleEn : i.slug && i.titleFr; })
+    .map(function (i) {
+      return en ? { url: '/en/articles/' + i.slugEn, title: i.titleEn } : { url: '/articles/' + i.slug, title: i.titleFr };
+    })
+    .filter(function (i) { return PIECE.test(i.url); });
+  var items = [];
+  var missed = false;
+  for (var n = 0; n < latest.length; n++) {
+    try {
+      await keepPage(latest[n].url, AHEAD + latest[n].url, EDITION_PICTURES);
+      items.push(latest[n]);
+    } catch (e) {
+      missed = true;
+      if (await caches.match(latest[n].url, { cacheName: AHEAD + latest[n].url })) items.push(latest[n]);
+    }
+  }
+  if (!items.length) return;
+  var at = missed ? Date.now() - EDITION_AGE_MS + RETRY_MS : Date.now();
+  var cache = await caches.open(EDITION_CACHE);
+  await cache.put('/pwa/edition-' + locale, new Response(JSON.stringify({ at: at, items: items })));
+
+  var other = await readEdition(en ? 'fr' : 'en');
+  var current = items.concat(other.items).map(function (i) { return AHEAD + i.url; });
+  var names = await caches.keys();
+  await Promise.all(names
+    .filter(function (name) { return name.indexOf(AHEAD) === 0 && current.indexOf(name) === -1; })
+    .map(function (name) { return caches.delete(name); }));
+}
+
+/* One language at a time: each clears the articles that neither list names. */
+var refreshing = {};
+var lastRefresh = Promise.resolve();
+function refreshOnce(locale) {
+  if (!refreshing[locale]) {
+    refreshing[locale] = lastRefresh.then(function () { return refreshEdition(locale); })
+      .finally(function () { delete refreshing[locale]; });
+    lastRefresh = refreshing[locale].catch(function () {});
+  }
+  return refreshing[locale];
+}
+
+self.addEventListener('periodicsync', function (event) {
+  var tag = /^mt-edition-(fr|en)$/.exec(event.tag);
+  if (tag) event.waitUntil(refreshOnce(tag[1]));
+});
+
+self.addEventListener('message', function (event) {
+  var m = event.data || {};
+  var port = event.ports && event.ports[0];
+  function answer(work) {
+    event.waitUntil(work.then(
+      function (value) { if (port) port.postMessage(value); },
+      function () { if (port) port.postMessage({ ok: false }); }
+    ));
+  }
+  var locale = m.locale === 'en' ? 'en' : 'fr';
+  if (m.type === 'MT_SAVE' && PIECE.test(m.path)) {
+    answer(keepPage(m.path, SAVED + m.path, Infinity).then(function () { return { ok: true }; }));
+  } else if (m.type === 'MT_FORGET' && PIECE.test(m.path)) {
+    answer(caches.delete(SAVED + m.path).then(function () { return { ok: true }; }));
+  } else if (m.type === 'MT_EDITION') {
+    answer(refreshOnce(locale).then(function () { return { ok: true }; }));
+  } else if (m.type === 'MT_EDITION_LIST') {
+    answer(readEdition(locale).then(function (edition) { return { ok: true, items: edition.items }; }));
+  }
+});
+
+// ---- alerts -------------------------------------------------------------------
 self.addEventListener('push', function (event) {
   // Payload: {title, body, url, tag, locale, section} — unknown fields ignored.
   // Always show something: Safari revokes the subscription on silent pushes.
@@ -111,82 +349,106 @@ self.addEventListener('push', function (event) {
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
-  var url = (event.notification.data && event.notification.data.url) || '/';
+  var url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin);
   event.waitUntil((async function () {
     if ('clearAppBadge' in navigator) {
       try { await navigator.clearAppBadge(); } catch (e) { /* ignore */ }
     }
+    // A tab that shows something else is the reader's: the piece opens beside it.
     var windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (var i = 0; i < windows.length; i++) {
-      var client = windows[i];
-      if ('focus' in client) {
-        await client.focus();
-        if ('navigate' in client) await client.navigate(url);
+      if (trimmed(new URL(windows[i].url).pathname) === trimmed(url.pathname)) {
+        await windows[i].focus();
         return;
       }
     }
-    await self.clients.openWindow(url);
+    await self.clients.openWindow(url.href);
   })());
 });
 
-function shellResponse(url) {
+// ---- offline page ---------------------------------------------------------------
+/* The store is created here too: opening a missing database makes it, and a database made without
+   its store would never get one. Same name and version as MoorishPWA.js. */
+function savedPieces() {
+  return new Promise(function (resolve) {
+    var open = indexedDB.open('moorish-app', 1);
+    open.onupgradeneeded = function () { open.result.createObjectStore('bookmarks', { keyPath: 'url' }); };
+    open.onerror = open.onblocked = function () { resolve([]); };
+    open.onsuccess = function () {
+      var db = open.result;
+      try {
+        var all = db.transaction('bookmarks').objectStore('bookmarks').getAll();
+        all.onsuccess = function () { db.close(); resolve(all.result || []); };
+        all.onerror = function () { db.close(); resolve([]); };
+      } catch (e) {
+        db.close();
+        resolve([]);
+      }
+    };
+  });
+}
+
+async function readableOffline(locale) {
+  try {
+    var names = await caches.keys();
+    var saved = (await savedPieces())
+      .filter(function (b) { return PIECE.test(b.url) && names.indexOf(SAVED + b.url) !== -1; })
+      .sort(function (a, b) { return b.savedAt - a.savedAt; });
+    var urls = saved.map(function (b) { return b.url; });
+    var ahead = (await readEdition(locale)).items
+      .filter(function (i) { return urls.indexOf(i.url) === -1 && names.indexOf(AHEAD + i.url) !== -1; });
+    return { saved: saved, ahead: ahead };
+  } catch (e) {
+    return { saved: [], ahead: [] };
+  }
+}
+
+async function offlinePage(url) {
   var en = url.pathname === '/en' || url.pathname.indexOf('/en/') === 0;
   var t = en
     ? {
-        lang: 'en',
-        title: 'You are offline',
-        body: 'The connection dropped. This page will be waiting once the network returns.',
-        retry: 'Try again',
-        nav: [['Home', '/en'], ['Articles', '/en/articles'], ['News', '/en/news'], ['History', '/en/cat/history'], ['Culture', '/en/cat/culture'], ['Politics', '/en/cat/politics']],
+        lang: 'en', title: 'You are offline', body: 'This page will be waiting once the network returns.', retry: 'Try again',
+        saved: 'My saved articles', ahead: 'Ready to read offline',
       }
     : {
-        lang: 'fr',
-        title: 'Vous êtes hors ligne',
-        body: 'La connexion s’est interrompue. Cette page vous attendra dès que le réseau reviendra.',
-        retry: 'Réessayer',
-        nav: [['Accueil', '/'], ['Articles', '/articles'], ['Actualité', '/news'], ['Histoire', '/cat/hist'], ['Culture', '/cat/cult'], ['Politique', '/cat/pol']],
+        lang: 'fr', title: 'Vous êtes hors ligne', body: 'Cette page vous attendra dès que le réseau reviendra.', retry: 'Réessayer',
+        saved: 'Mes articles gardés', ahead: 'À lire sans connexion',
       };
-  var navHtml = t.nav
-    .map(function (l) { return '<a href="' + l[1] + '">' + l[0] + '</a>'; })
-    .join('');
+  var lists = await readableOffline(t.lang);
+  function list(heading, items) {
+    if (!items.length) return '';
+    return '<section><h2>' + heading + '</h2><ul>' + items.map(function (i) {
+      return '<li><a href="' + escapeHtml(i.url) + '">' + escapeHtml(i.title) + '</a></li>';
+    }).join('') + '</ul></section>\n';
+  }
   var html = '<!DOCTYPE html>\n<html lang="' + t.lang + '">\n<head>\n' +
     '<meta charset="utf-8">\n' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
     '<meta name="theme-color" content="#151515">\n' +
-    '<title>' + t.title + ' — The Moorish Times</title>\n' +
-    '<link rel="stylesheet" href="' + FONTS_CSS + '">\n' +
+    '<title>' + t.title + ' · The Moorish Times</title>\n' +
+    '<link rel="stylesheet" href="' + escapeHtml(FONTS_CSS) + '">\n' +
     '<style>\n' +
-    "  body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#151515;color:#fff;\n" +
-    "    font-family:'Open Sans',-apple-system,'Segoe UI','Helvetica Neue',Arial,sans-serif}\n" +
-    '  header{padding:26px 20px 0;text-align:center}\n' +
-    '  header img{max-width:230px;width:60%;height:auto}\n' +
-    '  nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 26px;padding:24px 16px 20px;\n' +
-    '    border-bottom:1px solid rgba(255,255,255,.14)}\n' +
-    '  nav a{color:#fff;text-decoration:none;font-size:12px;font-weight:600;letter-spacing:.14em;\n' +
-    '    text-transform:uppercase;padding:4px 0}\n' +
-    '  nav a:hover{color:#4FA3D9}\n' +
-    '  main{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:40px 28px}\n' +
-    '  .plate{max-width:26em}\n' +
-    '  .star{font-size:52px;line-height:1;color:#7C6F65}\n' +
-    '  .rule{width:72px;height:2px;background:rgba(255,255,255,.92);border:0;margin:26px auto}\n' +
-    '  h1{margin:0 0 12px;font-size:23px;font-weight:700}\n' +
-    '  p{margin:0 0 28px;font-size:15px;line-height:1.65;color:#C9C4BC}\n' +
-    '  button{appearance:none;border:0;border-radius:3px;cursor:pointer;background:#1D7BBC;color:#fff;\n' +
-    '    padding:11px 30px;font:600 14px/1 inherit;letter-spacing:.04em}\n' +
-    '  button:hover{background:#125A8C}\n' +
-    '  footer{padding:18px;text-align:center;font-size:11px;letter-spacing:.1em;color:#777}\n' +
+    ':root{color-scheme:light dark;--sheet:#fff;--text:#151515;--soft:#4a4a4a;--meta:#6a6a6a;--line:#e4e4e4}\n' +
+    '@media (prefers-color-scheme:dark){:root{--sheet:#201f1d;--text:#ebe5db;--soft:#bdb6ab;--meta:#a79b8e;--line:#3b3936}}\n' +
+    "body{margin:0;background:var(--sheet);color:var(--text);font:400 16px/26px 'Open Sans',-apple-system,'Segoe UI',Arial,sans-serif}\n" +
+    'header{background:#151515;padding:22px 20px;text-align:center}\n' +
+    'header img{display:block;margin:0 auto;width:min(230px,60%);height:auto}\n' +
+    'main{max-width:590px;margin:0 auto;padding:40px 20px 56px}\n' +
+    'h1{margin:0 0 8px;font-size:26px;line-height:34px}\n' +
+    'p{margin:0 0 20px;color:var(--soft)}\n' +
+    'button{min-height:44px;border:0;border-radius:3px;padding:0 26px;background:#1d7bbc;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}\n' +
+    'h2{margin:40px 0 6px;color:var(--meta);font-size:14px;line-height:20px}\n' +
+    'ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}\n' +
+    'li{border-bottom:1px solid var(--line)}\n' +
+    'li a{display:block;padding:13px 0;color:var(--text);font-weight:600;line-height:22px;text-decoration:none}\n' +
+    'li a:hover{text-decoration:underline}\n' +
+    ':focus-visible{outline:2px solid #1d7bbc;outline-offset:2px}\n' +
     '</style>\n</head>\n<body>\n' +
     '<header><a href="' + (en ? '/en' : '/') + '"><img src="' + WORDMARK + '" alt="The Moorish Times"></a></header>\n' +
-    '<nav>' + navHtml + '</nav>\n' +
-    '<main><div class="plate">\n' +
-    '  <div class="star">۞</div>\n' +
-    '  <hr class="rule">\n' +
-    '  <h1>' + t.title + '</h1>\n' +
-    '  <p>' + t.body + '</p>\n' +
-    '  <button onclick="location.reload()">' + t.retry + '</button>\n' +
-    '</div></main>\n' +
-    '<footer>THE MOORISH TIMES</footer>\n' +
-    '</body>\n</html>';
+    '<main>\n<h1>' + t.title + '</h1>\n<p>' + t.body + '</p>\n' +
+    '<button onclick="location.reload()">' + t.retry + '</button>\n' +
+    list(t.saved, lists.saved) + list(t.ahead, lists.ahead) +
+    '</main>\n</body>\n</html>';
   return new Response(html, {
     status: 200,
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },

@@ -22,7 +22,7 @@ Disqus `count.js` is Disqus, not this repo.
 
 ### PWA and push (not a Webflow script URL)
 
-The footer loads `/pwa/app.js`, not jsDelivr. `/sw.js` is same-origin too. The worker that proxies these files is not in this repo. It pins one commit of this repo, and its `/pwa/release.json` announces that pin. Push display lives in `pwa/sw.js`.
+The footer loads `/pwa/app.js`, not jsDelivr. `/sw.js` is same-origin too. The worker that proxies these files is not in this repo. It pins one commit of this repo, and its `/pwa/release.json` announces that pin. Push display, offline copies and the offline page live in `pwa/sw.js`. Tests: `node --test pwa/sw.test.js`.
 
 ## Release a change
 
