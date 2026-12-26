@@ -1,6 +1,9 @@
 /*!
- * MoorishArticle v1.2: contents, chapter bar, quote sources, picture credits,
+ * MoorishArticle v1.3: contents, chapter bar, quote sources, picture credits,
  * folded references, the citation and the share line for the article template.
+ *
+ * v1.3: beside a chapter's name the mark is the short logo (styles/mt-logo.svg,
+ * from the same release as this file), and it opens the homepage.
  *
  * v1.2: a picture on its way is held as a wide one, the most common, so it does
  * not grow when it lands. Load the script without defer and outside any script
@@ -29,6 +32,7 @@
   var texts = article.querySelectorAll('.post-text:not(.references)');
   if (!texts.length) return;
 
+  var base = ((doc.currentScript || {}).src || '').split('scripts/')[0];
   var EN = /^en/i.test(root.lang);
   var L = EN
     ? { contents: 'Contents', chapters: 'Chapters', source: ' source', sources: ' sources', plain: 'Sources', top: 'Top', share: 'Share', link: 'Link', copied: 'Copied', cite: 'Cite this article', copy: 'Copy', open: '“', close: '”' }
@@ -219,6 +223,17 @@
     article.insertBefore(box, article.firstChild);
   }
 
+  function mark(nav) {
+    var star = nav.querySelector('.nav-logo-link .disassemled-logo:not(.missing-piece)');
+    if (!star || !base) return;
+    var logo = star.cloneNode(false);
+    logo.classList.add('mt-mark');
+    logo.removeAttribute('loading');
+    logo.setAttribute('data-glint', '');
+    logo.onload = function () { star.parentNode.appendChild(logo); };
+    logo.src = base + 'styles/mt-logo.svg';
+  }
+
   function chapterBar(chapters) {
     var bar = doc.querySelector('.progress-bar');
     var nav = doc.querySelector('.nav-container');
@@ -236,6 +251,7 @@
     button.appendChild(number);
     button.appendChild(name);
     nav.appendChild(button);
+    mark(nav);
 
     var pop = null;
     if (canPop) {
