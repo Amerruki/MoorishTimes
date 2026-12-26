@@ -91,12 +91,18 @@ self.addEventListener('activate', function (event) {
           k.indexOf(SAVED) !== 0 && k.indexOf(AHEAD) !== 0;
       })
       .map(function (k) { return caches.delete(k); }));
+    // A piece whose page never arrived, because the browser stopped halfway, only takes up room.
+    await Promise.all(keys.filter(function (k) { return k.indexOf(SAVED) === 0; }).map(async function (k) {
+      var files = await (await caches.open(k)).keys();
+      if (!files.some(function (file) { return file.url.indexOf(self.location.origin + '/') === 0; })) await caches.delete(k);
+    }));
     await self.clients.claim();
     // A nudge, not a command: pages confirm against /pwa/release.json before
     // showing the update toast (MoorishPWA.js), and never reload by themselves.
     var windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     windows.forEach(function (c) { c.postMessage({ type: 'MT_SW_ACTIVATED' }); });
-    await showWidgets();
+    // Pages wait for this event to end, so a slow line does not hold them for the widget.
+    await Promise.race([showWidgets(), new Promise(function (resolve) { setTimeout(resolve, 2000); })]);
   })());
 });
 
@@ -273,6 +279,22 @@ function metaIn(html, key) {
   return content ? unescapeAttribute(content[1]).trim() : '';
 }
 
+async function hasPage(path) {
+  if ((await caches.keys()).indexOf(SAVED + path) === -1) return false;
+  return !!(await (await caches.open(SAVED + path)).match(path));
+}
+
+/* A new copy that fails at any point leaves nothing behind. */
+async function wholeOrNothing(path, work) {
+  var had = await hasPage(path);
+  try {
+    return await work();
+  } catch (e) {
+    if (!had) await caches.delete(SAVED + path);
+    throw e;
+  }
+}
+
 /* One piece as it will be kept. Throws when the page cannot be had. */
 async function readPage(path) {
   var res = await fetch(path);
@@ -334,7 +356,7 @@ async function listInSystem(path, copy) {
 }
 
 async function savePiece(path) {
-  var copy = await keepPage(path, SAVED + path, Infinity);
+  var copy = await wholeOrNothing(path, function () { return keepPage(path, SAVED + path, Infinity); });
   await listInSystem(path, copy).catch(function () { /* the site's own list has it */ });
   return copy;
 }
@@ -384,8 +406,11 @@ async function tellPages() {
    when it ends. Elsewhere they are kept one after the other. */
 async function keepSubject(paths, subject, background) {
   var id = 'mt-subject:' + subject;
-  var names = await caches.keys();
-  var missing = paths.filter(function (path) { return names.indexOf(SAVED + path) === -1; });
+  var marked = (await savedPieces()).filter(function (b) { return b.offlineAt; }).map(function (b) { return b.url; });
+  var missing = [];
+  await inTurns(paths.slice(), 4, async function (path) {
+    if (marked.indexOf(path) === -1 || !(await hasPage(path))) missing.push(path);
+  });
   var items = [];
   await inTurns(missing.slice(), 4, async function (path) {
     try {
@@ -415,8 +440,10 @@ async function keepSubject(paths, subject, background) {
 }
 
 async function finishPiece(item, subject, downloaded) {
-  await storePage(item.path, SAVED + item.path, Infinity, item.copy, downloaded);
-  await bookmark(bookmarkOf(item.path, item.copy, subject));
+  await wholeOrNothing(item.path, async function () {
+    await storePage(item.path, SAVED + item.path, Infinity, item.copy, downloaded);
+    await bookmark(bookmarkOf(item.path, item.copy, subject));
+  });
   await listInSystem(item.path, item.copy).catch(function () {});
 }
 
@@ -429,7 +456,7 @@ async function takePending(id) {
 
 async function finishSubject(download) {
   var pending = await takePending(download.id);
-  if (!pending.plan) return;
+  if (!pending.plan) return tellPages();
   await inTurns(pending.plan.items.slice(), 2, function (item) {
     return finishPiece(item, pending.plan.subject, async function (address) {
       var record = await download.match(address).catch(function () { return null; });
@@ -630,7 +657,7 @@ async function keepFromAlert(shown, url) {
   var words = ALERT_WORDS[shown.data.locale === 'en' ? 'en' : 'fr'];
   var body = words.failed;
   try {
-    await bookmark(bookmarkOf(path, await savePiece(path)));
+    await wholeOrNothing(path, async function () { await bookmark(bookmarkOf(path, await savePiece(path))); });
     body = words.kept;
     await tellPages();
   } catch (e) { /* the alert says so */ }
@@ -658,13 +685,21 @@ self.addEventListener('push', function (event) {
   };
   // The cover fills the alert on Android and Windows; the others leave it out.
   if (n && typeof n.image === 'string' && /^https:/.test(n.image)) options.image = n.image;
-  if (PIECE.test(trimmed(new URL(options.data.url, self.location.origin).pathname))) {
+  var target = '/';
+  try {
+    target = new URL(options.data.url, self.location.origin).pathname;
+  } catch (e) {
+    options.data.url = '/';
+  }
+  if (PIECE.test(trimmed(target))) {
     var words = ALERT_WORDS[options.data.locale];
     options.actions = [{ action: 'read', title: words.read }, { action: 'keep', title: words.keep }];
   }
   event.waitUntil((async function () {
-    await self.registration.showNotification(title, options);
-    await countPiece(new URL(options.data.url, self.location.origin).pathname);
+    await self.registration.showNotification(title, options).catch(function () {
+      return self.registration.showNotification(title, { body: options.body, icon: options.icon, tag: options.tag, data: options.data });
+    });
+    await countPiece(target);
     await showWidgets();
   })());
 });
