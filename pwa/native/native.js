@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.3.1 — uses what each browser and system offers.
+ * MoorishNative v1.3.2 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -17,7 +17,7 @@
   var PIECE = /^(\/en)?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.3.1', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.3.2', on: [], off: [], broken: {} };
 
   var T = EN ? {
     share: 'Share this passage', copied: 'Copied', keep: 'Keep', kept: 'Kept in your bookmarks', drop: 'Remove', full: 'Could not keep it', by: 'The Moorish Times',
@@ -769,7 +769,7 @@
     function around(x, y, r) {
       return 'path(evenodd,"M-9999 -9999H9999V9999H-9999Z M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0Z")';
     }
-    // Safari on an iPhone or iPad cuts a transition's pictures at its floating bars (WebKit bug 330927), so the
+    // The browser on an iPhone or iPad cuts a transition's pictures at its floating bars (WebKit bug 330927), so the
     // article goes black behind them. The page itself changes colour there. The installed site has no bars.
     var live = onApplePhone() && !navigator.standalone, fading = [];
     var COLOURS = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'fill', 'stroke'];
@@ -803,7 +803,8 @@
     }
     function change() {
       passing = true;
-      try { pressed.click(); } finally { passing = false; }
+      // Not click(): a key or VoiceOver press is itself a click() in progress, and a second one inside it is ignored.
+      try { pressed.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); } finally { passing = false; }
     }
     w.addEventListener('click', function (e) {
       if (passing) return;
@@ -1539,7 +1540,7 @@
     ['peek', function () {
       return article && media('(hover: hover) and (pointer: fine)') && 'popover' in HTMLElement.prototype;
     }, peek],
-    ['reveal', function () { return 'animate' in root && ('startViewTransition' in d || onApplePhone()); }, reveal],
+    ['reveal', function () { return 'animate' in root && ('startViewTransition' in d || (onApplePhone() && !navigator.standalone)); }, reveal],
     ['keys', function () { return media('(hover: hover) and (pointer: fine)') && 'HTMLDialogElement' in w; }, keys],
     ['sheet', function () { return article && 'onbeforeprint' in w; }, sheet],
     ['textSize', function () { return article && w.CSS && CSS.supports; }, textSize],
