@@ -1,5 +1,6 @@
-/* The printed sheet, A4: masthead, headline, cover, the piece in two columns, its references, then who wrote it and where it lives. */
-@page{size:A4;margin:21mm 17mm 19mm;
+/* The printed sheet, set for A4 upright or on its side: masthead, headline, cover, the piece in columns, its references, then who wrote it and where it lives.
+   No size here: naming one, even A4 alone, takes the Layout choice out of the print dialog. */
+@page{margin:21mm 17mm 19mm;
 @top-left{font:600 7.5pt "MT News",sans-serif;color:#1d7bbc;vertical-align:bottom;padding-bottom:5mm}
 @top-right{font:7.5pt "MT News",sans-serif;color:#6a6a6a;vertical-align:bottom;padding-bottom:5mm;text-align:right}
 @bottom-left{font:7.5pt "MT News",sans-serif;color:#6a6a6a;vertical-align:top;padding-top:5mm}
@@ -68,8 +69,24 @@ h1.headline.news-mode{font-size:23pt!important;margin-bottom:3mm!important}
 @supports (not (font:-apple-system-body)){
 .page-content{columns:2;column-gap:7mm;column-fill:auto}
 .post-text figure.mt-print-wide,.mt-gallery,.references-label,.mt-sources>summary,.news-lead-image{column-span:all}
+/* On its side: the cover stands beside the headline, the text runs in three columns. Safari reads the screen's shape here, not the paper's, so this stays out of its reach. */
+@media (orientation:landscape){
+.hero-intro{display:grid!important;grid-template-columns:minmax(0,1fr) 122mm;grid-template-rows:auto auto auto auto auto 1fr;column-gap:12mm;margin:0 0 8mm!important}
+.hero-intro>*{grid-column:1}
+.hero-intro>.mt-print-head{grid-column:1/-1;grid-row:1}
+.hero-intro>.mt-print-cover{grid-column:2;grid-row:2/-1;height:112mm!important;margin:0!important}
+.page-content{columns:3}
+.post-text figure.mt-print-wide,.mt-gallery,.references-label,.mt-sources>summary,.news-lead-image{column-span:none}
+.news-lead-image{height:52mm!important;margin:0 0 5mm!important}
+.mt-gallery{display:block!important;margin:2mm 0!important}
+.mt-gallery .mt-gallery__item{display:block!important;height:auto!important;aspect-ratio:auto!important;overflow:visible!important;padding:2mm 0 4mm!important}
+.mt-gallery .mt-gallery__zoom{position:static!important;width:100%!important;height:auto!important;aspect-ratio:auto!important;overflow:visible!important}
+.mt-gallery .mt-gallery__item img{height:auto!important;object-fit:contain!important;object-position:left top}
+.post-text figure img{max-height:112mm!important}
+.mt-gallery .mt-gallery__item img{width:auto!important;max-width:100%!important;max-height:66mm!important}
+}
 }
 @supports (font:-apple-system-body){
-.post-text:not(.references),.post-text.references{margin-left:36mm!important}
+.post-text:not(.references),.post-text.references{margin-left:36mm!important;max-width:140mm!important}
 .post-text:not(.references),.post-text:not(.references) :is(p,li,blockquote){font-size:10.5pt!important}
 }
