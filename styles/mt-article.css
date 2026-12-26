@@ -115,6 +115,9 @@ article.page-content > .post-first-letter {
   text-wrap: pretty;
 }
 
+.post-text figure:not(.w-richtext-align-floatright, .w-richtext-align-floatleft) { margin-top: 18px; margin-bottom: 26px; }
+.post-text figure:last-child { margin-bottom: 10px; }
+
 .mt-credit { color: var(--dim-grey); }
 
 .post-text figure > div > img[role="button"] { cursor: zoom-in; }
@@ -137,8 +140,7 @@ article.page-content > .post-first-letter {
     float: none;
     width: 100%;
     max-width: 100% !important;
-    margin-right: 0;
-    margin-left: 0;
+    margin: 18px 0 26px;
   }
 
   .post-text figure.w-richtext-align-floatright > figcaption,
