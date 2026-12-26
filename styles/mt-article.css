@@ -679,6 +679,14 @@ article.page-content .comment-section {
 
 .mt-in-chapter .logo-text { opacity: 0 !important; }
 
+/* While a chapter's name stands beside it, the mark is the short logo, and only the mark opens the homepage */
+.disassemled-logo { transition: opacity 0.3s ease; }
+.mt-mark { z-index: 4; opacity: 0 !important; }
+.mt-in-chapter .mt-mark { opacity: 1 !important; }
+.mt-in-chapter .logo-pack:has(.mt-mark) .disassemled-logo:not(.mt-mark) { opacity: 0 !important; }
+.mt-in-chapter .nav-logo-link { pointer-events: none; }
+.mt-in-chapter .nav-logo-link .disassemled-logo { pointer-events: auto; }
+
 .mt-chapter {
   position: absolute;
   top: 0;
@@ -743,7 +751,7 @@ button.mt-chapter::after {
 /* Phones and tablets: the mark steps left and the name takes the room up to the language button */
 @media (max-width: 991px) {
   .nav-logo-link { transition: transform 0.4s cubic-bezier(0.215, 0.61, 0.355, 1); }
-  .mt-in-chapter .nav-logo-link { transform: translateX(-36px); pointer-events: none; }
+  .mt-in-chapter .nav-logo-link { transform: translateX(-36px); }
   .mt-chapter { left: calc(50% - 62px); right: 60px; width: auto; max-width: 260px; }
 }
 
@@ -753,6 +761,7 @@ button.mt-chapter::after {
 }
 
 @media (min-width: 768px) and (max-width: 991px) {
+  .mt-chapter { left: calc(50% - 48px); }
   .navgoat:has(> .mt-app-back) .mt-chapter { left: calc(110px + env(safe-area-inset-left, 0px)); }
 }
 
