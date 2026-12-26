@@ -170,6 +170,17 @@ function escapeHtml(value) {
   return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+/* Installed on an iPhone or iPad the page runs up behind the clock. These pages have no script to
+   make room for it, so the room is in their styles; it is zero everywhere else. */
+function besideClock() {
+  return /iPhone|iPad|iPod|Macintosh/.test((self.navigator && self.navigator.userAgent) || '');
+}
+var CLOCK_ROOM = ':root{--mt-bar:70px;--mt-top:env(safe-area-inset-top,0px)}@media (min-width:768px){:root{--mt-bar:90px}}' +
+  '.navgoat{box-sizing:border-box!important;height:calc(var(--mt-bar) + var(--mt-top))!important;padding-top:calc(10px + var(--mt-top))!important}' +
+  '.navgoat::before{content:"";display:block;width:auto;position:absolute;left:12px;right:12px;top:max(0px,calc(var(--mt-top) - 48px));height:min(37px,var(--mt-top));border-radius:19px;background:rgba(21,21,21,.62);pointer-events:none}' +
+  'main{border-left:env(safe-area-inset-left,0px) solid transparent;border-right:env(safe-area-inset-right,0px) solid transparent}' +
+  'main:not(:has(.hero-image)){padding-top:var(--mt-top)}';
+
 /* The page without its scripts, with every style and picture of the piece asked for at KEPT.
    `styles` and `pictures` are the files to keep beside it. */
 function offlineCopy(html, base, en) {
@@ -200,7 +211,9 @@ function offlineCopy(html, base, en) {
       if (/\brel="(?:preload|preconnect|prefetch|dns-prefetch|modulepreload)"/i.test(tag)) return '';
       if (!/\brel="stylesheet"/i.test(tag)) return tag;
       var href = /\shref="([^"]*)"/.exec(tag);
-      return href ? '<link rel="stylesheet" href="' + keep(styles, href[1]) + '">' : '';
+      var media = /\smedia="([^"]*)"/.exec(tag);
+      if (!href || (media && media[1] === 'print')) return '';
+      return '<link rel="stylesheet" href="' + keep(styles, href[1]) + '"' + (media ? ' media="' + media[1] + '"' : '') + '>';
     })
     .replace(/<div\b[^>]*\bclass="hero-image[^>]*>/g, picturesIn);
 
@@ -217,8 +230,12 @@ function offlineCopy(html, base, en) {
       '.nav-dropdown,.navbar-grid,.side-social,.social-share-buttons,.theme-button,.passage,.comment-section,.after-article,footer{display:none!important}' +
       '.mt-kept-note{max-width:590px;margin:18px auto 14px;color:var(--mt-meta,#6a6a6a);font:600 13px/20px var(--_tokens---font-reading,sans-serif)}' +
       '@media (max-width:624px){.mt-kept-note{margin-right:17px;margin-left:17px}}' +
+      (besideClock() ? CLOCK_ROOM : '') +
       '</style>' + LOOK + '</head>';
   });
+  if (besideClock()) {
+    html = html.replace(/<meta\b[^>]*\bname="viewport"[^>]*>/i, '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">');
+  }
   return { html: html, styles: styles, pictures: pictures };
 }
 
@@ -466,7 +483,8 @@ async function readableOffline(locale) {
 }
 
 async function offlinePage(url) {
-  var en = url.pathname === '/en' || url.pathname.indexOf('/en/') === 0;
+  var en = url.pathname === '/en' || url.pathname.indexOf('/en/') === 0 ||
+    (url.pathname.indexOf('/pwa/go/') === 0 && url.searchParams.get('lang') === 'en');
   var t = en
     ? {
         lang: 'en', title: 'You are offline', body: 'This page will be waiting once the network returns.', retry: 'Try again',
@@ -485,7 +503,7 @@ async function offlinePage(url) {
   }
   var html = '<!DOCTYPE html>\n<html lang="' + t.lang + '">\n<head>\n' +
     '<meta charset="utf-8">\n' +
-    '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1' + (besideClock() ? ', viewport-fit=cover' : '') + '">\n' +
     '<meta name="theme-color" content="#151515">\n' +
     '<title>' + t.title + ' · The Moorish Times</title>\n' +
     '<style>\n' +
@@ -493,7 +511,7 @@ async function offlinePage(url) {
     '@font-face{font-family:"MT Text";src:url("' + FONT_TEXT + '") format("woff2");font-weight:400 700;font-display:swap}\n' +
     ':root{color-scheme:light dark;--sheet:#fff;--text:#151515;--soft:#4a4a4a;--meta:#6a6a6a;--line:#e4e4e4}\n' +
     "body{margin:0;background:var(--sheet);color:var(--text);font:400 16px/26px 'MT Text',Georgia,serif}\n" +
-    'header{background:#151515;padding:22px 20px;text-align:center}\n' +
+    'header{background:#151515;padding:calc(22px + env(safe-area-inset-top,0px)) 20px 22px;text-align:center}\n' +
     'header img{display:block;margin:0 auto;width:min(230px,60%);height:auto}\n' +
     'main{max-width:590px;margin:0 auto;padding:40px 20px 56px}\n' +
     'h1{margin:0 0 8px;font-family:"MT Title",Georgia,serif;font-weight:600;font-size:26px;line-height:34px}\n' +

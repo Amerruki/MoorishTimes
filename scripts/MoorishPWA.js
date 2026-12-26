@@ -33,7 +33,7 @@
   var hasWorker = 'serviceWorker' in navigator;
   var canPush = !isIOS && hasWorker && 'PushManager' in window && 'Notification' in window;
   var installed = standalone;
-  var inDockMenu = !isIOS && !standalone && /Macintosh/.test(ua) && /Version\/(?:1[7-9]|[2-9]\d)[\d.]* Safari\//.test(ua);
+  var inDockMenu = !isIOS && !standalone && /Macintosh/.test(ua) && !/DuckDuckGo|Ddg/.test(ua) && /Version\/(?:1[7-9]|[2-9]\d)[\d.]* Safari\//.test(ua);
 
   var EN = location.pathname === '/en' || location.pathname.indexOf('/en/') === 0;
   var PIECE = /^(?:\/en)?\/(articles|news)\/[^/]+$/.exec(location.pathname);
@@ -124,6 +124,7 @@
     '.mt-app-back.mt-dark{color:#151515}.mt-app-back svg{display:block;width:22px;height:22px;margin:auto}' +
     '.navgoat:has(.menu-button.w--open)>.mt-app-back{display:none}' +
     '.mt-app-back:focus-visible{outline:2px solid var(--pacha-blue,#1d7bbc);outline-offset:-6px}' +
+    '@media (max-width:991px){.mt-in-chapter .navgoat:has(>.mt-app-back) .nav-logo-link{visibility:hidden}}' +
     '@media (min-width:768px){.mt-app-back{left:calc(60px + env(safe-area-inset-left,0px));height:80px}}' +
     '@media (min-width:992px){.mt-app-back{left:calc(8px + env(safe-area-inset-left,0px))}.navgoat:has(>.mt-app-back) .nav-logo-link{margin-left:32px}}' +
     '#mt-app-panel{box-sizing:border-box;width:min(400px,calc(100vw - 32px));max-height:min(80vh,620px);margin:auto;padding:0;overflow:auto;' +
@@ -763,7 +764,8 @@
 
   // ---- the installed site has no browser bar: a way back, and a fresh front page ---
   function canGoBack() {
-    return window.navigation && typeof navigation.canGoBack === 'boolean' ? navigation.canGoBack : history.length > 1;
+    if (window.navigation && typeof navigation.canGoBack === 'boolean') return navigation.canGoBack;
+    return history.length > 1 && document.referrer.indexOf(location.origin + '/') === 0;
   }
   function mountBack() {
     var nav = document.querySelector('.navgoat');
@@ -789,8 +791,10 @@
       if (document.visibilityState !== 'visible') { shown = Date.now(); return; }
       if (Date.now() - shown < STALE_MS || navigator.onLine === false) return;
       if (!FRONT.test(location.pathname) || (panel && panel.open)) return;
-      var typed = document.activeElement;
-      if (typed && /^(INPUT|TEXTAREA)$/.test(typed.tagName) && typed.value) return;
+      var typed = [].some.call(document.querySelectorAll('input, textarea'), function (field) {
+        return field.type !== 'hidden' && /^(?:text|search|email|url|tel|textarea)$/.test(field.type) && field.value !== field.defaultValue;
+      });
+      if (typed) return;
       location.reload();
     });
   }

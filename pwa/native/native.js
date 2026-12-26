@@ -994,7 +994,7 @@
       '.mt-clock .navgoat[class*="w-variant-"]::before{background:#151515}' +
       '.mt-clock .progress-bar,.mt-clock .mt-cuts,.mt-clock .mt-day{top:' + BAR + '}' +
       '.mt-clock .mt-chapters{top:calc(var(--mt-bar) + 8px + ' + TOP + ')}' +
-      '.mt-clock main,.mt-clock footer,.mt-clock .post-huge .post-v4-info{border:0 solid transparent;border-width:0 ' + RIGHT + ' 0 ' + LEFT + '}' +
+      '.mt-clock main,.mt-clock footer,.mt-clock .post-huge .post-v4-info{border-left:' + LEFT + ' solid transparent;border-right:' + RIGHT + ' solid transparent}' +
       // A photo runs up behind the clock. Words that start right under the menu bar move down.
       '.mt-clock ' + (/^(\/en)?\/search\/?$/.test(location.pathname) ? 'main' : 'main:not(:has(.home-cover,.hero-image))') + '{padding-top:' + TOP + '}' +
       '.mt-clock .contact-hero>.container,.mt-clock .all-articles-hero>.page-mini-title{border-top:' + TOP + ' solid transparent}' +
