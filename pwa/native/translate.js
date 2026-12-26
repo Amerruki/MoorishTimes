@@ -42,7 +42,7 @@
     '.mt-tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;max-width:min(var(--mt-measure,590px),calc(100% - 40px));margin:22px auto 6px;padding:11px 0;border-top:1px solid var(--mt-line,#dcdcdc);border-bottom:1px solid var(--mt-line,#dcdcdc);font:500 14px/1.45 var(--_tokens---font-news,sans-serif);color:var(--mt-meta,#6a6a6a)}' +
     '.mt-tr button{padding:6px 0;border:0;background:none;color:var(--mt-link,#1d7bbc);font:700 15px/1.4 "MT News","MT Signs",sans-serif;cursor:pointer}' +
     '.mt-tr button:hover{text-decoration:underline;text-underline-offset:3px}' +
-    '.mt-tr small{font-size:13px}' +
+    '.mt-tr [role=status]:empty{margin-right:-14px}.mt-tr [role=status]:focus{outline:0}.mt-tr small{font-size:13px}' +
     '.mt-tr.on{position:sticky;top:0;z-index:5;margin-top:0;background:var(--mt-sheet,#fff);box-shadow:8px 0 0 var(--mt-sheet,#fff),-8px 0 0 var(--mt-sheet,#fff)}' +
     '.mt-tr-text[dir=rtl]{text-align:right!important;font-family:"MT Signs","Noto Naskh Arabic","Geeza Pro",serif!important;line-height:1.95!important;letter-spacing:0!important;hyphens:none}' +
     '.mt-tr-text::first-letter{all:unset}' +
@@ -51,6 +51,9 @@
 
   var bar = el('div', 'mt-tr');
   var kept = [], run = 0, offers = [];
+  // One element for the whole visit: a status added with its words is not announced.
+  var said = el('span');
+  said.setAttribute('role', 'status');
 
   function blocks() {
     var out = [], h1 = d.querySelector('h1.headline'), lead = d.querySelector('.headline-paragraph.standfirst');
@@ -64,21 +67,31 @@
     return out;
   }
 
-  function offer() {
+  function clear() {
+    while (bar.lastChild && bar.lastChild !== said) bar.removeChild(bar.lastChild);
+    while (bar.firstChild !== said && bar.firstChild) bar.removeChild(bar.firstChild);
+    if (!said.parentNode) bar.appendChild(said);
+    said.textContent = '';
+  }
+  function focusOn(node) { if (node) node.focus({ preventScroll: true }); }
+
+  function offer(back) {
     bar.className = 'mt-tr';
     bar.removeAttribute('dir');
     bar.removeAttribute('lang');
-    bar.textContent = '';
+    bar.style.top = '';
+    clear();
     bar.appendChild(el('span', '', T.read));
     offers.forEach(function (tongue) {
       var choice = button(tongue.name, function () { translate(tongue); });
       choice.lang = tongue.code;
       bar.appendChild(choice);
+      if (back === tongue) focusOn(choice);
     });
     bar.appendChild(el('small', '', T.by));
   }
 
-  function original() {
+  function original(tongue) {
     run++;
     kept.forEach(function (was) {
       was.node.textContent = '';
@@ -89,7 +102,7 @@
       });
     });
     kept = [];
-    offer();
+    offer(tongue);
   }
 
   function put(node, text, tongue) {
@@ -106,10 +119,10 @@
 
   function translate(tongue) {
     var mine = ++run;
-    var said = el('span', '', T.going);
-    said.setAttribute('role', 'status');
-    bar.textContent = '';
-    bar.appendChild(said);
+    clear();
+    said.tabIndex = -1;
+    focusOn(said);
+    said.textContent = T.going;
     // create() has to be called from the click itself, or the browser refuses the download.
     w.Translator.create({
       sourceLanguage: FROM,
@@ -126,9 +139,12 @@
       bar.style.top = (header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 0) + 'px';
       bar.lang = tongue.code;
       bar.dir = tongue.dir;
-      bar.textContent = '';
-      bar.appendChild(el('span', '', tongue.note));
-      bar.appendChild(button(tongue.back, original));
+      var held = d.activeElement === said;
+      clear();
+      said.textContent = tongue.note;
+      var back = button(tongue.back, function () { original(tongue); });
+      bar.appendChild(back);
+      if (held) focusOn(back);
       return blocks().reduce(function (before, node) {
         return before.then(function () {
           if (mine !== run) return;
@@ -139,8 +155,8 @@
       }, Promise.resolve()).then(function () { translator.destroy(); });
     }).catch(function () {
       if (mine !== run) return;
-      original();
-      bar.appendChild(el('small', '', T.fail));
+      original(tongue);
+      said.textContent = T.fail;
     });
   }
 
