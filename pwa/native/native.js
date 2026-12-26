@@ -23,12 +23,12 @@
     share: 'Share this passage', copied: 'Copied', by: 'The Moorish Times',
     keys: 'Keyboard shortcuts', search: 'Search', look: 'Day, night or automatic', list: 'This list',
     keysOn: 'Shortcuts on', close: 'Close', again: 'opens this list, even when shortcuts are off',
-    opens: 'opens this page'
+    sheet: 'Preparing the page…'
   } : {
     share: 'Partager ce passage', copied: 'Copié', by: 'The Moorish Times',
     keys: 'Raccourcis clavier', search: 'Rechercher', look: 'Jour, nuit ou automatique', list: 'Cette liste',
     keysOn: 'Raccourcis activés', close: 'Fermer', again: 'ouvre cette liste, même raccourcis coupés',
-    opens: 'ouvre cette page'
+    sheet: 'Mise en page…'
   };
 
   function media(query) { return !!w.matchMedia && w.matchMedia(query).matches; }
@@ -470,55 +470,177 @@
     wait.observe(d.body, { childList: true });
   }
 
-  // ── A printed piece says who wrote it and where it lives ──
+  // ── The printed piece: masthead, cover, author, address, copyright ──
   function sheet() {
     var PICTURES = '.post-text img,.mt-gallery img,.news-lead-image';
-    var line = null, waiting = false;
+    var added = [], ready = false, waiting = false;
+    var logo = new Image(), cover = null;
 
     function pictures() { return [].slice.call(article.querySelectorAll(PICTURES)); }
-    function ready(img) { return img.complete && img.naturalWidth > 0; }
+    function here(img) { return img.complete && img.naturalWidth > 0; }
+    function add(node, parent, first) {
+      parent.insertBefore(node, first || null);
+      added.push(node);
+      return node;
+    }
+    // Both are small or already on the page, and must be decoded before the print dialog opens.
+    function prepare() {
+      if (ready) return;
+      ready = true;
+      if (d.fonts && d.fonts.load) ['400', '600'].forEach(function (weight) { d.fonts.load(weight + ' 12px "MT News"').catch(function () {}); });
+      logo.src = '/pwa/native/logo.svg';
+      logo.alt = 'The Moorish Times';
+      var hero = d.querySelector('.hero-image.article-photo');
+      var url = hero && /url\((["']?)(.+?)\1\)/.exec(w.getComputedStyle(hero).backgroundImage);
+      if (!url) return;
+      cover = new Image();
+      cover.alt = '';
+      cover.className = 'mt-print-cover';
+      cover.src = url[2];
+    }
+    if (d.readyState === 'complete') setTimeout(prepare, 1500);
+    else w.addEventListener('load', function () { setTimeout(prepare, 1500); });
 
-    w.addEventListener('beforeprint', function () {
-      if (line) return;
+    function css(text) { return '"' + text.replace(/["\\]/g, '\\$&').replace(/\n/g, ' ') + '"'; }
+
+    function dress() {
+      if (added.length) return;
+      var title = pageTitle();
       var author = d.querySelector('.hero-byline-row a:not(.w-condition-invisible) .post-hero-author');
-      line = el('div', 'mt-print-line');
-      line.hidden = true;
-      line.appendChild(el('b', '', pageTitle()));
-      line.appendChild(d.createTextNode((author ? clean(author.textContent) + ', ' : '') + 'The Moorish Times, ' + location.host + location.pathname));
-      line.appendChild(el('br'));
-      line.appendChild(d.createTextNode('© ' + new Date().getFullYear() + ' The Moorish Times. ' + (EN ? 'All rights reserved.' : 'Tous droits réservés.')));
-      article.appendChild(line);
-      // A picture that has not arrived would leave a hole with a caption under it.
-      pictures().forEach(function (img) {
-        if (!ready(img)) (img.closest('figure') || img).classList.add('mt-print-skip');
-      });
-    });
-    w.addEventListener('afterprint', function () {
-      if (line) line.remove();
-      line = null;
-      [].forEach.call(d.querySelectorAll('.mt-print-skip'), function (node) { node.classList.remove('mt-print-skip'); });
-    });
+      var address = location.host + location.pathname;
+      var year = new Date().getFullYear();
+      var intro = d.querySelector('.hero-intro') || d.querySelector('.news-intro');
 
-    // The shortcut leaves time to fetch the pictures further down the page, four seconds at most.
-    d.addEventListener('keydown', function (e) {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || String(e.key).toLowerCase() !== 'p') return;
-      var late = pictures().filter(function (img) { return !ready(img); });
-      if (!late.length) return;
-      e.preventDefault();
-      if (waiting) return;
-      waiting = true;
-      var arrivals = late.map(function (img) {
+      var head = el('div', 'mt-print-head');
+      if (here(logo)) head.appendChild(logo);
+      else head.appendChild(el('b', '', 'The Moorish Times'));
+      head.appendChild(el('span', '', location.host));
+      if (intro) {
+        add(head, intro, intro.firstChild);
+        var labels = [].map.call(d.querySelectorAll('.hero-meta-row > a, .hero-meta-row > .article-date'), function (a) { return a.offsetWidth ? clean(a.textContent) : ''; })
+          .filter(function (text, i, all) { return text && all.indexOf(text) === i; });
+        if (labels.length) add(el('div', 'mt-print-section', labels.join(', ')), intro, head.nextSibling);
+        var date = d.querySelector('.hero-byline-row .article-date');
+        if (author || date) {
+          var byline = el('div', 'mt-print-byline', author ? (EN ? 'By ' : 'Par ') + clean(author.textContent) : '');
+          if (date) byline.appendChild(el('span', '', (author ? ', ' : '') + (/\d{1,2}\/\d{1,2}\/\d{4}/.exec(date.textContent) || [''])[0]));
+          add(byline, intro);
+        }
+        if (cover && here(cover)) add(cover, intro);
+      }
+
+      var foot = el('div', 'mt-print-line');
+      foot.appendChild(el('b', '', title));
+      var place = el('p');
+      if (author) place.appendChild(d.createTextNode(clean(author.textContent) + ', '));
+      place.appendChild(el('i', '', 'The Moorish Times'));
+      place.appendChild(d.createTextNode('. '));
+      var link = el('a', '', address);
+      link.href = location.origin + location.pathname;
+      place.appendChild(link);
+      foot.appendChild(place);
+      foot.appendChild(el('p', '', '© ' + year + ' The Moorish Times. ' + (EN ? 'All rights reserved.' : 'Tous droits réservés.')));
+      add(foot, article);
+
+      var pages = el('style');
+      pages.media = 'print';
+      pages.textContent = '@page{@top-left{content:"The Moorish Times"}@top-right{content:' + css(title.length > 70 ? title.slice(0, 68).replace(/\s+\S*$/, '') + '…' : title) + '}' +
+        '@bottom-left{content:' + css('© ' + year + ' The Moorish Times') + '}@bottom-right{content:counter(page)" / "counter(pages)}}' +
+        '@page:first{@top-left{content:none}@top-right{content:none}}';
+      add(pages, d.head);
+
+      [].forEach.call(article.querySelectorAll('.mt-gallery__item img'), function (img) {
+        if (clean(img.alt)) add(el('figcaption', '', clean(img.alt)), img.closest('.mt-gallery__item'));
+      });
+      var landscapes = 0;
+      pictures().forEach(function (img) {
+        // A picture that has not arrived would leave a hole with a caption under it.
+        var box = img.closest('figure') || img;
+        if (!here(img)) box.classList.add('mt-print-skip');
+        // One landscape picture in three runs across the page, the others sit in their column.
+        else if (img.closest('.post-text') && img.naturalWidth > img.naturalHeight * 1.15 && landscapes++ % 3 === 0) box.classList.add('mt-print-wide');
+      });
+    }
+    function undress() {
+      added.forEach(function (node) { node.remove(); });
+      added = [];
+      ['mt-print-skip', 'mt-print-wide'].forEach(function (name) {
+        [].forEach.call(d.querySelectorAll('.' + name), function (node) { node.classList.remove(name); });
+      });
+    }
+    w.addEventListener('beforeprint', dress);
+    w.addEventListener('afterprint', undress);
+
+    // Browsers store a WebP picture unpacked in a PDF, a JPEG as it is: 37 MB against 6 on a long article.
+    var swapped = [];
+    function lighten(img) {
+      var from = img.currentSrc || img.src;
+      if (!from || /^(blob|data):/.test(from) || /\.svg($|\?)/.test(from)) return Promise.resolve();
+      return fetch(from, { mode: 'cors' }).then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        return r.blob();
+      }).then(function (blob) { return createImageBitmap(blob); }).then(function (map) {
+        var scale = Math.min(1, 1500 / Math.max(map.width, map.height));
+        var canvas = el('canvas');
+        canvas.width = Math.round(map.width * scale);
+        canvas.height = Math.round(map.height * scale);
+        var pen = canvas.getContext('2d');
+        pen.fillStyle = '#fff';
+        pen.fillRect(0, 0, canvas.width, canvas.height);
+        pen.drawImage(map, 0, 0, canvas.width, canvas.height);
+        map.close();
+        return new Promise(function (done) { canvas.toBlob(done, 'image/jpeg', 0.86); });
+      }).then(function (jpeg) {
+        if (!jpeg || !waiting) return;
+        var url = URL.createObjectURL(jpeg);
+        swapped.push({ img: img, src: img.getAttribute('src'), srcset: img.getAttribute('srcset'), url: url });
+        img.removeAttribute('srcset');
         return new Promise(function (done) {
           img.addEventListener('load', done, { once: true });
           img.addEventListener('error', done, { once: true });
-          img.loading = 'eager';
+          img.src = url;
         });
+      }).catch(function () {});
+    }
+    function restore() {
+      swapped.forEach(function (was) {
+        if (was.srcset !== null) was.img.setAttribute('srcset', was.srcset);
+        was.img.src = was.src;
+        URL.revokeObjectURL(was.url);
       });
-      Promise.race([Promise.all(arrivals), new Promise(function (done) { setTimeout(done, 4000); })]).then(function () {
+      swapped = [];
+    }
+    w.addEventListener('afterprint', restore);
+
+    function arrive(img) {
+      if (img.complete) return Promise.resolve();
+      return new Promise(function (done) {
+        img.addEventListener('load', done, { once: true });
+        img.addEventListener('error', done, { once: true });
+        img.loading = 'eager';
+      });
+    }
+
+    // The shortcut leaves time to fetch every picture, eight seconds at most.
+    d.addEventListener('keydown', function (e) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || String(e.key).toLowerCase() !== 'p') return;
+      e.preventDefault();
+      if (waiting) return;
+      waiting = true;
+      prepare();
+      var note = el('div', 'mt-print-note', T.sheet);
+      note.setAttribute('role', 'status');
+      d.body.appendChild(note);
+      var all = pictures().concat(cover || []).map(function (img) {
+        return arrive(img).then(function () { return lighten(img); });
+      });
+      Promise.race([Promise.all(all.concat(arrive(logo))), new Promise(function (done) { setTimeout(done, 8000); })]).then(function () {
         waiting = false;
+        note.remove();
         w.print();
       });
     });
+    style('.mt-print-note{' + SURFACE + 'position:fixed;z-index:950;left:50%;bottom:32px;transform:translateX(-50%);padding:12px 18px;border-radius:3px;font-size:15px;line-height:1.3}@media print{.mt-print-note{display:none}}');
   }
 
   var FEATURES = [
