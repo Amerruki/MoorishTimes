@@ -23,12 +23,12 @@
     share: 'Share this passage', copied: 'Copied', by: 'The Moorish Times',
     keys: 'Keyboard shortcuts', search: 'Search', look: 'Day, night or automatic', list: 'This list',
     keysOn: 'Shortcuts on', close: 'Close', again: 'opens this list, even when shortcuts are off',
-    sheet: 'Preparing the page…'
+    sheet: 'Preparing the page…', save: 'Save or remove this piece', aside: 'Keep beside the text'
   } : {
     share: 'Partager ce passage', copied: 'Copié', by: 'The Moorish Times',
     keys: 'Raccourcis clavier', search: 'Rechercher', look: 'Jour, nuit ou automatique', list: 'Cette liste',
     keysOn: 'Raccourcis activés', close: 'Fermer', again: 'ouvre cette liste, même raccourcis coupés',
-    sheet: 'Mise en page…'
+    sheet: 'Mise en page…', save: 'Garder ou retirer ce texte', aside: 'Garder à côté du texte'
   };
 
   function media(query) { return !!w.matchMedia && w.matchMedia(query).matches; }
@@ -369,6 +369,25 @@
     function search() { return d.querySelector('.nav-tools .search-form-input') || d.querySelector('input[type=search]'); }
     function seenBox(node) { return !!node && node.getClientRects().length > 0; }
     function theme() { return d.querySelector('.theme-button'); }
+    function save() { return d.querySelector('[data-mt-save]'); }
+
+    var said = null, fade = 0, pressed = false;
+    function say(text) {
+      if (!said) {
+        said = el('div', 'mt-said');
+        said.setAttribute('role', 'status');
+        style('.mt-said{' + SURFACE + 'position:fixed;z-index:950;left:50%;bottom:32px;transform:translateX(-50%);padding:12px 18px;border-radius:3px;font-size:15px;line-height:1.3}.mt-said:empty,.mt-said[hidden]{display:none}@media print{.mt-said{display:none}}');
+        d.body.appendChild(said);
+      }
+      said.hidden = false;
+      said.textContent = text;
+      clearTimeout(fade);
+      fade = setTimeout(function () { said.hidden = true; }, 2500);
+    }
+    d.addEventListener('mt-saved', function (e) {
+      if (pressed) say(e.detail);
+      pressed = false;
+    });
 
     function build() {
       style('.mt-keys{' + SURFACE + 'width:min(420px,calc(100vw - 32px));padding:24px;border-radius:4px;font-size:16px;line-height:1.4}' +
@@ -387,7 +406,7 @@
       box.setAttribute('aria-labelledby', title.id);
       box.appendChild(title);
       var list = el('dl');
-      [['/', T.search, seenBox(search())], ['T', T.look, seenBox(theme())], ['?', T.list, true]].forEach(function (row) {
+      [['/', T.search, seenBox(search())], ['S', T.save, !!save()], ['T', T.look, seenBox(theme())], ['?', T.list, true]].forEach(function (row) {
         if (!row[2]) return;
         var dt = el('dt');
         dt.appendChild(el('kbd', '', row[0]));
@@ -433,6 +452,11 @@
         if (!seenBox(input)) return;
         e.preventDefault();
         input.focus();
+      } else if (e.key === 's' || e.key === 'S') {
+        if (!save() || save().disabled) return;
+        e.preventDefault();
+        pressed = true;
+        save().click();
       } else if (e.key === 't' || e.key === 'T') {
         if (!seenBox(theme())) return;
         e.preventDefault();
@@ -643,6 +667,116 @@
     style('.mt-print-note{' + SURFACE + 'position:fixed;z-index:950;left:50%;bottom:32px;transform:translateX(-50%);padding:12px 18px;border-radius:3px;font-size:15px;line-height:1.3}@media print{.mt-print-note{display:none}}');
   }
 
+  // ── The text follows the size chosen in the phone's or the browser's settings ──
+  // The page is set in pixels, so each reading size is multiplied by the reader's own ratio.
+  function textRatio() {
+    var probe = el('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;font-size:medium;width:calc(1000px*env(preferred-text-scale,1))';
+    d.body.appendChild(probe);
+    var ratio = parseFloat(getComputedStyle(probe).fontSize) / 16 * (probe.offsetWidth / 1000 || 1);
+    // 17 px is the iPhone's and the iPad's own body size before anyone changes it.
+    if (navigator.maxTouchPoints > 1 && w.CSS && CSS.supports('font', '-apple-system-body')) {
+      probe.style.font = '-apple-system-body';
+      ratio = parseFloat(getComputedStyle(probe).fontSize) / 17;
+    }
+    probe.remove();
+    return Math.min(2, Math.max(0.85, ratio || 1));
+  }
+  function textSize() {
+    var SIZED = [
+      '.post-text:not(.references) p:not(.mt-quote-source)', '.post-text li', '.post-text h2', '.post-text h3', '.post-text h4',
+      '.post-text blockquote', '.post-text figcaption', '.post-text .mt-quote-source', '.references li', '.headline-paragraph.standfirst',
+      '.mt-contents li b', '.mt-contents li span', '.mt-app-line', '.passage-first', '.passage-rest'
+    ];
+    var sheet = el('style');
+    d.head.appendChild(sheet);
+    var width = 0, applied = 1;
+    function fit() {
+      var ratio = textRatio();
+      if (w.innerWidth === width && ratio === applied) return;
+      width = w.innerWidth;
+      applied = ratio;
+      sheet.textContent = '';
+      if (Math.abs(ratio - 1) < 0.03) return;
+      sheet.textContent = SIZED.map(function (selector) {
+        var node = article.querySelector(selector) || d.querySelector(selector);
+        if (!node) return '';
+        var now = getComputedStyle(node);
+        var size = parseFloat(now.fontSize), line = parseFloat(now.lineHeight) || size * 1.5;
+        return selector + '{font-size:' + (size * ratio).toFixed(2) + 'px!important;line-height:' + (line * ratio).toFixed(2) + 'px!important}';
+      }).join('') + (ratio > 1.25 ? '.post-text p,.post-text li{text-align:start!important;hyphens:auto}' : '');
+    }
+    fit();
+    w.addEventListener('resize', fit);
+    d.addEventListener('visibilitychange', function () { if (d.visibilityState === 'visible') fit(); });
+  }
+
+  // ── A map or a photo stays in its own window beside the text ──
+  function aside() {
+    var pip = w.documentPictureInPicture;
+    style('.mt-aside{' + SURFACE + 'position:absolute;top:10px;right:10px;display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border-radius:3px;opacity:0;cursor:pointer;transition:opacity .15s}' +
+      '.mt-aside svg{width:20px;height:20px}figure:hover>.mt-aside,.mt-aside:focus-visible{opacity:.92}.mt-aside:focus-visible{outline:2px solid #f8db5a;outline-offset:2px}@media print{.mt-aside{display:none}}');
+    var ICON = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 16H3V4h14v4"/><path d="M11 11h6v5h-6z" fill="currentColor"/></svg>';
+
+    function open(img, figure) {
+      var ratio = (img.naturalWidth / img.naturalHeight) || 1.5;
+      var width = Math.round(Math.min(560, Math.max(320, 420 * Math.sqrt(ratio))));
+      var words = figure.querySelector('figcaption');
+      pip.requestWindow({ width: width, height: Math.round(width / ratio) + (words ? 64 : 0) }).then(function (win) {
+        var page = win.document;
+        page.documentElement.lang = root.lang;
+        page.title = 'The Moorish Times';
+        var css = page.createElement('style');
+        css.textContent = 'html,body{height:100%;margin:0;background:#151515;color:#ebe5db}body{display:flex;flex-direction:column}img{flex:1;min-height:0;width:100%;object-fit:contain}p{margin:0;padding:9px 14px 11px;font:13px/1.45 system-ui,sans-serif;max-height:4.4em;overflow:auto}';
+        page.head.appendChild(css);
+        var copy = page.createElement('img');
+        copy.src = img.currentSrc || img.src;
+        copy.alt = img.alt;
+        page.body.appendChild(copy);
+        if (words) {
+          var line = page.createElement('p');
+          line.textContent = clean(words.textContent);
+          page.body.appendChild(line);
+        }
+      }).catch(function () { /* the browser refused the window: the page is unchanged */ });
+    }
+    [].forEach.call(article.querySelectorAll('.post-text figure'), function (figure) {
+      var img = figure.querySelector('img');
+      if (!img) return;
+      var go = el('button', 'mt-aside');
+      go.type = 'button';
+      go.title = T.aside;
+      go.setAttribute('aria-label', T.aside);
+      go.innerHTML = ICON;
+      go.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        open(img, figure);
+      });
+      if (getComputedStyle(figure).position === 'static') figure.style.position = 'relative';
+      figure.appendChild(go);
+    });
+  }
+
+  // ── The next piece is prepared while the pointer rests on its link ──
+  function ahead() {
+    var link = navigator.connection;
+    if (link && (link.saveData || /2g/.test(link.effectiveType || ''))) return;
+    var rules = el('script');
+    rules.type = 'speculationrules';
+    rules.textContent = JSON.stringify({
+      prerender: [{
+        where: { and: [
+          { href_matches: ['/articles/*', '/news/*', '/en/articles/*', '/en/news/*'] },
+          { not: { href_matches: '/*\\?*' } },
+          { not: { selector_matches: '[target=_blank],[download],[rel~=nofollow]' } }
+        ] },
+        eagerness: 'moderate'
+      }]
+    });
+    d.head.appendChild(rules);
+  }
+
   // Larger features live in their own file, fetched only by the browsers that can run them.
   function part(name) {
     return function () {
@@ -664,6 +798,9 @@
     ['reveal', function () { return 'startViewTransition' in d && 'animate' in root; }, reveal],
     ['keys', function () { return media('(hover: hover) and (pointer: fine)') && 'HTMLDialogElement' in w; }, keys],
     ['sheet', function () { return article && 'onbeforeprint' in w; }, sheet],
+    ['textSize', function () { return article; }, textSize],
+    ['aside', function () { return article && 'documentPictureInPicture' in w && media('(hover: hover) and (min-width: 992px)'); }, aside],
+    ['ahead', function () { return w.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'); }, ahead],
     ['translate', function () { return article && 'Translator' in w; }, part('translate')],
     ['back', function () { return article && 'CloseWatcher' in w; }, back]
   ];
