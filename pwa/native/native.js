@@ -23,12 +23,14 @@
     share: 'Share this passage', copied: 'Copied', by: 'The Moorish Times',
     keys: 'Keyboard shortcuts', search: 'Search', look: 'Day, night or automatic', list: 'This list',
     keysOn: 'Shortcuts on', close: 'Close', again: 'opens this list, even when shortcuts are off',
-    sheet: 'Preparing the page…', save: 'Save or remove this piece', aside: 'Keep beside the text'
+    sheet: 'Preparing the page…', save: 'Save or remove this piece', aside: 'Keep beside the text',
+    days: 'Moroccan history in your calendar', daysAbout: '87 dates, each on its own day.', other: 'Another app', copy: 'Copy the address'
   } : {
     share: 'Partager ce passage', copied: 'Copié', by: 'The Moorish Times',
     keys: 'Raccourcis clavier', search: 'Rechercher', look: 'Jour, nuit ou automatique', list: 'Cette liste',
     keysOn: 'Raccourcis activés', close: 'Fermer', again: 'ouvre cette liste, même raccourcis coupés',
-    sheet: 'Mise en page…', save: 'Garder ou retirer ce texte', aside: 'Garder à côté du texte'
+    sheet: 'Mise en page…', save: 'Garder ou retirer ce texte', aside: 'Garder à côté du texte',
+    days: 'L’histoire du Maroc dans votre agenda', daysAbout: '87 dates, chacune à son jour.', other: 'Une autre application', copy: 'Copier l’adresse'
   };
 
   function media(query) { return !!w.matchMedia && w.matchMedia(query).matches; }
@@ -1006,6 +1008,65 @@
     };
   }
 
+  // ── The dates of Moroccan history, in the reader's own calendar ──
+  function days() {
+    var passage = d.querySelector('.passage'), box = null;
+    var feed = 'moorishtimes.com' + (EN ? '/en/feeds/on-this-day.ics' : '/feeds/ce-jour-la.ics');
+    style('.mt-days{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:fit-content;min-height:44px;margin:6px 0 0;cursor:pointer;font:600 15px/1.3 var(--_tokens---font-news,system-ui,sans-serif);color:inherit}' +
+      '.mt-days svg{flex:none;width:20px;height:20px}.mt-days:hover span{text-decoration:underline;text-underline-offset:3px}' +
+      '.mt-days:focus-visible,.mt-dates :focus-visible{outline:2px solid #1d7bbc;outline-offset:2px}' +
+      '.mt-dates{' + SURFACE + 'box-sizing:border-box;width:min(360px,calc(100vw - 32px));padding:24px;border-radius:4px;font-size:16px;line-height:1.4}' +
+      '.mt-dates::backdrop{background:#0009}.mt-dates b{display:block;font:700 22px/1.2 var(--_tokens---font-title,serif)}.mt-dates p{margin:8px 0 16px;color:#d4d4d4;font-size:15px}' +
+      '.mt-dates a,.mt-dates button{all:unset;box-sizing:border-box;display:block;width:100%;padding:12px 0;border-top:1px solid #ffffff2b;color:#fff;cursor:pointer;font-weight:600}' +
+      '.mt-dates a:hover,.mt-dates button:hover{color:#6cb6ea}.mt-dates .shut{color:#d4d4d4;font-weight:400}@media print{.mt-days{display:none}}');
+
+    function choice(text, href) {
+      var link = el('a', '', text);
+      link.href = href;
+      if (/^https/.test(href)) { link.target = '_blank'; link.rel = 'noopener'; }
+      link.addEventListener('click', function () { box.close(); });
+      return link;
+    }
+    function build() {
+      var apple = /Mac|iP(hone|ad|od)/.test(navigator.platform || '');
+      box = el('dialog', 'mt-dates');
+      box.setAttribute('aria-label', T.days);
+      box.appendChild(el('b', '', T.days));
+      box.appendChild(el('p', '', T.daysAbout));
+      var own = choice(apple ? (EN ? 'Apple Calendar' : 'Calendrier Apple') : T.other, 'webcal://' + feed);
+      if (apple) box.appendChild(own);
+      box.appendChild(choice(EN ? 'Google Calendar' : 'Google Agenda', 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent('webcal://' + feed)));
+      box.appendChild(choice('Outlook', 'https://outlook.live.com/calendar/0/addfromweb?url=' + encodeURIComponent('https://' + feed) + '&name=' + encodeURIComponent(EN ? 'On this day in Morocco' : 'Ce jour-là au Maroc')));
+      if (!apple) box.appendChild(own);
+      if (navigator.clipboard) {
+        var copy = el('button', '', T.copy);
+        copy.type = 'button';
+        copy.addEventListener('click', function () {
+          navigator.clipboard.writeText('https://' + feed).then(function () { copy.textContent = T.copied; }, function () {});
+        });
+        box.appendChild(copy);
+      }
+      var shut = el('button', 'shut', T.close);
+      shut.type = 'button';
+      shut.addEventListener('click', function () { box.close(); });
+      box.appendChild(shut);
+      box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+      box.addEventListener('close', function () { box.remove(); box = null; });
+      d.body.appendChild(box);
+    }
+    var button = el('button', 'mt-days');
+    button.type = 'button';
+    button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 2.8V7M16 2.8V7"/></svg>';
+    button.appendChild(el('span', '', T.days));
+    button.addEventListener('click', function () {
+      if (!box) build();
+      box.showModal();
+    });
+    // Beside the block, not in it: the day's passage takes the place of the whole block.
+    button.style.marginLeft = w.getComputedStyle(passage).marginLeft;
+    passage.parentNode.insertBefore(button, passage.nextSibling);
+  }
+
   var FEATURES = [
     ['awake', function () { return article && 'wakeLock' in navigator; }, awake],
     ['quote', function () {
@@ -1022,7 +1083,8 @@
     ['aside', function () { return article && 'documentPictureInPicture' in w && media('(hover: hover) and (min-width: 992px)'); }, aside],
     ['ahead', function () { return w.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'); }, ahead],
     ['translate', function () { return article && 'Translator' in w; }, part('translate')],
-    ['back', function () { return article && 'CloseWatcher' in w; }, back]
+    ['back', function () { return article && 'CloseWatcher' in w; }, back],
+    ['days', function () { return d.querySelector('.passage') && !/\/passages\//.test(location.pathname) && 'HTMLDialogElement' in w; }, days]
   ];
 
   function start() {
