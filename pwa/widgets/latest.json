@@ -1,0 +1,81 @@
+{
+  "type": "AdaptiveCard",
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "Container",
+      "$when": "${$host.widgetSize==\"small\"}",
+      "selectAction": {
+        "type": "Action.OpenUrl",
+        "url": "${lead.url}"
+      },
+      "items": [
+        {
+          "type": "Image",
+          "url": "${lead.image}",
+          "altText": "${lead.alt}",
+          "size": "stretch"
+        },
+        {
+          "type": "TextBlock",
+          "text": "${lead.title}",
+          "wrap": true,
+          "weight": "bolder",
+          "maxLines": 2
+        }
+      ]
+    },
+    {
+      "type": "Container",
+      "$when": "${$host.widgetSize!=\"small\"}",
+      "selectAction": {
+        "type": "Action.OpenUrl",
+        "url": "${lead.url}"
+      },
+      "items": [
+        {
+          "type": "Image",
+          "url": "${lead.image}",
+          "altText": "${lead.alt}",
+          "size": "stretch"
+        },
+        {
+          "type": "TextBlock",
+          "text": "${lead.title}",
+          "wrap": true,
+          "weight": "bolder",
+          "size": "medium",
+          "maxLines": 3
+        },
+        {
+          "type": "TextBlock",
+          "$when": "${$host.widgetSize==\"large\"}",
+          "text": "${lead.summary}",
+          "wrap": true,
+          "isSubtle": true,
+          "maxLines": 3,
+          "spacing": "small"
+        }
+      ]
+    },
+    {
+      "type": "Container",
+      "$when": "${$host.widgetSize==\"large\"}",
+      "separator": true,
+      "$data": "${more}",
+      "selectAction": {
+        "type": "Action.OpenUrl",
+        "url": "${url}"
+      },
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "${title}",
+          "wrap": true,
+          "maxLines": 2
+        }
+      ]
+    }
+  ]
+}

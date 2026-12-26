@@ -8,6 +8,10 @@
   "start_url": "/en/?utm_source=pwa&utm_medium=app",
   "scope": "/",
   "display": "standalone",
+  "display_override": [
+    "window-controls-overlay",
+    "standalone"
+  ],
   "launch_handler": {
     "client_mode": "navigate-existing"
   },
@@ -100,6 +104,42 @@
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "An article on mobile"
+    }
+  ],
+  "share_target": {
+    "action": "/pwa/tip",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "widgets": [
+    {
+      "name": "Latest articles",
+      "short_name": "Articles",
+      "description": "The latest article, with its cover, and the two before it.",
+      "tag": "latest-en",
+      "template": "latest",
+      "ms_ac_template": "/pwa/widgets/latest.json",
+      "data": "/app-api/v1/articles?limit=3",
+      "type": "application/json",
+      "update": 14400,
+      "auth": false,
+      "icons": [
+        {
+          "src": "/pwa/icons/icon-192-v3.png",
+          "sizes": "192x192"
+        }
+      ],
+      "screenshots": [
+        {
+          "src": "/pwa/screenshots/widget-en.png",
+          "sizes": "600x740",
+          "label": "Latest articles"
+        }
+      ]
     }
   ]
 }
