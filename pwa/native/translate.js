@@ -1,5 +1,5 @@
 /*!
- * MoorishTranslate v1.0: a piece read in Arabic or Spanish, translated on the
+ * MoorishTranslate v1.1: a piece read in Arabic or Spanish, translated on the
  * reader's own device by the browser. Nothing is sent anywhere, nothing is
  * saved, and the page says it is a machine's work. native.js loads this file
  * only where the browser has the translator.
@@ -18,9 +18,9 @@
     ? { read: 'Read in', by: 'Machine translation, on your device', load: 'Downloading the translator, once: ', going: 'Translating…', fail: 'This browser could not translate the page.' }
     : { read: 'Lire en', by: 'Traduction automatique, sur votre appareil', load: 'Téléchargement du traducteur, une seule fois : ', going: 'Traduction en cours…', fail: 'Ce navigateur n’a pas pu traduire la page.' };
   var TONGUES = [
-    { code: 'ar', name: 'العربية', dir: 'rtl', back: 'العودة إلى النص الأصلي',
+    { code: 'ar', name: 'العربية', dir: 'rtl', back: 'العودة إلى النص الأصلي', done: 'تقدّم الترجمة',
       note: EN ? 'ترجمة آلية لم يراجعها أحد. النص الإنجليزي هو المرجع.' : 'ترجمة آلية لم يراجعها أحد. النص الفرنسي هو المرجع.' },
-    { code: 'es', name: 'Español', dir: 'ltr', back: 'Volver al original',
+    { code: 'es', name: 'Español', dir: 'ltr', back: 'Volver al original', done: 'Progreso de la traducción',
       note: EN ? 'Traducción automática sin revisar. El texto de referencia es el inglés.' : 'Traducción automática sin revisar. El texto de referencia es el francés.' }
   ];
 
@@ -44,6 +44,8 @@
     '.mt-tr button:hover{text-decoration:underline;text-underline-offset:3px}' +
     '.mt-tr [role=status]:empty{margin-right:-14px}.mt-tr [role=status]:focus{outline:0}.mt-tr small{font-size:13px}' +
     '.mt-tr.on{position:sticky;top:0;z-index:5;margin-top:0;background:var(--mt-sheet,#fff);box-shadow:8px 0 0 var(--mt-sheet,#fff),-8px 0 0 var(--mt-sheet,#fff)}' +
+    '.mt-tr-done{position:relative;font:700 14px/1.4 "MT News",sans-serif;font-variant-numeric:tabular-nums}.mt-tr-line{position:absolute;inset:auto 0 -2px;height:3px;background:linear-gradient(currentColor,currentColor) 0 0/0 100% no-repeat;color:#e2be6a;transition:background-size .3s}[dir=rtl]>.mt-tr-line{background-position:100% 0}@media (prefers-reduced-motion:reduce){.mt-tr-line{transition:none}}' +
+    '@media print{.mt-tr-done,.mt-tr-line{display:none}}' +
     '.mt-tr-text[dir=rtl]{text-align:right!important;font-family:"MT Signs","Noto Naskh Arabic","Geeza Pro",serif!important;line-height:1.95!important;letter-spacing:0!important;hyphens:none}' +
     '.mt-tr-text::first-letter{all:unset}' +
     '@media print{.mt-tr:not(.on){display:none}}';
@@ -145,14 +147,34 @@
       var back = button(tongue.back, function () { original(tongue); });
       bar.appendChild(back);
       if (held) focusOn(back);
-      return blocks().reduce(function (before, node) {
+      var list = blocks(), whole = 0, read = 0;
+      list.forEach(function (node) { whole += node.textContent.length; });
+      var done = el('span', 'mt-tr-done', '0%'), line = el('span', 'mt-tr-line');
+      done.dir = 'ltr';
+      done.setAttribute('role', 'progressbar');
+      done.setAttribute('aria-label', tongue.done);
+      done.setAttribute('aria-valuenow', 0);
+      bar.insertBefore(done, back);
+      bar.appendChild(line);
+      return list.reduce(function (before, node) {
         return before.then(function () {
           if (mine !== run) return;
+          var size = node.textContent.length;
           return translator.translate(node.textContent.replace(/\s+/g, ' ').trim()).then(function (text) {
-            if (mine === run && text) put(node, text, tongue);
+            if (mine !== run) return;
+            if (text) put(node, text, tongue);
+            read += size;
+            var part = Math.min(100, Math.floor(read / whole * 100));
+            done.textContent = part + '%';
+            done.setAttribute('aria-valuenow', part);
+            line.style.backgroundSize = part + '% 100%';
           });
         });
-      }, Promise.resolve()).then(function () { translator.destroy(); });
+      }, Promise.resolve()).then(function () {
+        translator.destroy();
+        done.remove();
+        line.remove();
+      });
     }).catch(function () {
       if (mine !== run) return;
       original(tongue);
