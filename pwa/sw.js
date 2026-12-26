@@ -435,7 +435,7 @@ async function keepSubject(paths, subject, background) {
     item.copy.styles.concat(item.copy.pictures).forEach(function (address) { if (files.indexOf(address) === -1) files.push(address); });
   });
   var cache = await caches.open(PENDING_CACHE);
-  await cache.put('/pwa/pending?id=' + encodeURIComponent(id), new Response(JSON.stringify({ subject: subject, items: items })));
+  await cache.put('/pwa/pending?id=' + encodeURIComponent(id), new Response(JSON.stringify({ subject: subject, paths: paths, items: items })));
   return { ok: true, id: id, files: files };
 }
 
@@ -457,12 +457,19 @@ async function takePending(id) {
 async function finishSubject(download) {
   var pending = await takePending(download.id);
   if (!pending.plan) return tellPages();
-  await inTurns(pending.plan.items.slice(), 2, function (item) {
-    return finishPiece(item, pending.plan.subject, async function (address) {
+  var plan = pending.plan;
+  var kept = 0;
+  await inTurns(plan.items.slice(), 2, function (item) {
+    return finishPiece(item, plan.subject, async function (address) {
       var record = await download.match(address).catch(function () { return null; });
       return record ? record.responseReady.then(function (res) { return res.ok ? res : null; }, function () { return null; }) : null;
-    }).catch(function () { /* the others are still worth having */ });
+    }).then(function () { kept++; }, function () { /* the others are still worth having */ });
   });
+  /* What an earlier download kept and is no longer among the latest makes room. */
+  var old = kept ? (await savedPieces()).filter(function (b) { return b.subject === plan.subject && plan.paths.indexOf(b.url) === -1; }) : [];
+  await Promise.all(old.map(function (b) {
+    return Promise.all([forgetPiece(b.url), changeBookmark(function (store) { store.delete(b.url); })]).catch(function () {});
+  }));
   await pending.drop();
   await tellPages();
 }

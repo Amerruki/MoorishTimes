@@ -404,10 +404,12 @@ test('a subject downloads in the background and is put together at the end, by h
   var sw = boot(async function (address) { asked.push(address); return answer(address); });
   sw.context.indexedDB = store();
   sw.context.indexedDB.rows['/articles/deux'] = { url: '/articles/deux', title: 'Deux', savedAt: 5 };
+  sw.context.indexedDB.rows['/articles/vieux'] = { url: '/articles/vieux', title: 'Vieux', savedAt: 1, subject: '/tags/x' };
+  await sw.caches.open('moorish-saved:/articles/vieux');
   var plan = await sw.ask({ type: 'MT_SUBJECT', subject: '/tags/x', background: true, paths: ['/articles/un', '/articles/deux', '/articles/absent', 'https://evil.example/', 7] });
   assert.equal(plan.id, 'mt-subject:/tags/x');
   assert.equal(plan.files.length, 4);
-  assert.deepEqual((await sw.caches.keys()), ['moorish-pending']);
+  assert.deepEqual((await sw.caches.keys()), ['moorish-saved:/articles/vieux', 'moorish-pending']);
   asked.length = 0;
   await sw.fire('backgroundfetchsuccess', { registration: { id: plan.id, match: async function (u) {
     return u.indexOf('one.webp') === -1 ? { responseReady: Promise.resolve(new Response('bg')) } : undefined;
@@ -417,6 +419,8 @@ test('a subject downloads in the background and is put together at the end, by h
   assert.equal(sw.context.indexedDB.rows['/articles/un'].subject, '/tags/x');
   assert.equal(sw.context.indexedDB.rows['/articles/deux'].subject, undefined);
   assert.equal(sw.context.indexedDB.rows['/articles/deux'].savedAt, 5);
+  assert.equal(sw.context.indexedDB.rows['/articles/vieux'], undefined);
+  assert.equal((await sw.caches.keys()).indexOf('moorish-saved:/articles/vieux'), -1);
   assert.equal(await sw.caches.match('/pwa/pending?id=mt-subject%3A%2Ftags%2Fx'), undefined);
 
   var plain = boot(site({}));
