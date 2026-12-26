@@ -1,5 +1,5 @@
 /*!
- * MoorishPaginate v1.4 — seamless CMS pagination for moorishtimes.com
+ * MoorishPaginate v1.5 — seamless CMS pagination for moorishtimes.com
  * Replaces jquery.pjax 2.0.1 (archived upstream). Zero dependencies.
  *
  * Behavior: intercepts CMS pagination links (.w-pagination-wrapper a),
@@ -25,6 +25,8 @@
  * inline styles outside the list are restored after ix2 init. A pager outside
  * the container (a second list on the page) is left to a normal navigation,
  * since swapping the container would not update that list.
+ * v1.5: a page that takes more than a blink shows the rows as grey shapes
+ * (the site's --mt-skel look) in place of the old page's titles and photos.
  */
 (function () {
   'use strict';
@@ -35,6 +37,7 @@
   var SCROLL_MS = 1000;
   var NAV_CLEARANCE_FALLBACK = 104;   // px — mirrors the Nav Clearance token
   var CACHE_MAX = 8;
+  var SHAPES_AFTER_MS = 150;
 
   if (window.__mtPaginate) return;            // paste-twice / double-load guard
   if (!document.querySelector(SEL)) return;   // no container on this page → stay inert
@@ -132,6 +135,35 @@
     else window.addEventListener('load', go, { once: true });
   }
 
+  function shape(container) {
+    if (!document.getElementById('mt-turning-css')) {
+      var css = document.createElement('style');
+      css.id = 'mt-turning-css';
+      css.textContent =
+        '.mt-turning{color:transparent!important;background:var(--mt-skel,rgba(127,127,127,.18))!important;border-radius:3px}' +
+        'img.mt-turning{opacity:0!important}' +
+        '*:has(>img.mt-turning){background:var(--mt-skel,rgba(127,127,127,.18))}' +
+        'html[data-theme="dark"] *:has(>img.mt-turning){background:#2a2926}' +
+        '@media (prefers-reduced-motion:no-preference){.mt-turning:not(img){animation:mt-breathe 1.1s ease-in-out .3s infinite alternate}}';
+      document.head.appendChild(css);
+    }
+    container.style.opacity = '';
+    var parts = container.querySelectorAll('.post-huge *');
+    for (var i = 0; i < parts.length; i++) {
+      var words = false;
+      for (var n = parts[i].firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 3 && n.nodeValue.trim()) words = true;
+      }
+      if (words || parts[i].tagName === 'IMG') parts[i].classList.add('mt-turning');
+    }
+  }
+
+  function unshape(container) {
+    var parts = container.querySelectorAll('.mt-turning');
+    for (var i = 0; i < parts.length; i++) parts[i].classList.remove('mt-turning');
+    container.style.opacity = '';
+  }
+
   function swap(url, push) {
     var container = document.querySelector(SEL);
     if (!container) { window.location.href = url; return; }
@@ -139,6 +171,7 @@
     busy = true;
     container.style.transition = 'opacity .15s';
     container.style.opacity = '0.55';          // instant feedback on cold fetches
+    var shapes = setTimeout(shape, SHAPES_AFTER_MS, container);
     scrollToList();                            // v1.2: glide starts NOW, parallel with the fetch
 
     var timedOut = new Promise(function (ignore, reject) {
@@ -147,6 +180,7 @@
 
     Promise.race([fetchPage(url), timedOut])
       .then(function (html) {
+        clearTimeout(shapes);
         var doc = new DOMParser().parseFromString(html, 'text/html');
         var next = doc.querySelector(SEL);
         if (!next) throw new Error('no ' + SEL + ' in response');
@@ -174,6 +208,9 @@
         });
       })
       .catch(function () {
+        clearTimeout(shapes);
+        unshape(container);
+        busy = false;
         window.location.href = url;            // graceful degradation, always
       });
   }
