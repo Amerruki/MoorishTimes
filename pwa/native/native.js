@@ -17,7 +17,7 @@
   var PIECE = /^(\/en)?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.2', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.2.1', on: [], off: [], broken: {} };
 
   var T = EN ? {
     share: 'Share this passage', copied: 'Copied', by: 'The Moorish Times',
@@ -1065,25 +1065,10 @@
     });
   }
 
-  // ── The page runs behind the clock, with a pill on either side of the island ──
+  // ── The page runs behind the clock, under a blur that grows towards the top edge ──
   // The system draws the clock and the battery in white on every page. The menu bar grows up to the
-  // edge, and once it has its own dark glass the pills have nothing left to do and fade.
-  // No page can ask where the clock is, so its place comes from the height kept free above the
-  // page. Two boxes of left, top, width, height: the clock's, then the battery's.
-  function clockBoxes(top, wide, pad) {
-    var ear, size;
-    if (pad) return [[8, 1, 154, top - 2], [wide - 128, 1, 120, top - 2]];
-    if (top >= 54) { // the island: 126 by 37, and pills of that size where the screen is wide enough
-      ear = (wide - 126) / 2;
-      size = Math.min(126, ear - 22);
-      return [[ear - 10 - size, top * 0.525 - 18.5, size, 37], [wide - ear + 10, top * 0.525 - 18.5, size, 37]];
-    }
-    if (top >= 40) { // the notch
-      size = (wide > 420 ? 109 : wide > 385 ? 91 : 83) - 7;
-      return [[6, top * 0.52 - 15, size, 30], [wide - 6 - size, top * 0.52 - 15, size, 30]];
-    }
-    return [[6, 1, wide - 12, top - 2], [0, 0, 0, 0]];
-  }
+  // edge, and three blurs under it add up on the way there, with an ink tint: no edge shows, and the
+  // photo keeps its colours. On a white bar the tint goes over the bar, behind the clock only.
   function clock() {
     var view = d.querySelector('meta[name="viewport"]');
     if (view && !/viewport-fit/.test(view.content)) view.content += ', viewport-fit=cover';
@@ -1094,8 +1079,16 @@
     style('.mt-clock{--mt-bar:70px;--mt-bar-side:10px}@media (min-width:768px){.mt-clock{--mt-bar:90px;--mt-bar-side:20px}}' +
       '.mt-clock .navgoat{box-sizing:border-box;height:' + BAR + ';padding:calc(10px + ' + TOP + ') calc(var(--mt-bar-side) + ' + RIGHT + ') 0 calc(var(--mt-bar-side) + ' + LEFT + ')}' +
       '@media (max-width:991px){.mt-clock .nav-menu{padding-top:calc(var(--mt-bar) + 14px + ' + TOP + ');padding-bottom:calc(36px + ' + FOOT + ')}}' +
-      '.mt-pill{position:fixed;z-index:2023;border-radius:19px;background:rgba(21,21,21,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:none;transition:opacity .25s}' +
-      '.mt-pill.mt-on-light{background:rgba(21,21,21,.78)}.mt-pill.mt-off{opacity:0}@media print{.mt-pill{display:none}}' +
+      '.mt-haze{position:fixed;inset:0 0 auto;height:' + BAR + ';z-index:2021;pointer-events:none}' +
+      '.mt-haze i{position:absolute;inset:0 0 auto;height:100%;transition:opacity .25s}' +
+      '.mt-haze i:nth-child(1){--b:6px;--m:linear-gradient(#000 45%,#0000 95%)}' +
+      '.mt-haze i:nth-child(2){--b:12px;--m:linear-gradient(#000 25%,#0000 75%)}' +
+      '.mt-haze i:nth-child(3){--b:24px;--m:linear-gradient(#000 10%,#0000 58%)}' +
+      '.mt-haze i:nth-child(-n+3){-webkit-backdrop-filter:blur(var(--b));backdrop-filter:blur(var(--b));-webkit-mask-image:var(--m);mask-image:var(--m)}' +
+      '.mt-haze i:nth-child(4){background:linear-gradient(#1515158c,#15151573 22%,#1515154d 42%,#1515151f 66%,#15151500)}' +
+      '.mt-haze.mt-off i{opacity:0}@media print{.mt-haze{display:none}}' +
+      '.mt-haze.mt-on-light{z-index:2023;height:calc(' + TOP + ' + 8px)}.mt-haze.mt-on-light i:nth-child(-n+3){display:none}' +
+      '.mt-haze.mt-on-light i:nth-child(4){background:linear-gradient(#151515d9,#151515c7 62%,#15151566 84%,#15151500)}' +
       // In a tab an article's photo starts under the menu bar; here it starts at the very top.
       '@media (max-width:991px){.mt-clock:not(:has(.grand-format:not(.w-condition-invisible))) .hero-background.article-photo{margin-top:0;aspect-ratio:auto;height:calc(66.67vw + var(--mt-bar));max-height:calc(64svh + var(--mt-bar))}}' +
       '.mt-clock .progress-bar,.mt-clock .mt-cuts,.mt-clock .mt-day{top:' + BAR + '}' +
@@ -1109,19 +1102,19 @@
       '.mt-clock .up-button{bottom:calc(16px + ' + FOOT + ')}');
     var bar = d.querySelector('.navgoat');
     if (!bar || !w.ResizeObserver) return;
-    var probe = el('div'), pills = [el('div', 'mt-pill mt-off'), el('div', 'mt-pill mt-off')], top = 0, waiting = false;
+    var probe = el('div'), haze = el('div', 'mt-haze mt-off'), top = 0, waiting = false;
     probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;width:0;height:' + TOP;
     bar.appendChild(probe);
-    pills.forEach(function (pill) { pill.setAttribute('aria-hidden', 'true'); d.body.appendChild(pill); });
+    haze.setAttribute('aria-hidden', 'true');
+    for (var n = 0; n < 4; n++) haze.appendChild(el('i'));
+    d.body.appendChild(haze);
     function shade() {
       waiting = false;
       var paint = (getComputedStyle(bar).backgroundColor.match(/[\d.]+/g) || []).map(Number);
       var cover = paint.length > 3 ? paint[3] : 1;
       var light = cover > 0.3 && paint[0] + paint[1] + paint[2] > 384;
-      pills.forEach(function (pill) {
-        pill.classList.toggle('mt-on-light', light);
-        pill.classList.toggle('mt-off', !top || (!light && cover > 0.5));
-      });
+      haze.classList.toggle('mt-on-light', light);
+      haze.classList.toggle('mt-off', !top || (!light && cover > 0.9));
     }
     function soon() {
       if (waiting) return;
@@ -1130,9 +1123,6 @@
     }
     function place() {
       top = probe.offsetHeight;
-      clockBoxes(top, w.innerWidth, Math.min(screen.width, screen.height) >= 700).forEach(function (box, n) {
-        ['left', 'top', 'width', 'height'].forEach(function (side, i) { pills[n].style[side] = Math.max(0, box[i]) + 'px'; });
-      });
       soon();
     }
     new ResizeObserver(place).observe(probe);
