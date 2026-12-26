@@ -1,11 +1,14 @@
 /*!
- * MoorishPosts v1.0: X posts quoted in articles and briefs
+ * MoorishPosts v1.0.1: X posts quoted in articles and briefs
  *
  * Turns each <blockquote class="twitter-tweet"> into X's own card:
  *   - in the page's light or dark, and it follows when the reader switches;
  *   - with its links on x.com;
  *   - in a space of about its size, held from the start.
  * If X does not answer or the post is gone, the quoted text and its link show.
+ *
+ * v1.0.1: the card of the other theme stays laid out while it is out of sight.
+ * X shrinks a card under display:none to nothing, and it never grew back.
  *
  * Load without a script optimizer, before X's own script. Inert without posts.
  */
@@ -131,8 +134,7 @@
     '.mt-post:not(.is-in,.is-plain)::before{content:"";position:absolute;inset:0;border-radius:12px;background:var(--mt-skel,rgba(127,127,127,.18))}' +
     '@media (prefers-reduced-motion:no-preference){.mt-post:not(.is-in,.is-plain)::before{animation:mt-breathe 1.1s ease-in-out .3s infinite alternate}}' +
     '.mt-post:not(.is-plain)>blockquote{position:absolute;inset:0;overflow:hidden;margin:0;opacity:0;pointer-events:none}' +
-    '.mt-post__card.is-next{position:absolute;inset:0 0 auto;visibility:hidden}' +
-    '.mt-post__card.is-off{display:none}' +
+    '.mt-post__card.is-next,.mt-post__card.is-off{position:absolute;inset:0 0 auto;visibility:hidden}' +
     '.mt-post__card>*{margin:0!important}' +
     '@media print{.mt-post:not(.is-in)::before{display:none}.mt-post:not(.is-in)>blockquote{position:static;opacity:1}}';
   d.head.appendChild(css);
