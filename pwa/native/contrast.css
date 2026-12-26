@@ -4,7 +4,7 @@ html:root{--mt-sheet:#fff;--mt-raised:#fff;--mt-text:#000;--mt-soft:#1c1c1c;--mt
 html[data-theme=dark] :is(.page-content,.white-body,.post-v1-info-auto,.home-band,.sidebar-block.in-article){--mt-sheet:#000;--mt-raised:#111;--mt-text:#fff;--mt-soft:#f0f0f0;--mt-meta:#ddd3c8;--mt-line:#fff;--mt-accent:#9fd4ff;--mt-link:#9fd4ff;--dark:#fff;--white:#000;--dim-grey:#ddd3c8;--pacha-blue:#9fd4ff;--hover-pacha:#fff;--grey-1:#fff;--grey-2:#f0f0f0;--grey-3:#ddd3c8;--grey-4:#a8a8a8;--grey-5:#8a8a8a}
 html[data-theme=dark] :is(.page-content,.white-body,.sidebar-block.in-article){background-color:#000}
 .navgoat,.navgoat.w-nav{background-color:#000!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:1px solid #fff}
-html:not([data-theme=dark]) .white-body .navgoat,html:not([data-theme=dark]) .navgoat[class*="variant-fcff0022"]{background-color:#fff!important;border-bottom-color:#000}
+html:not([data-theme=dark]) .white-body .navgoat{background-color:#fff!important;border-bottom-color:#000}
 .footer-v2{background-color:#000}
 .navgoat,.footer-v2,.cookie-banner,.mt-lightbox,.button,.more-button,.post-v3,.post-v2{--dim-grey:#e6ddd3;--grey-3:#e0e0e0;--grey-2:#f0f0f0}
 .page-content a:not([class]),.white-body .page-content a:not([class]),.footer-v2 a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
@@ -30,5 +30,5 @@ input,textarea,select,.button,.theme-button,.mt-share-sheet button{border:2px so
 ::target-text{forced-color-adjust:none;background:Mark;color:MarkText}
 :focus-visible{outline:3px solid Highlight!important;outline-offset:3px}
 }
-@media (forced-colors:active) and (prefers-color-scheme:light){.navgoat .logo-text{content:url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/621278227409f03c0ab2a3a1_Text%20Logo%20Blue.webp")}}
-@media (forced-colors:active) and (prefers-color-scheme:dark){.navgoat .logo-text{content:url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/621270fe07695927caf0a88d_Text%20Logo.webp")}}
+@media (forced-colors:active) and (prefers-color-scheme:light){.navgoat .logo-text{content:url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/621278227409f03c0ab2a3a1_Text%20Logo%20Blue.webp")!important}}
+@media (forced-colors:active) and (prefers-color-scheme:dark){.navgoat .logo-text{content:url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/621270fe07695927caf0a88d_Text%20Logo.webp")!important}}

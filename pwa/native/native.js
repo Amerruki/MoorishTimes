@@ -52,7 +52,9 @@
     } catch (e) { /* the choice lasts for this page only */ }
   }
   function typing(node) {
-    return !!node && (node.isContentEditable || /^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(node.tagName));
+    if (!node) return false;
+    if (node.tagName === 'INPUT') return !/^(checkbox|radio|button|submit|reset)$/.test(node.type);
+    return node.isContentEditable || /^(TEXTAREA|SELECT|IFRAME)$/.test(node.tagName);
   }
 
   // The same flat surface under everything this file draws.
@@ -80,7 +82,7 @@
     var last = 0;
     function active() {
       var now = Date.now();
-      if (lock && now - last < 5000) return;
+      if (now - last < 5000) return;
       last = now;
       clearTimeout(timer);
       timer = setTimeout(sleep, IDLE);
@@ -89,7 +91,7 @@
     ['scroll', 'pointerdown', 'pointermove', 'keydown'].forEach(function (name) {
       w.addEventListener(name, active, { passive: true });
     });
-    d.addEventListener('visibilitychange', function () { if (d.visibilityState === 'visible') active(); });
+    d.addEventListener('visibilitychange', function () { if (d.visibilityState === 'visible') { last = 0; active(); } });
     active();
   }
 
@@ -98,68 +100,192 @@
   function encode(text) { return encodeURIComponent(text).replace(/-/g, '%2D'); }
 
   var BLOCK = 'p,li,h2,h3,h4,h5,h6,blockquote,figcaption';
-  function blockOf(node, scope) {
-    var box = node.nodeType === 1 ? node : node.parentElement;
-    box = box && box.closest(BLOCK);
-    return box && scope.contains(box) ? box : null;
+  function leaves(scope) {
+    return [].filter.call(scope.querySelectorAll(BLOCK), function (node) {
+      return !node.querySelector(BLOCK) && node.textContent.trim();
+    });
   }
 
-  // Browsers match whole words, so a passage cut inside a word is widened to it.
-  function wholeWords(range) {
-    var LETTER = new RegExp('[\\p{L}\\p{N}\\p{M}]', 'u');
-    var out = range.cloneRange(), node = out.startContainer, at = out.startOffset;
-    if (node.nodeType === 3) {
-      if (LETTER.test(node.data.charAt(at))) while (at > 0 && LETTER.test(node.data.charAt(at - 1))) at--;
-      out.setStart(node, at);
+  // A block as one string, a line break as \n, with the way back to the page.
+  function flat(block) {
+    var walk = d.createTreeWalker(block, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    var runs = [], text = '', node;
+    while ((node = walk.nextNode())) {
+      if (node.nodeType === 3) {
+        runs.push({ node: node, at: text.length });
+        text += node.data;
+      } else if (node.tagName === 'BR') text += '\n';
     }
-    node = out.endContainer;
-    at = out.endOffset;
-    if (node.nodeType === 3) {
-      if (at > 0 && LETTER.test(node.data.charAt(at - 1))) while (at < node.data.length && LETTER.test(node.data.charAt(at))) at++;
-      out.setEnd(node, at);
+    return { block: block, runs: runs, text: text };
+  }
+  function indexIn(line, range, side) {
+    var node = side === 'start' ? range.startContainer : range.endContainer;
+    var offset = side === 'start' ? range.startOffset : range.endOffset;
+    var point = d.createRange(), at = 0;
+    point.setStart(node, offset);
+    for (var i = 0; i < line.runs.length; i++) {
+      var run = line.runs[i];
+      if (run.node === node) return run.at + offset;
+      if (point.comparePoint(run.node, run.node.length) > 0) break;
+      at = run.at + run.node.length;
     }
+    return at;
+  }
+
+  // Browsers match whole words, and « l’histoire » is one word to them.
+  function wordsOf(text) {
+    var WORD = new RegExp('[\\p{L}\\p{N}\\p{M}\\u2060]+(?:[\'’\\u2060]+[\\p{L}\\p{N}\\p{M}]+)*', 'gu');
+    var out = [], hit;
+    while ((hit = WORD.exec(text))) out.push({ from: hit.index, to: hit.index + hit[0].length });
     return out;
   }
+  function plain(text) { return clean(text.replace(/\u2060/g, '')); }
 
-  function within(block, range, side) {
-    var part = d.createRange();
-    part.selectNodeContents(block);
-    if (side === 'start') part.setStart(range.startContainer, range.startOffset);
-    else part.setEnd(range.endContainer, range.endOffset);
-    return clean(part.toString());
-  }
-
-  function beside(block, range, side) {
-    var part = d.createRange();
-    part.selectNodeContents(block);
-    if (side === 'before') part.setEnd(range.startContainer, range.startOffset);
-    else part.setStart(range.endContainer, range.endOffset);
-    var words = clean(part.toString()).split(' ').filter(Boolean);
-    return (side === 'before' ? words.slice(-3) : words.slice(0, 3)).join(' ');
+  // The selection, block by block, each end widened to its whole word.
+  function passage(range, scope) {
+    var parts = [];
+    leaves(scope).forEach(function (block) {
+      if (!range.intersectsNode(block)) return;
+      var line = flat(block), words = wordsOf(line.text);
+      var from = indexIn(line, range, 'start'), to = indexIn(line, range, 'end');
+      if (!line.text.slice(from, to).trim()) return;
+      words.forEach(function (word) {
+        if (word.from < from && word.to > from) from = word.from;
+        if (word.from < to && word.to > to) to = word.to;
+      });
+      line.from = from;
+      line.to = to;
+      line.words = words;
+      parts.push(line);
+    });
+    return parts;
   }
 
   // Browsers look through the whole page and ignore case and accents, headline included.
-  function fold(text) { return clean(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function fold(text) { return plain(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function times(text, piece) { return text.split(piece).length - 1; }
 
-  function directive(range, scope) {
-    var text = clean(range.toString());
-    var first = blockOf(range.startContainer, scope);
-    var last = blockOf(range.endContainer, scope);
-    if (!first || !last) return '';
+  function directive(parts, scope) {
+    var first = parts[0], last = parts[parts.length - 1];
+    if (!first) return '';
+    var from = first.from;
+    // The large first letter is cut from its word on the page, so that word cannot be matched.
+    var cut = first.block.classList.contains('mt-lettrine') && first.words[1] ? first.words[1].from : 0;
+    if (from < cut) from = cut;
+    if (first === last && from >= last.to) return '';
+
+    var head = first.text.slice(from, first === last ? last.to : first.text.length).replace(/^\s+/, '').split('\n')[0];
+    var tail = last.text.slice(first === last ? from : last.from, last.to).replace(/\s+$/, '').split('\n').pop();
+    var whole = first === last && last.text.slice(from, last.to).trim().indexOf('\n') < 0;
     var start, end = '';
-    if (first === last && text.length <= 120) {
-      start = text;
+    if (whole && plain(head).length <= 120) {
+      start = plain(head);
     } else {
-      start = (first === last ? text : within(first, range, 'start')).split(' ').slice(0, 5).join(' ');
-      end = (first === last ? text : within(last, range, 'end')).split(' ').slice(-5).join(' ');
-      if (!start || !end) return '';
+      var a = plain(head).split(' '), z = plain(tail).split(' ');
+      var most = whole ? Math.min(5, Math.floor(a.length / 2)) : 5;
+      start = a.slice(0, most).join(' ');
+      end = z.slice(-most).join(' ');
+    }
+    if (!start) return '';
+
+    var blocks = leaves(scope), page = fold(d.body.innerText);
+    function neighbour(block, step) {
+      var other = blocks[blocks.indexOf(block) + step];
+      if (!other) return [];
+      var line = flat(other), skip = other.classList.contains('mt-lettrine') && wordsOf(line.text)[1];
+      return plain(line.text.slice(skip ? skip.from : 0)).split(' ');
     }
     var lead = '', trail = '';
-    if (fold(d.body.innerText).split(fold(start)).length > 2) {
-      lead = beside(first, range, 'before');
-      trail = beside(last, range, 'after');
+    if (times(page, fold(start)) > 1) {
+      var before = plain(first.text.slice(cut, from).split('\n').pop()).split(' ').filter(Boolean);
+      lead = (before.length ? before : from > cut ? [] : neighbour(first.block, -1)).slice(-3).join(' ');
+    }
+    var inside = fold(parts.map(function (line) { return line.text.slice(line.from, line.to); }).join(' '));
+    if (end ? times(inside, fold(end)) > 1 : times(page, fold(start)) > 1) {
+      var after = plain(last.text.slice(last.to).split('\n')[0]).split(' ').filter(Boolean);
+      trail = (after.length ? after : neighbour(last.block, 1)).slice(0, 3).join(' ');
     }
     return (lead ? encode(lead) + '-,' : '') + encode(start) + (end ? ',' + encode(end) : '') + (trail ? ',-' + encode(trail) : '');
+  }
+
+  // ── A link to a passage keeps it in view while the page above it settles ──
+  // The browser scrolls to the passage first; the galleries and the contents list then push it away.
+  function asked() {
+    var entry = w.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    var found = entry && entry.type === 'navigate' && /:~:.*?text=([^&]+)/.exec(entry.name);
+    // Safari hides the passage from the page: the first scroll nobody made shows where it is.
+    if (!found) return entry && entry.type === 'navigate' && !location.hash ? { blind: true } : null;
+    var bits = found[1].split(','), want = { lead: '', start: '' };
+    try {
+      if (/-$/.test(bits[0])) want.lead = fold(decodeURIComponent(bits.shift().slice(0, -1)));
+      want.start = fold(decodeURIComponent(bits[0] || ''));
+    } catch (e) { return null; }
+    return want.start ? want : null;
+  }
+  function find(want) {
+    var spare = null;
+    var hit = leaves(article).some(function (block) {
+      var line = flat(block), map = [], text = '';
+      for (var i = 0; i < line.text.length; i++) {
+        var c = line.text.charAt(i);
+        c = /\s/.test(c) ? (/ $/.test(text) || !text ? '' : ' ') : c.normalize('NFD').replace(/[\u0300-\u036f\u2060]/g, '').toLowerCase();
+        for (var k = 0; k < c.length; k++) map.push(i);
+        text += c;
+      }
+      var at = text.indexOf(want.lead ? want.lead + ' ' + want.start : want.start);
+      var sure = at >= 0;
+      if (sure && want.lead) at += want.lead.length + 1;
+      if (!sure) at = text.indexOf(want.start);
+      if (at < 0 || (!sure && spare)) return false;
+      var run = line.runs.filter(function (r) { return r.at <= map[at]; }).pop();
+      if (!run) return false;
+      spare = d.createRange();
+      spare.setStart(run.node, map[at] - run.at);
+      spare.setEnd(run.node, Math.min(run.node.length, map[at] - run.at + 1));
+      return sure;
+    });
+    return hit || spare ? spare : null;
+  }
+  function hold(want) {
+    var spot = null, watch = null, done = false;
+    var INPUT = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    function stop() {
+      done = true;
+      if (watch) watch.disconnect();
+      INPUT.forEach(function (name) { w.removeEventListener(name, stop); });
+    }
+    function settle() {
+      if (done) return;
+      if (!want.blind && (!spot || !spot.startContainer.isConnected)) spot = find(want);
+      if (!spot) return;
+      var box = spot.getBoundingClientRect();
+      var off = box.top - (want.blind ? want.at : w.innerHeight * 0.4);
+      if (box.height && Math.abs(off) > 40) w.scrollTo({ top: w.pageYOffset + off, behavior: 'instant' });
+    }
+    INPUT.forEach(function (name) { w.addEventListener(name, stop, { passive: true }); });
+    if (want.blind) {
+      var landed = function () {
+        w.removeEventListener('scroll', landed);
+        if (done || w.pageYOffset < 200) return;
+        var node = d.elementFromPoint(w.innerWidth / 2, w.innerHeight / 2);
+        node = node && node.closest('.post-text ' + BLOCK.split(',').join(',.post-text '));
+        if (!node) return;
+        spot = d.createRange();
+        spot.selectNode(node);
+        want.at = node.getBoundingClientRect().top;
+      };
+      w.addEventListener('scroll', landed);
+      if (w.pageYOffset) landed();
+      setTimeout(function () { if (!spot) stop(); }, 4000);
+    }
+    function begin() {
+      settle();
+      watch = new ResizeObserver(settle);
+      watch.observe(article);
+      setTimeout(stop, 12000);
+    }
+    if (d.readyState === 'complete') setTimeout(begin, 60);
+    else w.addEventListener('load', function () { setTimeout(begin, 60); });
   }
 
   function pageTitle() {
@@ -189,15 +315,14 @@
       var holder = range.commonAncestorContainer;
       holder = holder.nodeType === 1 ? holder : holder.parentElement;
       if (!article.contains(holder)) return hide();
-      var from = blockOf(range.startContainer, article);
-      if (!from || !from.closest('.post-text') || from.closest('.references')) return hide();
-      var text = clean(range.toString());
+      var parts = passage(range, article);
+      if (!parts.length || !parts[0].block.closest('.post-text') || parts[0].block.closest('.references')) return hide();
+      var text = plain(parts.map(function (line) { return line.text.slice(line.from, line.to); }).join(' '));
       if (text.length < 12 || text.length > 1200) return hide();
-      range = wholeWords(range);
-      var link = directive(range, article);
+      var link = directive(parts, article);
       if (!link) return hide();
       chosen = {
-        text: clean(range.toString()),
+        text: text,
         url: location.origin + location.pathname + '#:~:text=' + link
       };
       pill.textContent = T.share;
@@ -233,7 +358,7 @@
   // ── A link to one of our pieces shows its card before the click ──
   function peek() {
     var card = el('div', 'mt-peek');
-    var seen = {}, timer = 0, over = null, refused = null;
+    var seen = {}, timer = 0, over = null, refused = null, byKey = false;
     card.setAttribute('popover', 'manual');
     card.setAttribute('aria-hidden', 'true');
     style('.mt-peek{' + SURFACE + 'position:fixed;inset:auto;margin:0;padding:0;width:320px;overflow:hidden;border-radius:4px;pointer-events:none;box-shadow:0 10px 34px #0006;opacity:0;transition:opacity .16s}' +
@@ -269,6 +394,7 @@
     function hide() {
       clearTimeout(timer);
       over = null;
+      byKey = false;
       card.classList.remove('in');
       if (card.matches(':popover-open')) card.hidePopover();
     }
@@ -311,17 +437,23 @@
     });
     article.addEventListener('focusin', function (e) {
       var hit = target(e);
-      if (hit && hit.link.matches(':focus-visible')) show(hit);
+      if (!hit || !hit.link.matches(':focus-visible')) return;
+      show(hit);
+      byKey = true;
     });
     article.addEventListener('focusout', hide);
-    w.addEventListener('scroll', hide, { passive: true });
+    // Reaching a link with Tab scrolls the page to it: that card follows its link.
+    w.addEventListener('scroll', function () {
+      if (!byKey) hide();
+      else if (over && card.matches(':popover-open')) place(over);
+    }, { passive: true });
     w.addEventListener('pagehide', hide);
     d.addEventListener('keydown', function (e) { if (e.key === 'Escape') { refused = over; hide(); } });
   }
 
   // ── Day and night open like a circle from the button ──
   function reveal() {
-    var passing = false;
+    var passing = false, current = null;
     style('html.mt-reveal::view-transition-group(root){animation:none}' +
       'html.mt-reveal::view-transition-old(root),html.mt-reveal::view-transition-new(root){animation:none;mix-blend-mode:normal}');
     w.addEventListener('click', function (e) {
@@ -349,7 +481,8 @@
         change();
         return;
       }
-      function end() { root.classList.remove('mt-reveal'); }
+      current = move;
+      function end() { if (current === move) root.classList.remove('mt-reveal'); }
       move.updateCallbackDone.then(function () { if (same) move.skipTransition(); }, function () {});
       move.ready.then(function () {
         if (same) return;
@@ -395,11 +528,11 @@
         '.mt-keys h2{margin:0 0 16px;text-transform:none;font:700 22px/1.2 var(--_tokens---font-title,serif);color:#fff}' +
         '.mt-keys dl{display:grid;grid-template-columns:auto 1fr;gap:12px 16px;margin:0 0 18px;align-items:center}' +
         '.mt-keys dt,.mt-keys dd{margin:0}' +
-        '.mt-keys kbd{display:inline-block;min-width:30px;padding:4px 8px;text-align:center;border:1px solid #6a6a6a;border-radius:3px;font:600 15px/1.2 inherit;font-family:inherit}' +
-        '.mt-keys label{display:flex;gap:10px;align-items:center;margin:0 0 8px;font:600 16px/1.3 inherit;font-family:inherit;letter-spacing:0;text-transform:none;color:#fff;cursor:pointer}' +
+        '.mt-keys kbd{display:inline-block;min-width:30px;padding:4px 8px;text-align:center;border:1px solid #6a6a6a;border-radius:3px;font-family:inherit;font-size:15px;font-weight:600;line-height:1.2}' +
+        '.mt-keys label{display:flex;gap:10px;align-items:center;margin:0 0 8px;font-family:inherit;font-size:16px;font-weight:600;line-height:1.3;letter-spacing:0;text-transform:none;color:#fff;cursor:pointer}' +
         '.mt-keys input{width:20px;height:20px;margin:0;accent-color:#1d7bbc}' +
         '.mt-keys p{margin:0 0 18px;font-size:14px;color:#d4d4d4}' +
-        '.mt-keys button{background:#fff;color:#151515;border:0;border-radius:3px;padding:10px 16px;font:600 15px/1.2 inherit;font-family:inherit;cursor:pointer}');
+        '.mt-keys button{background:#fff;color:#151515;border:0;border-radius:3px;padding:10px 16px;font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;cursor:pointer}');
       box = el('dialog', 'mt-keys');
       var title = el('h2', '', T.keys);
       title.id = 'mt-keys-title';
@@ -597,7 +730,8 @@
 
     // Browsers store a WebP picture unpacked in a PDF, a JPEG as it is: 37 MB against 6 on a long article.
     var swapped = [];
-    function lighten(img) {
+    var turn = 0;
+    function lighten(img, mine) {
       var from = img.currentSrc || img.src;
       if (!from || /^(blob|data):/.test(from) || /\.svg($|\?)/.test(from)) return Promise.resolve();
       return fetch(from, { mode: 'cors' }).then(function (r) {
@@ -615,7 +749,7 @@
         map.close();
         return new Promise(function (done) { canvas.toBlob(done, 'image/jpeg', 0.86); });
       }).then(function (jpeg) {
-        if (!jpeg || !waiting) return;
+        if (!jpeg || !waiting || mine !== turn || swapped.some(function (was) { return was.img === img; })) return;
         var url = URL.createObjectURL(jpeg);
         swapped.push({ img: img, src: img.getAttribute('src'), srcset: img.getAttribute('srcset'), url: url });
         img.removeAttribute('srcset');
@@ -651,12 +785,13 @@
       e.preventDefault();
       if (waiting) return;
       waiting = true;
+      var mine = ++turn;
       prepare();
       var note = el('div', 'mt-print-note', T.sheet);
       note.setAttribute('role', 'status');
       d.body.appendChild(note);
       var all = pictures().concat(cover || []).map(function (img) {
-        return arrive(img).then(function () { return lighten(img); });
+        return arrive(img).then(function () { return lighten(img, mine); });
       });
       Promise.race([Promise.all(all.concat(arrive(logo))), new Promise(function (done) { setTimeout(done, 8000); })]).then(function () {
         waiting = false;
@@ -768,7 +903,7 @@
       prerender: [{
         where: { and: [
           { href_matches: ['/articles/*', '/news/*', '/en/articles/*', '/en/news/*'] },
-          { not: { href_matches: '/*\\?*' } },
+          { not: { href_matches: '/*\\?(.+)' } },
           { not: { selector_matches: '[target=_blank],[download],[rel~=nofollow]' } }
         ] },
         eagerness: 'moderate'
@@ -798,7 +933,8 @@
     ['reveal', function () { return 'startViewTransition' in d && 'animate' in root; }, reveal],
     ['keys', function () { return media('(hover: hover) and (pointer: fine)') && 'HTMLDialogElement' in w; }, keys],
     ['sheet', function () { return article && 'onbeforeprint' in w; }, sheet],
-    ['textSize', function () { return article; }, textSize],
+    ['textSize', function () { return article && w.CSS && CSS.supports; }, textSize],
+    ['hold', function () { return article && 'ResizeObserver' in w && asked(); }, function () { hold(asked()); }],
     ['aside', function () { return article && 'documentPictureInPicture' in w && media('(hover: hover) and (min-width: 992px)'); }, aside],
     ['ahead', function () { return w.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'); }, ahead],
     ['translate', function () { return article && 'Translator' in w; }, part('translate')],
