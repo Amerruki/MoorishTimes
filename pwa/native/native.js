@@ -557,14 +557,14 @@
     // The chapters MoorishArticle.js counts: older articles have theirs one level down.
     if (heads.length < 2) heads = article.querySelectorAll('.post-text:not(.references) h3');
     heads = [].filter.call(heads, function (head) { return head.textContent.trim(); });
-    var stars = [].slice.call(d.querySelectorAll('.nav-logo-link .disassemled-logo,.nav-logo-link [data-glint]'));
-    if (heads.length < 2 || !stars.length) return;
+    if (heads.length < 2) return;
     var done = {}, now = -1, since = 0, waiting = 0;
-    style('.mt-glint{position:absolute;z-index:3;pointer-events:none;background:linear-gradient(115deg,transparent 42%,#fffbe8 50%,transparent 58%) no-repeat;background-size:300% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}@media print{.mt-glint{display:none}}');
+    style('.mt-glint{position:absolute;z-index:5;pointer-events:none;background:linear-gradient(115deg,transparent 42%,#fffbe8 50%,transparent 58%) no-repeat;background-size:300% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}@media print{.mt-glint{display:none}}');
 
     function shine() {
       if (still() || d.visibilityState !== 'visible') return;
-      var seen = stars.filter(function (star) { return star.offsetParent && star.complete && star.naturalWidth && +getComputedStyle(star).opacity > 0.1; });
+      // Asked for each time: beside a chapter's name the header swaps its star for the short logo.
+      var seen = [].filter.call(d.querySelectorAll('.nav-logo-link .disassemled-logo,.nav-logo-link [data-glint]'), function (star) { return star.offsetParent && star.complete && star.naturalWidth && +getComputedStyle(star).opacity > 0.1; });
       if (!seen.length) return;
       // A picture used as a mask is asked for again, this time as shared: the light waits for it.
       Promise.all(seen.map(function (star) {
