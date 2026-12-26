@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.0 — uses what each browser and system offers.
+ * MoorishNative v1.1 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -374,12 +374,16 @@
   // ── A link to one of our pieces shows its card before the click ──
   function peek() {
     var card = el('div', 'mt-peek');
-    var seen = {}, timer = 0, over = null, refused = null, byKey = false;
+    var seen = {}, timer = 0, early = 0, over = null, above = null, refused = null, byKey = false;
     card.setAttribute('popover', 'manual');
     card.setAttribute('aria-hidden', 'true');
     style('.mt-peek{' + SURFACE + 'position:fixed;inset:auto;margin:0;padding:0;width:320px;overflow:hidden;border-radius:4px;pointer-events:none;box-shadow:0 10px 34px #0006;opacity:0;transition:opacity .16s}' +
       '.mt-peek.in{opacity:1}' +
-      '.mt-peek img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#2a2927}' +
+      '.mt-peek .pic{overflow:hidden;aspect-ratio:16/9}' +
+      '.mt-peek img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.mt-peek img.in{opacity:1}' +
+      '.mt-peek i{display:block;height:12px;margin:9px 16px 0;border-radius:3px}.mt-peek i.big{height:20px;margin-top:16px}.mt-peek i.big+i.big{margin-top:8px}.mt-peek i:last-child{margin-bottom:20px}' +
+      '.mt-peek .wait{background:var(--mt-skel,rgba(127,127,127,.18))}.mt-peek i{animation:mt-peek-wait 1.1s ease-in-out .3s infinite alternate}' +
+      '@keyframes mt-peek-wait{to{opacity:.45}}@media(prefers-reduced-motion:reduce){.mt-peek i{animation:none}}' +
       '.mt-peek b{display:block;padding:14px 16px 0;font:700 19px/1.25 var(--_tokens---font-title,serif)}' +
       '.mt-peek span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;margin:8px 16px 16px;font-size:14px;line-height:1.45;color:#d4d4d4}' +
       'html[data-theme=dark] .mt-peek{background:#2a2927}');
@@ -405,40 +409,75 @@
       if (!box) return;
       var high = card.offsetHeight, room = w.innerHeight - box.bottom;
       card.style.left = Math.max(8, Math.min(box.left, root.clientWidth - card.offsetWidth - 8)) + 'px';
-      card.style.top = (room < high + 16 && box.top > high + 16 ? box.top - high - 10 : box.bottom + 10) + 'px';
+      // Above its link the card hangs from its foot, so it can grow without covering the line.
+      if (above === null) above = room < high + 16 && box.top > high + 16;
+      card.style.top = above ? 'auto' : box.bottom + 10 + 'px';
+      card.style.bottom = above ? w.innerHeight - box.top + 10 + 'px' : 'auto';
     }
     function hide() {
       clearTimeout(timer);
-      over = null;
+      clearTimeout(early);
+      over = above = null;
       byKey = false;
       card.classList.remove('in');
       if (card.matches(':popover-open')) card.hidePopover();
+    }
+    function open(link) {
+      if (!card.matches(':popover-open')) card.showPopover();
+      place(link);
+      card.classList.add('in');
+    }
+    function outline() {
+      card.textContent = '';
+      card.appendChild(el('div', 'pic wait'));
+      ['94%', '58%', '90%', '86%', '89%', '52%'].forEach(function (width, n) {
+        var line = el('i', n < 2 ? 'wait big' : 'wait');
+        line.style.width = 'calc(' + width + ' - 32px)';
+        card.appendChild(line);
+      });
+    }
+    function fill(item) {
+      card.textContent = '';
+      if (item.hero && item.hero.url) {
+        var frame = el('div', 'pic wait'), img = el('img');
+        img.alt = '';
+        img.onload = function () { frame.classList.remove('wait'); img.classList.add('in'); };
+        // Older pictures have no small copy.
+        img.onerror = function () {
+          img.onerror = function () { frame.remove(); };
+          img.src = item.hero.url;
+        };
+        img.src = '/media/800/' + item.hero.url.split('/').pop();
+        frame.appendChild(img);
+        card.appendChild(frame);
+      }
+      card.appendChild(el('b', '', item.title));
+      card.appendChild(el('span', '', item.summary || ''));
     }
     function show(hit) {
       if (over === hit.link) return;
       hide();
       over = hit.link;
+      early = setTimeout(function () { data(hit.piece).catch(function () {}); }, 120);
       timer = setTimeout(function () {
+        var full = false;
         data(hit.piece).then(function (item) {
-          if (over !== hit.link || !item.title) return;
-          card.textContent = '';
-          if (item.hero && item.hero.url) {
-            var img = el('img');
-            img.alt = '';
-            // Older pictures have no small copy.
-            img.onerror = function () {
-              img.onerror = function () { img.remove(); };
-              img.src = item.hero.url;
-            };
-            img.src = '/media/800/' + item.hero.url.split('/').pop();
-            card.appendChild(img);
-          }
-          card.appendChild(el('b', '', item.title));
-          card.appendChild(el('span', '', item.summary || ''));
-          card.showPopover();
-          place(hit.link);
-          card.classList.add('in');
-        }).catch(function () {});
+          if (over !== hit.link) return;
+          if (!item.title) throw new Error('empty');
+          full = true;
+          fill(item);
+          open(hit.link);
+        }).catch(function () {
+          if (over !== hit.link) return;
+          refused = hit.link;
+          hide();
+        });
+        // A piece already fetched fills the card first: the outline is only for a real wait.
+        setTimeout(function () {
+          if (full || over !== hit.link) return;
+          outline();
+          open(hit.link);
+        }, 30);
       }, 320);
     }
     // Moves, not entries: a link scrolled under a resting pointer is entered only once.
@@ -470,8 +509,19 @@
   // ── Day and night open like a circle from the button ──
   function reveal() {
     var passing = false, current = null;
-    style('html.mt-reveal::view-transition-group(root){animation:none}' +
-      'html.mt-reveal::view-transition-old(root),html.mt-reveal::view-transition-new(root){animation:none;mix-blend-mode:normal}');
+    // Safari, and Firefox before 161, leave backdrop blur out of the pictures a transition is made of.
+    // The header gets its own, and the blur is drawn live behind it.
+    style('html.mt-reveal::view-transition-group(*){animation:none}' +
+      'html.mt-reveal::view-transition-old(*),html.mt-reveal::view-transition-new(*){animation:none;mix-blend-mode:normal}' +
+      'html.mt-reveal .navgoat{view-transition-name:mt-nav!important}' +
+      'html.mt-reveal::view-transition-group(mt-nav){z-index:1;-webkit-backdrop-filter:var(--mt-nav-blur,none);backdrop-filter:var(--mt-nav-blur,none)}' +
+      // The reading line and its chapter cuts lie over the header.
+      'html.mt-reveal .progress-bar{view-transition-name:mt-line!important}html.mt-reveal .mt-cuts{view-transition-name:mt-cuts!important}' +
+      'html.mt-reveal::view-transition-group(mt-line){z-index:2}html.mt-reveal::view-transition-group(mt-cuts){z-index:3}' +
+      'html.mt-reveal::view-transition-old(mt-line),html.mt-reveal::view-transition-old(mt-cuts){display:none}');
+    function around(x, y, r) {
+      return 'path(evenodd,"M-9999 -9999H9999V9999H-9999Z M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0Z")';
+    }
     w.addEventListener('click', function (e) {
       var button = e.target.closest && e.target.closest('.theme-button');
       if (!button || passing || still()) return;
@@ -486,6 +536,8 @@
         try { button.click(); } finally { passing = false; }
       }
       var was = root.getAttribute('data-theme'), same = false, move;
+      var bar = d.querySelector('.navgoat'), look = bar && getComputedStyle(bar);
+      if (look) root.style.setProperty('--mt-nav-blur', look.backdropFilter || look.webkitBackdropFilter || 'none');
       root.classList.add('mt-reveal');
       try {
         move = d.startViewTransition(function () {
@@ -502,10 +554,17 @@
       move.updateCallbackDone.then(function () { if (same) move.skipTransition(); }, function () {});
       move.ready.then(function () {
         if (same) return;
-        root.animate(
-          { clipPath: ['circle(0 at ' + x + 'px ' + y + 'px)', 'circle(' + far + 'px at ' + x + 'px ' + y + 'px)'] },
-          { duration: 620, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both', pseudoElement: '::view-transition-new(root)' }
-        );
+        function open(part, from, to) {
+          root.animate({ clipPath: [from, to] },
+            { duration: 620, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both', pseudoElement: '::view-transition-' + part });
+        }
+        function circle(r, left, top) { return 'circle(' + r + 'px at ' + (x - left) + 'px ' + (y - top) + 'px)'; }
+        open('new(root)', circle(0, 0, 0), circle(far, 0, 0));
+        if (!bar) return;
+        var at = bar.getBoundingClientRect();
+        open('new(mt-nav)', circle(0, at.left, at.top), circle(far, at.left, at.top));
+        // Both headers are see-through: the old one leaves where the new one arrives.
+        open('old(mt-nav)', around(x - at.left, y - at.top, .01), around(x - at.left, y - at.top, far));
       }, function () {});
       move.finished.then(end, end);
     }, true);
