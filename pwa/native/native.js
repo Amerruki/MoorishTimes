@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.0 — uses what each browser and system offers.
+ * MoorishNative v1.1 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -17,7 +17,7 @@
   var PIECE = /^(\/en)?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.0', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.1', on: [], off: [], broken: {} };
 
   var T = EN ? {
     share: 'Share this passage', copied: 'Copied', by: 'The Moorish Times',
@@ -937,6 +937,72 @@
     d.head.appendChild(rules);
   }
 
+  // ── The face the site shows once added to a Home Screen or a Dock ──
+  // An iPhone or iPad copies the icon, the name, the opening screen and the clock setting once,
+  // when the reader adds the site, and never reads them again.
+  function meta(name, content) {
+    var tag = d.querySelector('meta[name="' + name + '"]');
+    if (!tag) {
+      tag = el('meta');
+      tag.setAttribute('name', name);
+      d.head.appendChild(tag);
+    }
+    tag.setAttribute('content', content);
+  }
+  function face() {
+    var icon = d.querySelector('link[rel="apple-touch-icon"]');
+    if (!icon) {
+      icon = el('link');
+      d.head.appendChild(icon);
+    }
+    icon.setAttribute('rel', 'apple-touch-icon');
+    icon.setAttribute('sizes', '180x180');
+    icon.setAttribute('href', '/pwa/icons/apple-touch-180-v4.png');
+    meta('apple-mobile-web-app-title', 'Moorish Times');
+  }
+  function onApplePhone() { return typeof navigator.standalone === 'boolean' && navigator.maxTouchPoints > 1; }
+  function opening() {
+    meta('apple-mobile-web-app-capable', 'yes');
+    meta('apple-mobile-web-app-status-bar-style', 'black-translucent');
+    // The picture must match the screen to the pixel. A screen with no file gets the plain opening.
+    var ratio = w.devicePixelRatio || 1;
+    var a = Math.round(Math.min(w.screen.width, w.screen.height) * ratio);
+    var b = Math.round(Math.max(w.screen.width, w.screen.height) * ratio);
+    [[a, b, 'portrait'], [b, a, 'landscape']].forEach(function (size) {
+      var link = el('link');
+      link.setAttribute('rel', 'apple-touch-startup-image');
+      link.setAttribute('media', '(orientation: ' + size[2] + ')');
+      link.setAttribute('href', '/pwa/icons/open-' + size[0] + 'x' + size[1] + '.png');
+      d.head.appendChild(link);
+    });
+  }
+
+  // ── The page runs behind the clock, which sits on a dark pill ──
+  // The system draws the clock in white on every page. The menu bar grows up to the edge.
+  function clock() {
+    var view = d.querySelector('meta[name="viewport"]');
+    if (view && !/viewport-fit/.test(view.content)) view.content += ', viewport-fit=cover';
+    root.classList.add('mt-clock');
+    var TOP = 'env(safe-area-inset-top,0px)', FOOT = 'env(safe-area-inset-bottom,0px)';
+    var LEFT = 'env(safe-area-inset-left,0px)', RIGHT = 'env(safe-area-inset-right,0px)';
+    var BAR = 'calc(var(--mt-bar) + ' + TOP + ')';
+    style('.mt-clock{--mt-bar:70px;--mt-bar-side:10px}@media (min-width:768px){.mt-clock{--mt-bar:90px;--mt-bar-side:20px}}' +
+      '.mt-clock .navgoat{box-sizing:border-box;height:' + BAR + ';padding:calc(10px + ' + TOP + ') calc(var(--mt-bar-side) + ' + RIGHT + ') 0 calc(var(--mt-bar-side) + ' + LEFT + ')}' +
+      '@media (max-width:991px){.mt-clock .nav-menu{padding-top:calc(var(--mt-bar) + 14px + ' + TOP + ');padding-bottom:calc(36px + ' + FOOT + ')}}' +
+      '.mt-clock .navgoat::before{content:"";display:block;width:auto;position:absolute;z-index:101;left:calc(12px + ' + LEFT + ');right:calc(12px + ' + RIGHT + ');' +
+      'top:max(0px,calc(' + TOP + ' - 48px));height:min(37px,' + TOP + ');border-radius:19px;background:rgba(21,21,21,.62);pointer-events:none}' +
+      '.mt-clock .navgoat[class*="w-variant-"]::before{background:#151515}' +
+      '.mt-clock .progress-bar,.mt-clock .mt-cuts,.mt-clock .mt-day{top:' + BAR + '}' +
+      '.mt-clock .mt-chapters{top:calc(var(--mt-bar) + 8px + ' + TOP + ')}' +
+      '.mt-clock main,.mt-clock footer,.mt-clock .post-huge .post-v4-info{border-left:' + LEFT + ' solid transparent;border-right:' + RIGHT + ' solid transparent}' +
+      // A photo runs up behind the clock. Words that start right under the menu bar move down.
+      '.mt-clock ' + (/^(\/en)?\/search\/?$/.test(location.pathname) ? 'main' : 'main:not(:has(.home-cover,.hero-image))') + '{padding-top:' + TOP + '}' +
+      '.mt-clock .contact-hero>.container,.mt-clock .all-articles-hero>.page-mini-title{border-top:' + TOP + ' solid transparent}' +
+      '.mt-clock .home-cover-mast{margin-top:' + TOP + '}' +
+      '@media (max-width:767px){.mt-clock .cookie-banner{padding-bottom:calc(8px + ' + FOOT + ')}}' +
+      '.mt-clock .up-button{bottom:calc(16px + ' + FOOT + ')}');
+  }
+
   // Larger features live in their own file, fetched only by the browsers that can run them.
   function part(name) {
     return function () {
@@ -948,6 +1014,9 @@
   }
 
   var FEATURES = [
+    ['face', function () { return 'head' in d; }, face],
+    ['opening', function () { return onApplePhone() && w.screen; }, opening],
+    ['clock', function () { return onApplePhone() && navigator.standalone; }, clock],
     ['awake', function () { return article && 'wakeLock' in navigator; }, awake],
     ['quote', function () {
       return article && 'fragmentDirective' in d && ((media('(pointer: coarse)') && navigator.share) || navigator.clipboard);

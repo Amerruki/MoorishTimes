@@ -1,15 +1,21 @@
-// MoorishPWA v2.1: alerts, resume reading, and the installed site's own controls.
+// MoorishPWA v2.2: alerts, resume reading, and the installed site's own controls.
 //
 //   Every browser    one line at the top of an article left halfway takes the
 //                    reader back to it. The place stays on the device.
 //   Not on iPhone    a quiet line at the end of each piece turns alerts on. The
 //   or iPad          browser asks for permission only after a tap. The native app
-//                    owns those devices.
+//                    owns alerts on those devices.
 //   Installable      an install row in the menu, and in the footer on computers,
-//                    shown only when the browser offers the install.
-//   Installed site   "read later" at the end of each piece, saved pieces and
-//                    alerts in the menu, the latest articles kept for offline.
-//                    Its icon counts the pieces announced since the last visit.
+//                    shown only when the browser offers the install. Safari on a
+//                    Mac offers none, so the footer says where its menu has it.
+//   Installed site   "read later" at the end of each piece, bookmarks and alerts
+//                    in the menu, a way back beside it, a front page that renews
+//                    itself after half an hour away. Except on iPhone and iPad, the
+//                    latest articles are kept for offline and the icon counts the
+//                    pieces announced since the last visit.
+//
+// The app icon's shortcuts open /pwa/go/<name>, which the mt-pwa worker answers. Two of
+// them come back here, as #mes-signets and #reprendre on the front page.
 //
 // The service worker (pwa/sw.js) makes and serves the offline copies. All DOM is
 // built with createElement and textContent. Served same-origin at /pwa/app.js by
@@ -26,7 +32,8 @@
   var isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   var hasWorker = 'serviceWorker' in navigator;
   var canPush = !isIOS && hasWorker && 'PushManager' in window && 'Notification' in window;
-  var installed = standalone && !isIOS;
+  var installed = standalone;
+  var inDockMenu = !isIOS && !standalone && /Macintosh/.test(ua) && !/DuckDuckGo|Ddg/.test(ua) && /Version\/(?:1[7-9]|[2-9]\d)[\d.]* Safari\//.test(ua);
 
   var EN = location.pathname === '/en' || location.pathname.indexOf('/en/') === 0;
   var PIECE = /^(?:\/en)?\/(articles|news)\/[^/]+$/.exec(location.pathname);
@@ -49,10 +56,10 @@
         noPush: 'Alerts are not supported in this browser.',
         later: 'Read later', keep: 'Save', keeping: 'Saving\u2026', kept: 'Saved, readable offline', keptOnly: 'Saved', remove: 'Remove', removed: 'Removed',
         stopped: 'You stopped at \u201c', stoppedEnd: '\u201d', stoppedPlain: 'You left this article halfway', resume: 'Resume',
-        install: 'Install The Moorish Times', saved: 'My saved articles', alerts: 'Alerts', close: 'Close',
+        install: 'Install The Moorish Times', dock: 'On your Mac: File \u203a Add to Dock', back: 'Back', saved: 'My bookmarks', alerts: 'Alerts', close: 'Close',
         all: 'Everything', articles: 'Articles', news: 'News', featured: 'Front page',
         topics: { 'art-hist': 'History', 'art-cult': 'Culture', 'art-pol': 'Politics', pol: 'Politics', eco: 'Economy', sport: 'Sport', actu: 'News wire' },
-        empty: 'No saved articles yet. Choose \u201cRead later\u201d at the end of a piece to keep it here.',
+        empty: 'No bookmarks yet. Choose \u201cRead later\u201d at the end of a piece to keep it here.',
         offline: 'Readable offline', edition: 'Ready to read offline',
       }
     : {
@@ -64,10 +71,10 @@
         noPush: 'Les alertes ne sont pas prises en charge par ce navigateur.',
         later: 'Lire plus tard', keep: 'Garder', keeping: 'Un instant\u2026', kept: 'Gard\u00e9, lisible hors ligne', keptOnly: 'Gard\u00e9', remove: 'Retirer', removed: 'Retir\u00e9',
         stopped: 'Vous en \u00e9tiez \u00e0 \u00ab\u00a0', stoppedEnd: '\u00a0\u00bb', stoppedPlain: 'Vous aviez commenc\u00e9 cet article', resume: 'Reprendre',
-        install: 'Installer The Moorish Times', saved: 'Mes articles gard\u00e9s', alerts: 'Alertes', close: 'Fermer',
+        install: 'Installer The Moorish Times', dock: 'Sur votre Mac: Fichier \u203a Ajouter au Dock', back: 'Retour', saved: 'Mes signets', alerts: 'Alertes', close: 'Fermer',
         all: 'Tout', articles: 'Articles', news: 'Actualit\u00e9s', featured: '\u00c0 la une',
         topics: { 'art-hist': 'Histoire', 'art-cult': 'Culture', 'art-pol': 'Politique', pol: 'Politique', eco: '\u00c9conomie', sport: 'Sport', actu: 'Actualit\u00e9' },
-        empty: 'Aucun article gard\u00e9. Choisissez \u00ab\u00a0Lire plus tard\u00a0\u00bb \u00e0 la fin d\u2019un article pour le retrouver ici.',
+        empty: 'Aucun signet. Choisissez \u00ab\u00a0Lire plus tard\u00a0\u00bb \u00e0 la fin d\u2019un article pour le retrouver ici.',
         offline: 'Lisible hors ligne', edition: '\u00c0 lire sans connexion',
       };
 
@@ -111,7 +118,15 @@
     '.mt-app-row{min-height:44px;border:0;background:none;padding:0;color:#f8db5a;font:600 16px/22px var(--_tokens---font-reading,sans-serif);text-align:left;cursor:pointer}' +
     'footer .mt-app-rows{flex-direction:row;flex-wrap:wrap;gap:0 26px;flex:1 1 100%;width:100%;grid-column:1/-1}' +
     'footer .mt-app-row{font-size:13px}' +
+    'footer .mt-app-note{margin:0;min-height:44px;display:flex;align-items:center;color:#bdb6ab;font:400 13px/20px var(--_tokens---font-reading,sans-serif)}' +
     '@media (max-width:991px){footer .mt-app-rows{display:none}}' +
+    '.mt-app-back{position:absolute;z-index:2001;left:calc(50px + env(safe-area-inset-left,0px));bottom:0;width:44px;height:60px;border:0;background:none;padding:0;color:#fff;cursor:pointer}' +
+    '.mt-app-back.mt-dark{color:#151515}.mt-app-back svg{display:block;width:22px;height:22px;margin:auto}' +
+    '.navgoat:has(.menu-button.w--open)>.mt-app-back{display:none}' +
+    '.mt-app-back:focus-visible{outline:2px solid var(--pacha-blue,#1d7bbc);outline-offset:-6px}' +
+    '@media (max-width:991px){.mt-in-chapter .navgoat:has(>.mt-app-back) .nav-logo-link{visibility:hidden}}' +
+    '@media (min-width:768px){.mt-app-back{left:calc(60px + env(safe-area-inset-left,0px));height:80px}}' +
+    '@media (min-width:992px){.mt-app-back{left:calc(8px + env(safe-area-inset-left,0px))}.navgoat:has(>.mt-app-back) .nav-logo-link{margin-left:32px}}' +
     '#mt-app-panel{box-sizing:border-box;width:min(400px,calc(100vw - 32px));max-height:min(80vh,620px);margin:auto;padding:0;overflow:auto;' +
     ' background:#201f1d;color:#ebe5db;border:1px solid #3b3936;border-radius:10px;font:400 14px/20px var(--_tokens---font-reading,sans-serif)}' +
     '#mt-app-panel::backdrop{background:rgba(0,0,0,.6)}' +
@@ -633,10 +648,10 @@
 
   function renderSaved(body, current) {
     clearChildren(body);
-    Promise.all([allBookmarks(), askWorker({ type: 'MT_EDITION_LIST', locale: EN ? 'en' : 'fr' }, 1500)]).then(function (both) {
+    allBookmarks().then(function (all) {
       if (!current()) return;
       clearChildren(body);
-      var items = (both[0] || []).sort(function (a, b) { return b.savedAt - a.savedAt; });
+      var items = (all || []).sort(function (a, b) { return b.savedAt - a.savedAt; });
       if (!items.length) body.appendChild(el('p', null, T.empty));
       items.forEach(function (b) {
         body.appendChild(savedRow(b, b.offlineAt ? T.offline : '', function (row) {
@@ -647,10 +662,13 @@
         }));
       });
       var saved = items.map(function (b) { return b.url; });
-      var edition = ((both[1] && both[1].items) || []).filter(function (i) { return saved.indexOf(i.url) === -1; });
-      if (!edition.length) return;
-      body.appendChild(el('h2', null, T.edition));
-      edition.forEach(function (i) { body.appendChild(savedRow(i, '')); });
+      return askWorker({ type: 'MT_EDITION_LIST', locale: EN ? 'en' : 'fr' }, 1500).then(function (kept) {
+        if (!current()) return;
+        var edition = ((kept && kept.items) || []).filter(function (i) { return saved.indexOf(i.url) === -1; });
+        if (!edition.length) return;
+        body.appendChild(el('h2', null, T.edition));
+        edition.forEach(function (i) { body.appendChild(savedRow(i, '')); });
+      });
     });
   }
 
@@ -673,7 +691,7 @@
       if (name === 'saved') renderSaved(body, function () { return selected === 'saved'; });
       else renderAlerts(body);
     }
-    [['saved', T.saved], ['alerts', T.alerts]].forEach(function (tab) {
+    (canPush ? [['saved', T.saved], ['alerts', T.alerts]] : [['saved', T.saved]]).forEach(function (tab) {
       var b = button(tab[1], function () { select(tab[0]); });
       b.name = tab[0];
       b.setAttribute('role', 'tab');
@@ -697,7 +715,7 @@
   var lines = null;
   function renderLines() {
     var comments = PIECE && document.querySelector('article.page-content .comment-section');
-    if (!comments || isIOS) return;
+    if (!comments || (isIOS && !installed)) return;
     if (!lines) {
       lines = el('div', 'mt-app-lines');
       comments.parentNode.insertBefore(lines, comments);
@@ -736,11 +754,64 @@
           event.userChoice.then(renderRows, renderRows);
         }, 'mt-app-row'));
       }
+      if (inDockMenu && host.parentNode.tagName === 'FOOTER') host.appendChild(el('p', 'mt-app-note', T.dock));
       if (installed) {
         host.appendChild(button(T.saved, function () { openPanel('saved'); }, 'mt-app-row'));
-        host.appendChild(button(T.alerts, function () { openPanel('alerts'); }, 'mt-app-row'));
+        if (canPush) host.appendChild(button(T.alerts, function () { openPanel('alerts'); }, 'mt-app-row'));
       }
     });
+  }
+
+  // ---- the installed site has no browser bar: a way back, and a fresh front page ---
+  function canGoBack() {
+    if (window.navigation && typeof navigation.canGoBack === 'boolean') return navigation.canGoBack;
+    return history.length > 1 && document.referrer.indexOf(location.origin + '/') === 0;
+  }
+  function mountBack() {
+    var nav = document.querySelector('.navgoat');
+    if (!nav || !canGoBack()) return;
+    var back = button('', function () { history.back(); }, 'mt-app-back');
+    back.setAttribute('aria-label', T.back);
+    back.appendChild(svgIcon([['path', { d: 'M14.5 5.5 8 12l6.5 6.5' }]]));
+    function match() {
+      var line = nav.querySelector('.menu-line-top');
+      var parts = line && /(\d+)[^\d]+(\d+)[^\d]+(\d+)/.exec(getComputedStyle(line).backgroundColor);
+      back.classList.toggle('mt-dark', !!parts && +parts[1] + +parts[2] + +parts[3] < 384);
+    }
+    nav.appendChild(back);
+    match();
+    new MutationObserver(function () { setTimeout(match, 60); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] });
+  }
+
+  var FRONT = /^(?:\/en)?\/?(?:|news|articles|(?:cat|tags|aut)\/[^/]+)$/;
+  function renewFront() {
+    var STALE_MS = 30 * 60 * 1000;
+    var shown = Date.now();
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible') { shown = Date.now(); return; }
+      if (Date.now() - shown < STALE_MS || navigator.onLine === false) return;
+      if (!FRONT.test(location.pathname) || (panel && panel.open)) return;
+      var typed = [].some.call(document.querySelectorAll('input, textarea'), function (field) {
+        return field.type !== 'hidden' && /^(?:text|search|email|url|tel|textarea)$/.test(field.type) && field.value !== field.defaultValue;
+      });
+      if (typed) return;
+      location.reload();
+    });
+  }
+
+  function lastRead() {
+    var places = readStore(LS_READING, {});
+    return Object.keys(places)
+      .filter(function (path) { return /^(?:\/en)?\/articles\/[^/]+$/.test(path) && (path.indexOf('/en/') === 0) === EN; })
+      .sort(function (a, b) { return places[b].on - places[a].on; })[0];
+  }
+  function openShortcut() {
+    var asked = location.hash;
+    if (asked !== '#mes-signets' && asked !== '#reprendre') return;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    var piece = asked === '#reprendre' && lastRead();
+    if (piece) location.replace(piece);
+    else openPanel('saved');
   }
 
   // ---- the latest articles, kept for offline ----------------------------------
@@ -867,7 +938,7 @@
   // ---- boot -----------------------------------------------------------------
   function boot() {
     resumeReading();
-    if (isIOS) return;
+    if (isIOS && !installed) return;
     if ('clearAppBadge' in navigator) {
       clearCount();
       document.addEventListener('visibilitychange', clearCount);
@@ -880,10 +951,14 @@
     window.addEventListener('pageshow', function (e) { if (e.persisted) redrawLines(); });
     if (!installed) return;
     launchAnalytics();
+    mountBack();
+    renewFront();
+    openShortcut();
     wireUpdateChecks();
     if (hasWorker) {
       navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(function () {});
-      keepEdition();
+      /* An iPhone does not say whether it is on mobile data, and four articles weigh 10 MB. */
+      if (!isIOS) keepEdition();
     }
   }
   function ready() {
