@@ -564,7 +564,7 @@
 
     function shine() {
       if (still() || d.visibilityState !== 'visible') return;
-      var seen = stars.filter(function (star) { return star.offsetParent && star.complete && star.naturalWidth; });
+      var seen = stars.filter(function (star) { return star.offsetParent && star.complete && star.naturalWidth && +getComputedStyle(star).opacity > 0.1; });
       if (!seen.length) return;
       // A picture used as a mask is asked for again, this time as shared: the light waits for it.
       Promise.all(seen.map(function (star) {
@@ -1377,6 +1377,19 @@
     book.addEventListener('change', bring, { once: true });
   }
 
+  // ── The search answers while the reader types ──
+  function find() {
+    var bring = part('search');
+    if (d.querySelector('.search-results-content')) return bring();
+    function first(e) {
+      if (e.target.name !== 'query') return;
+      d.removeEventListener('focusin', first);
+      bring();
+    }
+    d.addEventListener('focusin', first);
+    if (d.activeElement && d.activeElement.name === 'query') first({ target: d.activeElement });
+  }
+
   // ── The dates of Moroccan history, in the reader's own calendar ──
   function days() {
     var passage = d.querySelector('.passage'), box = null;
@@ -1459,6 +1472,7 @@
     ['translate', function () { return article && 'Translator' in w; }, part('translate')],
     ['facing', function () { return article && (media('(horizontal-viewport-segments: 1)') || media('(horizontal-viewport-segments: 2)')); }, facing],
     ['back', function () { return article && 'CloseWatcher' in w; }, back],
+    ['find', function () { return 'fetch' in w && 'closest' in root && d.querySelector('input[name="query"]'); }, find],
     ['days', function () { return d.querySelector('.passage') && !/\/passages\//.test(location.pathname) && 'HTMLDialogElement' in w; }, days]
   ];
 

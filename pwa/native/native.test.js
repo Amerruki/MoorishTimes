@@ -108,3 +108,30 @@ test('a kept passage is found again word for word, across blocks, beside its own
   assert.deepEqual(find('Maroc', ''), [['Au M', 3, 'aroc,\n la  Pierre polie, l\u2019\u00e9t\u00e9.', 4]]);
   assert.deepEqual(find('une phrase partie', ''), []);
 });
+
+test('the search file comes with the first use of a search box, and at once on the search page', () => {
+  const run = (url, own) => {
+    const added = [];
+    const element = () => ({ style: {}, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, appendChild() {} });
+    const { status, listeners } = page(url, {
+      window: { fetch() {} },
+      document: {
+        documentElement: { lang: 'fr', closest() {}, style: {}, setAttribute() {}, classList: { add() {} } },
+        createElement: element,
+        head: { appendChild(node) { if (node.src) added.push(node.src); return node; } },
+        querySelector: (query) => (query === 'input[name="query"]' || (own && query === '.search-results-content') ? element() : null),
+        removeEventListener(name) { delete listeners_[name]; },
+      },
+    });
+    const listeners_ = listeners;
+    return { status, listeners, added };
+  };
+  const home = run('https://moorishtimes.com/');
+  assert.ok(home.status.on.includes('find'));
+  assert.deepEqual(home.added, []);
+  home.listeners.focusin[0]({ target: { name: 'email' } });
+  assert.deepEqual(home.added, []);
+  home.listeners.focusin[0]({ target: { name: 'query' } });
+  assert.deepEqual(home.added, ['/pwa/native/search.js']);
+  assert.deepEqual(run('https://moorishtimes.com/search', true).added, ['/pwa/native/search.js']);
+});
