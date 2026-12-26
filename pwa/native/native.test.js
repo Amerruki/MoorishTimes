@@ -155,3 +155,20 @@ test('on an iPhone a header search box takes the focus without a scroll; other f
   assert.deepEqual(press({ name: 'Contact-Email', header: true }), []);
   assert.ok(!page('https://moorishtimes.com/', {}).status.on.includes('steady'));
 });
+
+test('opening the comments stops the zoom in Safari and keeps what the viewport already said', () => {
+  const open = (userAgent, standalone) => {
+    const view = { content: 'width=device-width, initial-scale=1, viewport-fit=cover' };
+    const { listeners } = page('https://moorishtimes.com/articles/zellige', {
+      navigator: { standalone, maxTouchPoints: 5, userAgent }, window: { screen: { width: 402, height: 874 } },
+      document: { querySelector: (query) => (query === 'meta[name="viewport"]' ? view : null) },
+    });
+    const target = { closest: (query) => (query === '.mt-disqus-show' ? {} : null) };
+    [1, 2].forEach(() => listeners.click.at(-1)({ target }));
+    return view.content;
+  };
+  const kept = 'width=device-width, initial-scale=1, viewport-fit=cover';
+  assert.equal(open('Version/27.0 Mobile/15E148 Safari/604.1', false), kept + ', maximum-scale=1');
+  assert.equal(open('Mobile/15E148', true), kept + ', maximum-scale=1');
+  assert.equal(open('Mobile/15E148 Instagram', false), kept);
+});

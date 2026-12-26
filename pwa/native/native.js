@@ -1396,7 +1396,7 @@
   // ── A field stays where the reader touched it ──
   // An iPhone or iPad recentres a field when its keyboard rises, even one already in full view, and
   // drags the page to do it. A focus that asks for no scroll is left alone. The boxes this covers sit
-  // in the fixed header and menu, so they are always in view.
+  // in the fixed header and menu; on a phone held sideways, the menu itself brings its box back into view.
   function steady() {
     d.addEventListener('mousedown', function (e) {
       var field = e.target;
@@ -1406,21 +1406,29 @@
     });
     // The comment form lives in Disqus's own page, and its small text makes the browser zoom in on it.
     // Safari still lets fingers zoom past this limit; browsers inside other apps do not, so they keep theirs.
+    // The site installed on the home screen takes the limit too, until its next page.
     d.addEventListener('click', function (e) {
       var view = d.querySelector('meta[name="viewport"]');
       if (!view || !e.target.closest || !e.target.closest('.mt-disqus-show')) return;
-      if (navigator.standalone || /Version\/\S+ .*Safari\//.test(navigator.userAgent)) view.content = 'width=device-width, initial-scale=1, maximum-scale=1';
+      if (navigator.standalone || /Version\/\S+ .*Safari\//.test(navigator.userAgent)) {
+        if (!/maximum-scale/.test(view.content)) view.content += ', maximum-scale=1';
+      }
     });
   }
 
   // ── The phone menu keeps the page still behind it, and its last line above the keyboard ──
   function menu() {
     var sheet = d.querySelector('.navgoat .nav-menu'), view = w.visualViewport;
-    style('@media(max-width:991px){html:has(.navgoat .nav-menu.w--open){overflow:hidden}.navgoat .nav-menu{overscroll-behavior:contain}}');
+    style('@media(max-width:991px){html:has(.navgoat .nav-menu.w--open){overflow:hidden}.navgoat .nav-menu{overscroll-behavior:contain}.mt-tight .navgoat :is(.menu-button,.nav-tools){visibility:hidden}}');
     function fit() {
       var hidden = Math.round(w.innerHeight - view.height * view.scale);
       var typing = hidden > 120 && sheet.contains(d.activeElement);
       sheet.style.paddingBottom = typing ? hidden + 24 + 'px' : '';
+      // On a phone held sideways the keyboard leaves room for the box alone, so the bar steps aside.
+      root.classList.toggle('mt-tight', typing && view.height < 220);
+      if (!typing) return;
+      var under = d.activeElement.getBoundingClientRect().bottom + 12 - view.offsetTop - view.height;
+      if (under > 0) sheet.scrollTop += under;
     }
     view.addEventListener('resize', fit);
   }
