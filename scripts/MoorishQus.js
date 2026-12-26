@@ -164,7 +164,7 @@
         // Removed rather than hidden: the site's .button display rule outranks [hidden].
         if (button.parentNode) button.parentNode.removeChild(button);
         thread.style.marginBottom = "";
-        thread.focus();
+        thread.focus({ preventScroll: true });
       };
       s.onerror = function () {
         optedIn = false;

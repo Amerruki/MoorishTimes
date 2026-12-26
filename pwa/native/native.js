@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.3.0 — uses what each browser and system offers.
+ * MoorishNative v1.3.1 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -17,7 +17,7 @@
   var PIECE = /^(\/en)?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.3.0', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.3.1', on: [], off: [], broken: {} };
 
   var T = EN ? {
     share: 'Share this passage', copied: 'Copied', keep: 'Keep', kept: 'Kept in your bookmarks', drop: 'Remove', full: 'Could not keep it', by: 'The Moorish Times',
@@ -912,7 +912,7 @@
         var input = search();
         if (!seenBox(input)) return;
         e.preventDefault();
-        input.focus();
+        input.focus({ preventScroll: true });
       } else if (e.key === 's' || e.key === 'S') {
         if (!save() || save().disabled) return;
         e.preventDefault();
@@ -1382,12 +1382,55 @@
     var bring = part('search');
     if (d.querySelector('.search-results-content')) return bring();
     function first(e) {
-      if (e.target.name !== 'query') return;
+      // Opening the menu is early enough for the file to land before the keyboard rises.
+      if (e.target.name !== 'query' && !(e.type === 'pointerdown' && e.target.closest('.menu-button'))) return;
       d.removeEventListener('focusin', first);
+      d.removeEventListener('pointerdown', first);
       bring();
     }
     d.addEventListener('focusin', first);
+    d.addEventListener('pointerdown', first);
     if (d.activeElement && d.activeElement.name === 'query') first({ target: d.activeElement });
+  }
+
+  // ── A field stays where the reader touched it ──
+  // An iPhone or iPad recentres a field when its keyboard rises, even one already in full view, and
+  // drags the page to do it. A focus that asks for no scroll is left alone. The boxes this covers sit
+  // in the fixed header and menu; on a phone held sideways, the menu itself brings its box back into view.
+  function steady() {
+    d.addEventListener('mousedown', function (e) {
+      var field = e.target;
+      if (e.button || field.name !== 'query' || field === d.activeElement || !field.closest('.navgoat')) return;
+      e.preventDefault();
+      field.focus({ preventScroll: true });
+    });
+    // The comment form lives in Disqus's own page, and its small text makes the browser zoom in on it.
+    // Safari still lets fingers zoom past this limit; browsers inside other apps do not, so they keep theirs.
+    // The site installed on the home screen takes the limit too, until its next page.
+    d.addEventListener('click', function (e) {
+      var view = d.querySelector('meta[name="viewport"]');
+      if (!view || !e.target.closest || !e.target.closest('.mt-disqus-show')) return;
+      if (navigator.standalone || /Version\/\S+ .*Safari\//.test(navigator.userAgent)) {
+        if (!/maximum-scale/.test(view.content)) view.content += ', maximum-scale=1';
+      }
+    });
+  }
+
+  // ── The phone menu keeps the page still behind it, and its last line above the keyboard ──
+  function menu() {
+    var sheet = d.querySelector('.navgoat .nav-menu'), view = w.visualViewport;
+    style('@media(max-width:991px){html:has(.navgoat .nav-menu.w--open){overflow:hidden}.navgoat .nav-menu{overscroll-behavior:contain}.mt-tight .navgoat :is(.menu-button,.nav-tools){visibility:hidden}}');
+    function fit() {
+      var hidden = Math.round(w.innerHeight - view.height * view.scale);
+      var typing = hidden > 120 && sheet.contains(d.activeElement);
+      sheet.style.paddingBottom = typing ? hidden + 24 + 'px' : '';
+      // On a phone held sideways the keyboard leaves room for the box alone, so the bar steps aside.
+      root.classList.toggle('mt-tight', typing && view.height < 220);
+      if (!typing) return;
+      var under = d.activeElement.getBoundingClientRect().bottom + 12 - view.offsetTop - view.height;
+      if (under > 0) sheet.scrollTop += under;
+    }
+    view.addEventListener('resize', fit);
   }
 
   // ── The dates of Moroccan history, in the reader's own calendar ──
@@ -1472,6 +1515,8 @@
     ['translate', function () { return article && 'Translator' in w; }, part('translate')],
     ['facing', function () { return article && (media('(horizontal-viewport-segments: 1)') || media('(horizontal-viewport-segments: 2)')); }, facing],
     ['back', function () { return article && 'CloseWatcher' in w; }, back],
+    ['steady', onApplePhone, steady],
+    ['menu', function () { return w.visualViewport && media('(pointer: coarse)') && d.querySelector('.navgoat .nav-menu'); }, menu],
     ['find', function () { return 'fetch' in w && 'closest' in root && d.querySelector('input[name="query"]'); }, find],
     ['days', function () { return d.querySelector('.passage') && !/\/passages\//.test(location.pathname) && 'HTMLDialogElement' in w; }, days]
   ];

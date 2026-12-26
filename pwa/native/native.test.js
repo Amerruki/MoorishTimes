@@ -133,5 +133,42 @@ test('the search file comes with the first use of a search box, and at once on t
   assert.deepEqual(home.added, []);
   home.listeners.focusin[0]({ target: { name: 'query' } });
   assert.deepEqual(home.added, ['/pwa/native/search.js']);
+  const menu = run('https://moorishtimes.com/');
+  const tap = menu.listeners.pointerdown.at(-1);
+  tap({ type: 'pointerdown', target: { closest: () => null } });
+  assert.deepEqual(menu.added, []);
+  tap({ type: 'pointerdown', target: { closest: (query) => (query === '.menu-button' ? {} : null) } });
+  assert.deepEqual(menu.added, ['/pwa/native/search.js']);
   assert.deepEqual(run('https://moorishtimes.com/search', true).added, ['/pwa/native/search.js']);
+});
+
+test('on an iPhone a header search box takes the focus without a scroll; other fields are left to the browser', () => {
+  const { status, listeners } = page('https://moorishtimes.com/', { navigator: { standalone: false, maxTouchPoints: 5 }, window: { screen: { width: 402, height: 874 } } });
+  assert.ok(status.on.includes('steady'));
+  const press = (field) => {
+    const calls = [];
+    listeners.mousedown.forEach((run) => run({ button: 0, preventDefault() { calls.push('stopped'); }, target: { focus(how) { calls.push(how.preventScroll); }, closest: (query) => (query === '.navgoat' && field.header ? {} : null), ...field } }));
+    return calls;
+  };
+  assert.deepEqual(press({ name: 'query', header: true }), ['stopped', true]);
+  assert.deepEqual(press({ name: 'query' }), []);
+  assert.deepEqual(press({ name: 'Contact-Email', header: true }), []);
+  assert.ok(!page('https://moorishtimes.com/', {}).status.on.includes('steady'));
+});
+
+test('opening the comments stops the zoom in Safari and keeps what the viewport already said', () => {
+  const open = (userAgent, standalone) => {
+    const view = { content: 'width=device-width, initial-scale=1, viewport-fit=cover' };
+    const { listeners } = page('https://moorishtimes.com/articles/zellige', {
+      navigator: { standalone, maxTouchPoints: 5, userAgent }, window: { screen: { width: 402, height: 874 } },
+      document: { querySelector: (query) => (query === 'meta[name="viewport"]' ? view : null) },
+    });
+    const target = { closest: (query) => (query === '.mt-disqus-show' ? {} : null) };
+    [1, 2].forEach(() => listeners.click.at(-1)({ target }));
+    return view.content;
+  };
+  const kept = 'width=device-width, initial-scale=1, viewport-fit=cover';
+  assert.equal(open('Version/27.0 Mobile/15E148 Safari/604.1', false), kept + ', maximum-scale=1');
+  assert.equal(open('Mobile/15E148', true), kept + ', maximum-scale=1');
+  assert.equal(open('Mobile/15E148 Instagram', false), kept);
 });
