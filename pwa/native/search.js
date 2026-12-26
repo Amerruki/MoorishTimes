@@ -38,10 +38,13 @@
   var kept = {};
   function get(url) {
     if (!kept[url]) {
-      kept[url] = fetch(url).then(function (res) {
-        if (!res.ok) throw new Error(String(res.status));
-        return res.json();
-      });
+      kept[url] = Promise.race([
+        fetch(url).then(function (res) {
+          if (!res.ok) throw new Error(String(res.status));
+          return res.json();
+        }),
+        new Promise(function (done, fail) { setTimeout(function () { fail(new Error('late')); }, 6000); })
+      ]);
       kept[url].catch(function () { delete kept[url]; });
     }
     return kept[url];
@@ -123,7 +126,7 @@
     '.mt-found{margin:0;padding:10px 0;font:400 15px/1.4 var(--_tokens---font-news,system-ui,sans-serif);color:#bdbdbd}.mt-found:empty{display:none}' +
     'main .search-results-content .grey .search-result-info::before{display:none}main .search-results-content .search-result-summary mark{color:#fff}' +
     // The site head hides this list on a search page opened without a word.
-    '.mt-search-fresh .search-results-content form+.mt-own{display:block}' +
+    '.mt-search-fresh .search-results-content form+.mt-own:not([hidden]){display:block}.mt-search-fresh .search-results-content .mt-own+div,.mt-set-aside,.mt-own[hidden]{display:none!important}' +
     '.mt-find-count{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}' +
     '@media(prefers-reduced-motion:no-preference){.grey i:not(.pic){animation:mt-find-wait 1.1s ease-in-out .3s infinite alternate}}@keyframes mt-find-wait{to{opacity:.45}}' +
     '@media(prefers-reduced-motion:reduce){.mt-find .pic img{transition:none}}@media print{.mt-find{display:none}}';
@@ -141,20 +144,24 @@
     var turn = 0, timer = 0, shown = false;
     function paint() {
       clearTimeout(timer);
-      var mine = ++turn, typed = input.value.replace(/^\s+/, '');
-      function late() { return mine !== turn; }
-      if (fold(typed).trim().length < 3) {
+      var mine = ++turn, typed = input.value.replace(/^\s+/, ''), letters = fold(typed).trim().length;
+      function when(answer, draw) {
+        return answer.then(function (found) { if (mine === turn) draw(found); })
+          .catch(function () { if (mine === turn) { shown = false; view.fail(typed.trim()); } });
+      }
+      // The API answers from three letters on.
+      if (letters < 3) {
         shown = false;
-        if (!view.idle) { view.clear(); return Promise.resolve(); }
+        if (letters && view.few) return view.few();
+        if (!view.idle) return view.clear();
         view.wait();
-        return latest().then(function (results) { if (!late()) view.idle(results); }, function () { if (!late()) view.fail(''); });
+        return when(latest(), view.idle);
       }
       if (!shown) view.wait();
-      return get(API + '&limit=' + view.limit + '&q=' + encodeURIComponent(typed)).then(function (found) {
-        if (late()) return;
-        shown = true;
+      return when(get(API + '&limit=' + view.limit + '&q=' + encodeURIComponent(typed)), function (found) {
         view.show(found.results.filter(function (r) { return r.card; }), found.terms, typed.trim());
-      }, function () { if (!late()) { shown = false; view.fail(typed.trim()); } });
+        shown = true;
+      });
     }
     input.addEventListener('input', function () { clearTimeout(timer); turn++; timer = setTimeout(paint, 150); });
     input.setAttribute('autocomplete', 'off');
@@ -178,8 +185,7 @@
     tally.setAttribute('role', 'status');
     list.id = name; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', T.list);
     [note, tally, list, every].forEach(function (node) { panel.appendChild(node); });
-    if (menu) form.parentNode.insertBefore(panel, form.nextSibling);
-    else (input.closest('.nav-tools') || form).appendChild(panel);
+    form.parentNode.insertBefore(panel, form.nextSibling);
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-controls', name);
     input.setAttribute('aria-expanded', 'false');
@@ -263,10 +269,19 @@
     panel.addEventListener('mousedown', function (e) { e.preventDefault(); });
     list.addEventListener('click', function (e) {
       var a = e.target.closest('a');
-      if (a && a.pathname === location.pathname && !e.metaKey && !e.ctrlKey) { ask.stop(); input.blur(); open(false); }
+      if (a && a.pathname === location.pathname && !e.metaKey && !e.ctrlKey) leave();
     });
+    function leave() {
+      ask.stop(); input.blur(); open(false);
+      if (!menu) return;
+      input.value = '';
+      var toggle = d.querySelector('.menu-button.w--open');
+      if (toggle) toggle.click();
+    }
+    input.addEventListener('input', function () { choose(-1); });
     input.addEventListener('keydown', function (e) {
-      if (e.isComposing) return;
+      // Safari ends a composed word with an Enter that only its old code tells apart.
+      if (e.isComposing || e.keyCode === 229) return;
       var rows = list.querySelectorAll('a').length;
       if (e.key === 'Escape' && (input.value || !panel.hidden)) {
         e.preventDefault(); e.stopPropagation();
@@ -274,13 +289,21 @@
       } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !panel.hidden && rows) {
         e.preventDefault(); e.stopPropagation();
         choose(e.key === 'ArrowDown' ? (on + 1) % rows : (on < 1 ? rows : on) - 1);
+      } else if (e.key === 'ArrowDown' && panel.hidden && !menu) {
+        e.preventDefault();
+        ask.paint();
       } else if (e.key === 'Enter' && on > -1 && !panel.hidden) {
         e.preventDefault();
         list.querySelectorAll('a')[on].click();
       }
     });
-    if (menu) { if (input.value) ask.paint(); return; }
-    input.addEventListener('focus', function () { if (panel.hidden) ask.paint(); });
+    function wake() { if (panel.hidden) ask.paint(); }
+    input.addEventListener('focus', wake);
+    input.addEventListener('click', wake);
+    if (d.activeElement === input) ask.paint();
+    if (menu) return;
+    // The page the Back button brings back comes without its panel.
+    w.addEventListener('pagehide', function () { ask.stop(); open(false); });
     d.addEventListener('focusout', function (e) {
       if (panel.hidden || !(form.contains(e.target) || panel.contains(e.target))) return;
       if (e.relatedTarget && (form.contains(e.relatedTarget) || panel.contains(e.relatedTarget))) return;
@@ -288,24 +311,21 @@
       if (!d.hasFocus()) return;
       ask.stop(); open(false);
     });
-    if (d.activeElement === input) ask.paint();
   }
 
   // ── The search page ──
   function page(input) {
-    var form = input.form, list = d.querySelector('.search-results-content .search-result-list');
-    var holder = form.nextElementSibling;
-    if (!list && holder) { list = el('div', 'search-result-list search-result-items'); holder.textContent = ''; holder.appendChild(list); }
-    if (!list) return;
+    var form = input.form, theirs = form.nextElementSibling, asked = input.value.trim();
+    if (!theirs) return;
+    var ours = el('div', 'mt-own'), list = el('div', 'search-result-list search-result-items');
     var kinds = el('div', 'mt-kinds'), note = el('p', 'mt-found'), tally = el('span', 'mt-find-count'), more = el('button', 'mt-more', T.more);
     var only = '', all = [], words = [], room = STEP, own = false;
     kinds.setAttribute('role', 'group'); kinds.setAttribute('aria-label', T.filter); kinds.hidden = true;
     tally.setAttribute('role', 'status');
     more.type = 'button'; more.hidden = true;
-    list.parentNode.insertBefore(kinds, list);
-    list.parentNode.insertBefore(note, list);
-    list.parentNode.insertBefore(tally, list);
-    list.parentNode.insertBefore(more, list.nextSibling);
+    [kinds, note, tally, list, more].forEach(function (node) { ours.appendChild(node); });
+    ours.hidden = true;
+    form.parentNode.insertBefore(ours, theirs);
 
     function row(result) {
       var item = el('div', 'search-result-item'), pic = el('div', 'search-result-image'), info = el('div', 'search-result-info'), said = result.passages[0];
@@ -326,7 +346,7 @@
       [].forEach.call(kinds.children, function (b) { b.setAttribute('aria-pressed', String(b.value === only)); });
       return some.length;
     }
-    function take() { own = true; list.parentNode.classList.add('mt-own'); }
+    function take(yes) { own = yes; ours.hidden = !yes; theirs.classList.toggle('mt-set-aside', yes); }
     function filter(results) {
       var news = results.filter(brief).length, capped = results.length >= PAGE_MAX;
       kinds.textContent = '';
@@ -344,8 +364,8 @@
       limit: PAGE_MAX,
       wait: function () {
         // The page arrived with its own results: they stay until ours are ready.
-        if (!own && list.children.length) return;
-        take();
+        if (!own && theirs.querySelector('.search-result-item')) return;
+        take(true);
         kinds.hidden = more.hidden = true; note.textContent = ''; list.textContent = '';
         for (var i = 0; i < 5; i++) {
           var item = el('div', 'search-result-item grey'), pic = el('div', 'search-result-image');
@@ -356,14 +376,14 @@
         }
       },
       idle: function (results) {
-        take();
+        take(true);
         all = results; words = []; only = ''; room = STEP;
         kinds.hidden = true; draw();
         note.textContent = tally.textContent = T.latest;
         remember('');
       },
       show: function (results, terms, typed) {
-        take();
+        take(true);
         all = results; words = stems(terms); room = STEP;
         filter(results);
         var n = draw(), text = remark(results, terms, typed);
@@ -371,9 +391,12 @@
         tally.textContent = text || count(n);
         remember(typed);
       },
+      // Too short for the API: Enter asks the page's own search.
+      few: function () { own = false; },
       fail: function (typed) {
-        if (!own) return;
-        own = false;
+        // What the page arrived with still answers the words it was asked.
+        if (typed === asked) { take(false); return; }
+        take(true); own = false;
         list.textContent = ''; kinds.hidden = more.hidden = true;
         note.textContent = tally.textContent = typed ? T.down : '';
       }
@@ -387,9 +410,9 @@
       var next = list.children[from];
       if (next) next.querySelector('a').focus({ preventScroll: true });
     });
-    // While the API is down, Enter asks for the page's own results.
+    // While the API is down or still silent, Enter asks for the page's own results.
     form.addEventListener('submit', function (e) {
-      if (!own) return;
+      if (!own || list.querySelector('.grey')) return;
       e.preventDefault();
       input.blur();
       ask.paint();
