@@ -102,7 +102,7 @@
   var BLOCK = 'p,li,h2,h3,h4,h5,h6,blockquote,figcaption';
   function leaves(scope) {
     return [].filter.call(scope.querySelectorAll(BLOCK), function (node) {
-      return !node.querySelector(BLOCK) && node.textContent.trim();
+      return !node.querySelector(BLOCK) && node.textContent.trim() && !node.closest('.mt-contents,.passage');
     });
   }
 
@@ -210,11 +210,13 @@
 
   // ── A link to a passage keeps it in view while the page above it settles ──
   // The browser scrolls to the passage first; the galleries and the contents list then push it away.
+  var MARK = '#passage';
   function asked() {
     var entry = w.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
     var found = entry && entry.type === 'navigate' && /:~:.*?text=([^&]+)/.exec(entry.name);
-    // Safari hides the passage from the page: the first scroll nobody made shows where it is.
-    if (!found) return entry && entry.type === 'navigate' && !location.hash ? { blind: true } : null;
+    // Safari hides the passage from the page and leaves the mark our links carry: the first scroll
+    // nobody made then shows where the passage is.
+    if (!found) return entry && entry.type === 'navigate' && location.hash === MARK ? { blind: true } : null;
     var bits = found[1].split(','), want = { lead: '', start: '' };
     try {
       if (/-$/.test(bits[0])) want.lead = fold(decodeURIComponent(bits.shift().slice(0, -1)));
@@ -247,42 +249,55 @@
     return hit || spare ? spare : null;
   }
   function hold(want) {
-    var spot = null, watch = null, done = false;
+    var spot = null, watch = null, done = false, at = 0, deep = 0;
     var INPUT = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
     function stop() {
       done = true;
       if (watch) watch.disconnect();
+      w.removeEventListener('scroll', moved);
       INPUT.forEach(function (name) { w.removeEventListener(name, stop); });
     }
+    function top() { return spot.getBoundingClientRect().top; }
+    function note() { at = top(); deep = at + w.pageYOffset; }
+    // A scroll that leaves the passage where it was in the page is the reader's: it is followed.
+    function moved() {
+      if (spot && Math.abs(top() + w.pageYOffset - deep) < 2) at = top();
+    }
     function settle() {
+      if (done || !spot) return;
+      if (!spot.startContainer.isConnected) return stop();
+      if (Math.abs(top() + w.pageYOffset - deep) < 2) return;
+      if (Math.abs(top() - at) > 2) w.scrollTo({ top: w.pageYOffset + top() - at, behavior: 'instant' });
+      note();
+    }
+    function begin() {
       if (done) return;
-      if (!want.blind && (!spot || !spot.startContainer.isConnected)) spot = find(want);
-      if (!spot) return;
-      var box = spot.getBoundingClientRect();
-      var off = box.top - (want.blind ? want.at : w.innerHeight * 0.4);
-      if (box.height && Math.abs(off) > 40) w.scrollTo({ top: w.pageYOffset + off, behavior: 'instant' });
+      if (!want.blind) {
+        spot = find(want);
+        if (!spot || !spot.getBoundingClientRect().height) return stop();
+        w.scrollTo({ top: w.pageYOffset + top() - w.innerHeight * 0.4, behavior: 'instant' });
+        note();
+      }
+      w.addEventListener('scroll', moved, { passive: true });
+      watch = new ResizeObserver(settle);
+      watch.observe(article);
+      setTimeout(stop, 12000);
     }
     INPUT.forEach(function (name) { w.addEventListener(name, stop, { passive: true }); });
     if (want.blind) {
       var landed = function () {
+        if (done || spot || w.pageYOffset < 200) return;
         w.removeEventListener('scroll', landed);
-        if (done || w.pageYOffset < 200) return;
         var node = d.elementFromPoint(w.innerWidth / 2, w.innerHeight / 2);
         node = node && node.closest('.post-text ' + BLOCK.split(',').join(',.post-text '));
         if (!node) return;
         spot = d.createRange();
         spot.selectNode(node);
-        want.at = node.getBoundingClientRect().top;
+        note();
       };
       w.addEventListener('scroll', landed);
-      if (w.pageYOffset) landed();
+      landed();
       setTimeout(function () { if (!spot) stop(); }, 4000);
-    }
-    function begin() {
-      settle();
-      watch = new ResizeObserver(settle);
-      watch.observe(article);
-      setTimeout(stop, 12000);
     }
     if (d.readyState === 'complete') setTimeout(begin, 60);
     else w.addEventListener('load', function () { setTimeout(begin, 60); });
@@ -316,6 +331,7 @@
       holder = holder.nodeType === 1 ? holder : holder.parentElement;
       if (!article.contains(holder)) return hide();
       var parts = passage(range, article);
+      if (parts.some(function (line) { return line.block.classList.contains('mt-tr-text'); })) return hide();
       if (!parts.length || !parts[0].block.closest('.post-text') || parts[0].block.closest('.references')) return hide();
       var text = plain(parts.map(function (line) { return line.text.slice(line.from, line.to); }).join(' '));
       if (text.length < 12 || text.length > 1200) return hide();
@@ -323,7 +339,7 @@
       if (!link) return hide();
       chosen = {
         text: text,
-        url: location.origin + location.pathname + '#:~:text=' + link
+        url: location.origin + location.pathname + MARK + ':~:text=' + link
       };
       pill.textContent = T.share;
       pill.hidden = false;
@@ -589,6 +605,7 @@
         if (!save() || save().disabled) return;
         e.preventDefault();
         pressed = true;
+        setTimeout(function () { pressed = false; }, 20000);
         save().click();
       } else if (e.key === 't' || e.key === 'T') {
         if (!seenBox(theme())) return;
@@ -824,11 +841,12 @@
       '.mt-contents li b', '.mt-contents li span', '.mt-app-line', '.passage-first', '.passage-rest'
     ];
     var sheet = el('style');
+    sheet.media = 'screen';
     d.head.appendChild(sheet);
-    var width = 0, applied = 1;
-    function fit() {
+    var width = 0, applied = 1, later = 0;
+    function fit(again) {
       var ratio = textRatio();
-      if (w.innerWidth === width && ratio === applied) return;
+      if (again !== true && w.innerWidth === width && ratio === applied) return;
       width = w.innerWidth;
       applied = ratio;
       sheet.textContent = '';
@@ -843,6 +861,13 @@
     }
     fit();
     w.addEventListener('resize', fit);
+    // The contents list, the quote sources and the lines at the end are added by other scripts.
+    if (applied !== 1 && 'MutationObserver' in w) {
+      new MutationObserver(function () {
+        clearTimeout(later);
+        later = setTimeout(fit, 120, true);
+      }).observe(article, { childList: true, subtree: true });
+    }
     d.addEventListener('visibilitychange', function () { if (d.visibilityState === 'visible') fit(); });
   }
 
