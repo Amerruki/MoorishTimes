@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.2.1 — uses what each browser and system offers.
+ * MoorishNative v1.3.0 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -17,16 +17,16 @@
   var PIECE = /^(\/en)?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.2.1', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.3.0', on: [], off: [], broken: {} };
 
   var T = EN ? {
-    share: 'Share this passage', copied: 'Copied', by: 'The Moorish Times',
+    share: 'Share this passage', copied: 'Copied', keep: 'Keep', kept: 'Kept in your bookmarks', drop: 'Remove', full: 'Could not keep it', by: 'The Moorish Times',
     keys: 'Keyboard shortcuts', search: 'Search', look: 'Day, night or automatic', list: 'This list',
     keysOn: 'Shortcuts on', close: 'Close', again: 'opens this list, even when shortcuts are off',
     sheet: 'Preparing the page…', save: 'Save or remove this piece', aside: 'Keep beside the text',
     days: 'Moroccan history in your calendar', daysAbout: '87 dates, each on its own day.', other: 'Another app', copy: 'Copy the address'
   } : {
-    share: 'Partager ce passage', copied: 'Copié', by: 'The Moorish Times',
+    share: 'Partager ce passage', copied: 'Copié', keep: 'Garder', kept: 'Gardé dans vos signets', drop: 'Retirer', full: 'Impossible à garder ici', by: 'The Moorish Times',
     keys: 'Raccourcis clavier', search: 'Rechercher', look: 'Jour, nuit ou automatique', list: 'Cette liste',
     keysOn: 'Raccourcis activés', close: 'Fermer', again: 'ouvre cette liste, même raccourcis coupés',
     sheet: 'Mise en page…', save: 'Garder ou retirer ce texte', aside: 'Garder à côté du texte',
@@ -326,24 +326,139 @@
     return clean(h1 ? h1.textContent : d.title);
   }
 
+  // ── Kept passages, underlined in gold ──
+  // They live on this device only, in localStorage: [{ url, title, text, before, link, at }], the
+  // newest first. The bookmarks panel (MoorishPWA.js) lists them and says mt-ink when it drops one.
+  var INK = 'mt-ink';
+  function kept() {
+    try {
+      var all = JSON.parse(read(INK) || '[]');
+      return Array.isArray(all) ? all.filter(function (one) { return one && typeof one.text === 'string' && typeof one.url === 'string'; }) : [];
+    } catch (e) { return []; }
+  }
+  function letters(text) { return text.normalize('NFD').replace(/[\u0300-\u036f\u2060]/g, '').toLowerCase(); }
+  // The whole piece as one line of plain letters, each with its way back to the page.
+  function script() {
+    var text = '', from = [];
+    leaves(article).forEach(function (block) {
+      if (block.classList.contains('mt-tr-text')) return;
+      if (text && !/ $/.test(text)) { text += ' '; from.push(null); }
+      var line = flat(block), run = 0;
+      for (var i = 0; i < line.text.length; i++) {
+        while (line.runs[run + 1] && line.runs[run + 1].at <= i) run++;
+        var c = line.text.charAt(i);
+        c = /\s/.test(c) ? (/ $/.test(text) || !text ? '' : ' ') : letters(c);
+        for (var k = 0; k < c.length; k++) from.push({ block: block, node: line.runs[run].node, at: i - line.runs[run].at });
+        text += c;
+      }
+    });
+    return { text: text, from: from };
+  }
+  // One range for each block the passage runs through, or none when the piece no longer says it.
+  function trace(item, page) {
+    var want = fold(item.text), before = fold(item.before || ''), at = -1, hit = want ? page.text.indexOf(want) : -1;
+    while (hit >= 0) {
+      if (at < 0) at = hit;
+      if (!before || page.text.slice(0, hit).trim().slice(-before.length) === before) { at = hit; break; }
+      hit = page.text.indexOf(want, hit + 1);
+    }
+    var out = [], last = null;
+    for (var i = at; at >= 0 && i < at + want.length; i++) {
+      var spot = page.from[i];
+      if (!spot) continue;
+      if (!last || last.block !== spot.block) {
+        last = { block: spot.block, range: d.createRange() };
+        last.range.setStart(spot.node, spot.at);
+        out.push(last.range);
+      }
+      last.range.setEnd(spot.node, spot.at + 1);
+    }
+    return out;
+  }
+  var inked = [];
+  function ink() {
+    if (!w.Highlight || !w.CSS || !CSS.highlights) return;
+    var mine = kept().filter(function (one) { return one.url === location.pathname; });
+    var page = mine.length ? script() : null;
+    inked = mine.map(function (one) { return { item: one, ranges: trace(one, page) }; }).filter(function (one) { return one.ranges.length; });
+    var gold = new w.Highlight();
+    inked.forEach(function (one) { one.ranges.forEach(function (range) { gold.add(range); }); });
+    CSS.highlights.set(INK, gold);
+  }
+
+  // Android only: iPhones give a page no way to do it.
+  function tap() { if (navigator.vibrate && media('(pointer: coarse)')) navigator.vibrate(12); }
+
   function quote() {
     var touch = media('(pointer: coarse)') && !!navigator.share;
-    var pill = el('button', 'mt-quote', T.share);
-    var chosen = null, timer = 0;
-    pill.type = 'button';
-    pill.hidden = true;
+    var canInk = !!(w.Highlight && w.CSS && CSS.highlights);
+    var pill = el('div', 'mt-quote'), send = el('button', '', T.share), keep = el('button', 'ink', T.keep), said = el('span');
+    var chosen = null, timer = 0, leaving = 0, held = false;
+    pill.hidden = said.hidden = true;
+    pill.setAttribute('role', 'group');
+    said.setAttribute('role', 'status');
+    send.type = keep.type = 'button';
+    pill.appendChild(send);
+    if (canInk) pill.appendChild(keep);
+    pill.appendChild(said);
     style('::target-text{background:#f8db5a;color:#151515}' +
-      '.mt-quote{' + SURFACE + 'position:absolute;z-index:40;padding:9px 14px;border-radius:3px;font-size:14px;line-height:1.2;font-weight:600;cursor:pointer;white-space:nowrap}' +
-      '.mt-quote[hidden]{display:none}' +
-      '.mt-quote.low{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));padding:13px 18px;font-size:16px}' +
+      '::highlight(' + INK + '){text-decoration:underline 3px #f8db5a;text-decoration-skip-ink:none;text-underline-offset:3px;background-color:rgb(248 219 90/.32)}' +
+      // The evening paper is close to gold: the ink gets darker on it.
+      'html[data-dusk] .page-content::highlight(' + INK + '),html[data-dusk] .page-content *::highlight(' + INK + '){text-decoration-color:#d39c12;background-color:rgb(248 208 60/.42)}' +
+      'html[data-theme=dark] .page-content::highlight(' + INK + '),html[data-theme=dark] .page-content *::highlight(' + INK + '){background-color:rgb(248 219 90/.16)}' +
+      '.mt-quote{' + SURFACE + 'position:absolute;z-index:40;display:flex;border-radius:3px;font-size:14px;line-height:1.2;font-weight:600;white-space:nowrap}' +
+      '.mt-quote button,.mt-quote span{margin:0;padding:9px 14px;border:0;background:none;color:inherit;font:inherit}' +
+      '.mt-quote button{border-radius:3px;cursor:pointer}' +
+      '.mt-quote button+button{border-left:1px solid #555;border-radius:0 3px 3px 0}' +
+      '.mt-quote .ink{text-decoration:underline 3px #f8db5a;text-underline-offset:3px}' +
+      '.mt-quote[hidden],.mt-quote [hidden]{display:none}' +
+      '.mt-quote.low{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));font-size:16px}' +
+      '.mt-quote.low button,.mt-quote.low span{padding:14px 18px}' +
       'html[data-theme=dark] .mt-quote{background:#ebe5db;color:#151515}' +
+      'html[data-theme=dark] .mt-quote .ink{text-decoration-color:#a9821a}' +
       '@media print{.mt-quote{display:none}}');
     d.body.appendChild(pill);
 
-    function hide() { pill.hidden = true; chosen = null; }
+    function hide() { clearTimeout(leaving); pill.hidden = true; chosen = null; held = false; }
+    function say(text) {
+      clearTimeout(leaving);
+      send.hidden = keep.hidden = true;
+      said.hidden = false;
+      said.textContent = text;
+      place();
+      leaving = setTimeout(hide, 1600);
+    }
+    function place() {
+      if (touch) {
+        var cookies = d.querySelector('.cookie-banner'), tall = cookies ? cookies.getBoundingClientRect().height : 0;
+        pill.classList.add('low');
+        pill.style.bottom = tall ? tall + 12 + 'px' : '';
+        return;
+      }
+      var box = chosen.box;
+      pill.style.left = Math.min(Math.max(8, box.x - pill.offsetWidth / 2), root.clientWidth - pill.offsetWidth - 8) + w.pageXOffset + 'px';
+      pill.style.top = box.y + 'px';
+    }
+    function show(next) {
+      clearTimeout(leaving);
+      chosen = next;
+      send.hidden = keep.hidden = pill.hidden = false;
+      said.hidden = true;
+      said.textContent = '';
+      keep.textContent = chosen.item ? T.drop : T.keep;
+      place();
+    }
+    // The selection lies inside a passage already kept.
+    function within(range) {
+      return inked.filter(function (one) {
+        var first = one.ranges[0], last = one.ranges[one.ranges.length - 1];
+        return first.compareBoundaryPoints(Range.START_TO_START, range) <= 0 && last.compareBoundaryPoints(Range.END_TO_END, range) >= 0;
+      })[0];
+    }
     function look() {
       var selection = w.getSelection();
-      if (!selection || selection.isCollapsed || !selection.rangeCount) return hide();
+      if (!selection || selection.isCollapsed || !selection.rangeCount) { if (!held) hide(); return; }
+      held = false;
       var range = selection.getRangeAt(0);
       var holder = range.commonAncestorContainer;
       holder = holder.nodeType === 1 ? holder : holder.parentElement;
@@ -355,38 +470,139 @@
       if (text.length < 12 || text.length > 1200) return hide();
       var link = directive(parts, article);
       if (!link) return hide();
-      chosen = {
-        text: text,
-        url: location.origin + location.pathname + MARK + ':~:text=' + link
-      };
-      pill.textContent = T.share;
-      pill.hidden = false;
-      if (touch) { pill.classList.add('low'); return; }
       var rects = range.getClientRects();
       var box = rects[rects.length - 1] || range.getBoundingClientRect();
-      var left = Math.min(Math.max(8, box.right - pill.offsetWidth / 2), root.clientWidth - pill.offsetWidth - 8);
-      pill.style.left = left + w.pageXOffset + 'px';
-      pill.style.top = box.bottom + w.pageYOffset + 10 + 'px';
+      var old = within(range);
+      show({
+        text: old ? old.item.text : text,
+        link: old ? old.item.link : MARK + ':~:text=' + link,
+        before: plain(parts[0].text.slice(0, parts[0].from)).slice(-40),
+        item: old && old.item,
+        box: { x: box.right, y: box.bottom + w.pageYOffset + 10 }
+      });
     }
     function later() { clearTimeout(timer); timer = setTimeout(look, 250); }
 
     d.addEventListener('selectionchange', later);
-    // A press on the button must not clear the selection it is about.
+    // A press on a button must not clear the selection it is about.
     pill.addEventListener('pointerdown', function (e) { e.preventDefault(); });
     pill.addEventListener('mousedown', function (e) { e.preventDefault(); });
-    pill.addEventListener('click', function () {
+    send.addEventListener('click', function () {
       if (!chosen) return;
-      var words = EN ? '“' + chosen.text + '”' : '« ' + chosen.text + ' »';
+      var words = EN ? '“' + chosen.text + '”' : '« ' + chosen.text + ' »', url = location.origin + location.pathname + chosen.link;
       if (touch) {
-        navigator.share({ title: pageTitle(), text: words, url: chosen.url }).then(hide, function () {});
+        navigator.share({ title: pageTitle(), text: words, url: url }).then(hide, function () {});
         return;
       }
-      navigator.clipboard.writeText(words + '\n' + pageTitle() + ', ' + T.by + '\n' + chosen.url).then(function () {
-        clearTimeout(timer);
-        pill.textContent = T.copied;
-        timer = setTimeout(hide, 1600);
-      }, function () {});
+      navigator.clipboard.writeText(words + '\n' + pageTitle() + ', ' + T.by + '\n' + url).then(function () { say(T.copied); }, function () {});
     });
+    keep.addEventListener('click', function () {
+      if (!chosen) return;
+      var all = kept(), item = chosen.item;
+      if (item) all = all.filter(function (one) { return one.at !== item.at; });
+      else {
+        var fresh = { url: location.pathname, title: pageTitle(), text: chosen.text, before: chosen.before, link: chosen.link, at: Date.now() };
+        // A longer passage takes the place of the shorter ones it holds.
+        all = all.filter(function (one) { return one.url !== fresh.url || fresh.text.indexOf(one.text) < 0; });
+        all.unshift(fresh);
+      }
+      var line = JSON.stringify(all);
+      write(INK, all.length ? line : null);
+      if (all.length && read(INK) !== line) return say(T.full);
+      tap();
+      held = true;
+      w.getSelection().removeAllRanges();
+      d.dispatchEvent(new CustomEvent(INK));
+      if (item) hide(); else say(T.kept);
+    });
+    if (!canInk) return;
+    // A tap on a kept passage brings the same bar back.
+    article.addEventListener('click', function (e) {
+      var selection = w.getSelection();
+      if ((selection && !selection.isCollapsed) || e.target.closest('a,button,input,textarea,summary')) return;
+      var hit = inked.filter(function (one) {
+        return one.ranges.some(function (range) {
+          return [].some.call(range.getClientRects(), function (r) {
+            return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4;
+          });
+        });
+      })[0];
+      if (!hit) { if (held) hide(); return; }
+      clearTimeout(timer);
+      show({ text: hit.item.text, link: hit.item.link, item: hit.item, box: { x: e.clientX, y: e.clientY + w.pageYOffset + 18 } });
+      held = true;
+    });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && held) hide(); });
+    d.addEventListener(INK, ink);
+    w.addEventListener('storage', function (e) { if (e.key === INK || e.key === null) ink(); });
+    w.addEventListener('pageshow', function (e) { if (e.persisted) ink(); });
+    ink();
+    // The page's own scripts cut the first letter and lay the pictures out after this one.
+    if (d.readyState !== 'complete') w.addEventListener('load', function () { setTimeout(ink, 300); });
+  }
+
+  // ── A finished chapter sends one glint across the star in the header ──
+  // Finished means read: a chapter crossed in under eight seconds was only passed over.
+  function glint() {
+    var DWELL = 8000, texts = article.querySelectorAll('.post-text:not(.references)');
+    var heads = article.querySelectorAll('.post-text:not(.references) h2');
+    // The chapters MoorishArticle.js counts: older articles have theirs one level down.
+    if (heads.length < 2) heads = article.querySelectorAll('.post-text:not(.references) h3');
+    heads = [].filter.call(heads, function (head) { return head.textContent.trim(); });
+    var stars = [].slice.call(d.querySelectorAll('.nav-logo-link .disassemled-logo'));
+    if (heads.length < 2 || !stars.length) return;
+    var done = {}, now = -1, since = 0, waiting = 0;
+    style('.mt-glint{position:absolute;z-index:3;pointer-events:none;background:linear-gradient(115deg,transparent 42%,#fffbe8 50%,transparent 58%) no-repeat;background-size:300% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}@media print{.mt-glint{display:none}}');
+
+    function shine() {
+      if (still() || d.visibilityState !== 'visible') return;
+      var seen = stars.filter(function (star) { return star.offsetParent && star.complete && star.naturalWidth; });
+      if (!seen.length) return;
+      // A picture used as a mask is asked for again, this time as shared: the light waits for it.
+      Promise.all(seen.map(function (star) {
+        var copy = new Image();
+        copy.crossOrigin = 'anonymous';
+        copy.src = star.currentSrc || star.src;
+        return copy.decode();
+      })).then(function () { sweep(seen); }, function () {});
+    }
+    function sweep(seen) {
+      var left = Math.min.apply(null, seen.map(function (s) { return s.getBoundingClientRect().left; }));
+      var right = Math.max.apply(null, seen.map(function (s) { return s.getBoundingClientRect().right; }));
+      seen.forEach(function (star) {
+        var box = star.getBoundingClientRect(), light = el('i', 'mt-glint');
+        var holder = star.offsetParent.getBoundingClientRect();
+        light.style.cssText = 'left:' + (left - holder.left) + 'px;top:' + (box.top - holder.top) + 'px;width:' + (right - left) + 'px;height:' + box.height + 'px;' +
+          ['-webkit-mask-', 'mask-'].map(function (m) {
+            return m + 'image:url("' + (star.currentSrc || star.src) + '");' + m + 'position:' + (box.left - left) + 'px 0;' + m + 'size:' + box.width + 'px ' + box.height + 'px;';
+          }).join('');
+        light.setAttribute('aria-hidden', 'true');
+        star.parentNode.appendChild(light);
+        light.animate({ backgroundPosition: ['130% 0', '-30% 0'] }, { duration: 1300, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = function () { light.remove(); };
+      });
+    }
+    function finish(chapter) {
+      if (chapter < 0 || done[chapter] || Date.now() - since < DWELL) return;
+      done[chapter] = true;
+      shine();
+    }
+    function look() {
+      waiting = 0;
+      var at = -1, end = texts[texts.length - 1].getBoundingClientRect().bottom;
+      heads.forEach(function (head, i) { if (head.offsetParent && head.getBoundingClientRect().top < 130) at = i; });
+      if (at === heads.length - 1 && at === now && end < w.innerHeight) finish(at);
+      if (at === now) return;
+      if (at === now + 1) finish(now);
+      now = at;
+      since = Date.now();
+    }
+    w.addEventListener('scroll', function () { if (!waiting) waiting = setTimeout(look, 150); }, { passive: true });
+    look();
+  }
+
+  // ── A tap that is felt: keeping a piece, changing the light ──
+  function feel() {
+    d.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-mt-save],.theme-button')) tap(); });
   }
 
   // ── A link to one of our pieces shows its card before the click ──
@@ -1220,6 +1436,8 @@
     ['quote', function () {
       return article && 'fragmentDirective' in d && ((media('(pointer: coarse)') && navigator.share) || navigator.clipboard);
     }, quote],
+    ['glint', function () { return article && 'animate' in root && (w.CSS && CSS.supports && (CSS.supports('mask-image', 'none') || CSS.supports('-webkit-mask-image', 'none'))); }, glint],
+    ['feel', function () { return 'vibrate' in navigator && media('(pointer: coarse)'); }, feel],
     ['peek', function () {
       return article && media('(hover: hover) and (pointer: fine)') && 'popover' in HTMLElement.prototype;
     }, peek],

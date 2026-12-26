@@ -87,3 +87,24 @@ test('a page prepared ahead of the click waits until it is opened', () => {
   listeners.prerenderingchange[0]();
   assert.ok(status.on.includes('reveal'));
 });
+
+test('a kept passage is found again word for word, across blocks, beside its own neighbours', () => {
+  const cut = (name) => source.slice(source.indexOf('  function ' + name + '('), source.indexOf('\n  }\n', source.indexOf('  function ' + name + '(')) + 4);
+  const block = (...pieces) => ({ classList: { contains: () => false }, pieces });
+  const blocks = [block('La pierre polie. '), block('Au M', 'aroc,\n la  Pierre polie, l\u2019\u00e9t\u00e9.'), block('Une fin.')];
+  const context = { article: {}, leaves: () => blocks, d: { createRange: () => ({ setStart(node, at) { this.from = [node.data, at]; }, setEnd(node, at) { this.to = [node.data, at]; } }) } };
+  context.flat = (b) => {
+    let at = 0;
+    const runs = b.pieces.map((data) => { const run = { node: { data, length: data.length }, at }; at += data.length; return run; });
+    return { block: b, runs, text: b.pieces.join('') };
+  };
+  vm.createContext(context);
+  vm.runInContext(['clean', 'plain', 'fold', 'letters', 'script', 'trace'].map((name) => name === 'clean' || name === 'plain' || name === 'fold' || name === 'letters'
+    ? source.split('\n').find((line) => line.startsWith('  function ' + name + '(')) : cut(name)).join('\n'), context);
+  const find = (text, before) => Array.from(context.trace({ text, before }, context.script()), (r) => [...r.from, ...r.to]);
+  assert.deepEqual(find('pierre polie', 'Au Maroc, la'), [['aroc,\n la  Pierre polie, l\u2019\u00e9t\u00e9.', 11, 'aroc,\n la  Pierre polie, l\u2019\u00e9t\u00e9.', 23]]);
+  assert.deepEqual(find('pierre polie', 'La')[0].slice(0, 2), ['La pierre polie. ', 3]);
+  assert.equal(find('l\u2019\u00e9t\u00e9. Une fin.', '').length, 2);
+  assert.deepEqual(find('Maroc', ''), [['Au M', 3, 'aroc,\n la  Pierre polie, l\u2019\u00e9t\u00e9.', 4]]);
+  assert.deepEqual(find('une phrase partie', ''), []);
+});
