@@ -1,6 +1,10 @@
 /*!
- * MoorishGallery v2.5 — CMS photo galleries as grid + lightbox.
+ * MoorishGallery v2.6 — CMS photo galleries as grid + lightbox.
  * One script, replaces both the 2021 slider-init paste and mt-gallery.js.
+ *
+ * v2.6: a picture on its way holds its place with a grey ground (.mt-wait),
+ * then fades in (.mt-arrived). Load the script without defer and outside any
+ * script optimizer, so the grids are there before the reader reaches them.
  *
  * v2.5: on articles, a picture inside the text opens in the same lightbox,
  * with its own caption.
@@ -115,10 +119,26 @@
       var img = el('img', null, { alt: images[i].caption, loading: 'lazy', decoding: 'async' });
       img.src = images[i].url;
       btn.appendChild(img);
+      hold(img);
       fig.appendChild(btn);
       g.appendChild(fig);
     }
     return g;
+  }
+
+  // Until its picture is there, the frame keeps the room and the grey ground.
+  function hold(img) {
+    var frame = img.parentNode;
+    if (img.complete) return;
+    frame.classList.add('mt-wait');
+    function done(e) {
+      frame.classList.remove('mt-wait');
+      if (e.type === 'load') frame.classList.add('mt-arrived');
+      img.removeEventListener('load', done);
+      img.removeEventListener('error', done);
+    }
+    img.addEventListener('load', done);
+    img.addEventListener('error', done);
   }
 
   function initGalleries() {
@@ -300,6 +320,7 @@
     for (var i = 0; i < figures.length; i++) {
       (function (img) {
         var figure = img.closest('figure');
+        hold(img);
         img.setAttribute('role', 'button');
         img.setAttribute('tabindex', '0');
         img.setAttribute('aria-label', LABELS.zoom + (img.alt ? ': ' + img.alt : ''));
