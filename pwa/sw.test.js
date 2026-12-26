@@ -382,11 +382,12 @@ function store() {
                 return {
                   put: function (row) { rows[row.url] = JSON.parse(JSON.stringify(row)); },
                   delete: function (url) { delete rows[url]; },
+                  getAll: function () { var q = {}; setImmediate(function () { q.result = Object.keys(rows).map(function (k) { return rows[k]; }); q.onsuccess(); }); return q; },
                   get: function (url) { var q = {}; setImmediate(function () { q.result = rows[url]; q.onsuccess(); }); return q; },
                 };
               },
             };
-            setTimeout(function () { work.oncomplete(); }, 5);
+            setTimeout(function () { if (work.oncomplete) work.oncomplete(); }, 5);
             return work;
           },
         };
@@ -403,10 +404,12 @@ test('a subject downloads in the background and is put together at the end, by h
   var sw = boot(async function (address) { asked.push(address); return answer(address); });
   sw.context.indexedDB = store();
   sw.context.indexedDB.rows['/articles/deux'] = { url: '/articles/deux', title: 'Deux', savedAt: 5 };
+  sw.context.indexedDB.rows['/articles/vieux'] = { url: '/articles/vieux', title: 'Vieux', savedAt: 1, subject: '/tags/x' };
+  await sw.caches.open('moorish-saved:/articles/vieux');
   var plan = await sw.ask({ type: 'MT_SUBJECT', subject: '/tags/x', background: true, paths: ['/articles/un', '/articles/deux', '/articles/absent', 'https://evil.example/', 7] });
   assert.equal(plan.id, 'mt-subject:/tags/x');
   assert.equal(plan.files.length, 4);
-  assert.deepEqual((await sw.caches.keys()), ['moorish-pending']);
+  assert.deepEqual((await sw.caches.keys()), ['moorish-saved:/articles/vieux', 'moorish-pending']);
   asked.length = 0;
   await sw.fire('backgroundfetchsuccess', { registration: { id: plan.id, match: async function (u) {
     return u.indexOf('one.webp') === -1 ? { responseReady: Promise.resolve(new Response('bg')) } : undefined;
@@ -416,6 +419,8 @@ test('a subject downloads in the background and is put together at the end, by h
   assert.equal(sw.context.indexedDB.rows['/articles/un'].subject, '/tags/x');
   assert.equal(sw.context.indexedDB.rows['/articles/deux'].subject, undefined);
   assert.equal(sw.context.indexedDB.rows['/articles/deux'].savedAt, 5);
+  assert.equal(sw.context.indexedDB.rows['/articles/vieux'], undefined);
+  assert.equal((await sw.caches.keys()).indexOf('moorish-saved:/articles/vieux'), -1);
   assert.equal(await sw.caches.match('/pwa/pending?id=mt-subject%3A%2Ftags%2Fx'), undefined);
 
   var plain = boot(site({}));
@@ -423,6 +428,50 @@ test('a subject downloads in the background and is put together at the end, by h
   assert.deepEqual({ ...(await plain.ask({ type: 'MT_SUBJECT', subject: '/tags/x', paths: ['/articles/un', '/articles/deux'] })) }, { ok: true });
   assert.equal(Object.keys(plain.context.indexedDB.rows).length, 2);
   assert.equal(await plain.ask({ type: 'MT_SUBJECT', subject: '/evil', paths: ['/articles/un'] }), undefined);
+});
+
+test('a subject that ran out of room leaves nothing behind, and the next try keeps it whole', async function () {
+  var sw = boot(site({}));
+  sw.context.indexedDB = store();
+  var full = true;
+  var open = sw.caches.open;
+  sw.caches.open = async function (name) {
+    var cache = await open(name);
+    var put = cache.put;
+    cache.put = async function (r, res) {
+      if (full && name.indexOf('moorish-saved:') === 0 && String(r).indexOf('/articles/') === 0) throw new Error('QuotaExceededError');
+      return put(r, res);
+    };
+    return cache;
+  };
+  var want = { type: 'MT_SUBJECT', subject: '/tags/x', paths: ['/articles/un', '/articles/deux'] };
+  assert.notEqual(((await sw.ask(want)) || {}).ok, true);
+  assert.deepEqual((await sw.caches.keys()).filter(function (k) { return k.indexOf('moorish-saved:') === 0; }), []);
+  full = false;
+  assert.equal((await sw.ask(want)).ok, true);
+  assert.equal(Object.keys(sw.context.indexedDB.rows).length, 2);
+  delete sw.context.indexedDB.rows['/articles/un'];
+  assert.equal((await sw.ask(want)).ok, true);
+  assert.ok(sw.context.indexedDB.rows['/articles/un']);
+});
+
+test('an update sweeps a saved piece whose page never arrived', async function () {
+  var sw = boot(site({}));
+  await (await sw.caches.open('moorish-saved:/articles/a')).put(CDN + 'one.webp', new Response('x'));
+  await (await sw.caches.open('moorish-saved:/articles/b')).put('/articles/b', new Response('x'));
+  await sw.fire('activate', {});
+  assert.deepEqual(await sw.caches.keys(), ['moorish-saved:/articles/b']);
+});
+
+test('an alert with a broken address, or options the system refuses, is still shown', async function () {
+  var sw = boot(site({}));
+  var seen = [];
+  sw.context.self.registration = { showNotification: async function (title, o) { seen.push(o); if (o.actions) throw new TypeError('no'); } };
+  await sw.fire('push', { data: { json: function () { return { title: 'a', url: 'https://' }; } } });
+  assert.equal(seen[0].data.url, '/');
+  await sw.fire('push', { data: { json: function () { return { title: 'b', url: '/articles/un' }; } } });
+  assert.equal(seen.length, 3);
+  assert.equal(seen[2].data.url, '/articles/un');
 });
 
 test('the Windows widget gets the card and the three latest articles of its edition', async function () {

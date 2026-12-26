@@ -156,7 +156,10 @@
     '.navgoat{-webkit-app-region:drag;app-region:drag}' +
     '.navgoat :is(a,button,input,form,.w-nav-menu,.w-nav-button,.w-dropdown-toggle,.w-dropdown-list){-webkit-app-region:no-drag;app-region:no-drag}' +
     '.navgoat .nav-container{box-sizing:border-box;max-width:none;width:auto;margin-left:max(0px,env(titlebar-area-x,0px) - 20px);' +
-    'margin-right:max(0px,100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,100vw) - 20px)}}' +
+    'margin-right:max(0px,100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,100vw) - 20px)}' +
+    '.navgoat>.mt-app-back{margin-left:max(0px,env(titlebar-area-x,0px) - 20px)}' +
+    '.mt-lightbox.active,dialog[open],[popover]:popover-open,.cookie-banner,#mt-update-toast{-webkit-app-region:no-drag;app-region:no-drag}' +
+    '.mt-lightbox .mt-lightbox__close{top:calc(env(titlebar-area-height,0px) + 12px)}}' +
     '#mt-update-toast{position:fixed;z-index:1001;left:50%;transform:translateX(-50%);bottom:74px;' +
     ' display:flex;align-items:center;gap:14px;background:#151515;color:#fff;border:1px solid rgba(255,255,255,.22);' +
     ' border-radius:3px;box-shadow:0 8px 32px rgba(0,0,0,.5);padding:12px 14px 12px 18px;font-size:14px;' +
@@ -562,7 +565,7 @@
     var list = SUBJECT && document.querySelector('.list-front.list-articles');
     if (!list || !hasWorker || !('indexedDB' in window)) return;
     var here = piecesIn(document);
-    if (here.length < 2) return;
+    if (here.length < 2 || document.querySelector('.list-front.list-articles .w-pagination-previous[href]')) return;
     var path = location.pathname;
     var host = el('div', 'mt-app-lines mt-app-subject');
     var line = el('div', 'mt-app-line');
@@ -572,8 +575,9 @@
 
     var ours = false;
     var job = null;
+    var focused = false;
     function draw(state, note) {
-      var focus = line.contains(document.activeElement);
+      var focus = line.contains(document.activeElement) || (focused && document.activeElement === document.body);
       clearChildren(line);
       line.classList.toggle('mt-is-on', state === 'on');
       line.appendChild(bookmarkIcon());
@@ -586,6 +590,8 @@
       act.disabled = state === 'coming' && !job;
       /* Kept one by one by hand: this line did not keep them, so it does not take them away. */
       if (state !== 'on' || ours) line.appendChild(act);
+      if (!state && ours) line.appendChild(button(T.remove, drop));
+      focused = focus && act.disabled;
       if (focus) act.focus({ preventScroll: true });
     }
     function downloading() {
@@ -609,7 +615,7 @@
           return askWorker({ type: 'MT_SUBJECT', subject: path, paths: paths, background: !!reg.backgroundFetch }, reg.backgroundFetch ? 60000 : 600000);
         }).then(function (answer) {
           if (!answer || !answer.ok) throw new Error('refused');
-          if (!answer.files) return refresh();
+          if (!answer.files) return settle();
           var requests = answer.files.map(function (u) { return new Request(u, { mode: 'cors', credentials: 'omit' }); });
           var started = reg.backgroundFetch.fetch(id, requests, {
             title: (document.querySelector('h1') || {}).textContent || 'The Moorish Times',
@@ -617,10 +623,21 @@
           });
           var silent = new Promise(function (resolve, reject) { setTimeout(reject, 8000, new Error('silent')); });
           return Promise.race([started, silent]).then(refresh, function () {
-            /* The system refused the background download, or never answered: keep them from here. */
-            return askWorker({ type: 'MT_SUBJECT', subject: path, paths: paths, background: false }, 600000).then(refresh);
+            var found = downloading().then(function () { return job; });
+            return Promise.race([found, new Promise(function (resolve) { setTimeout(resolve, 2000, null); })]).then(function (running) {
+              /* Already on its way, from another window. */
+              if (running) return refresh();
+              /* The system refused the background download, or never answered: keep them from here. */
+              return askWorker({ type: 'MT_SUBJECT', subject: path, paths: paths, background: false }, 600000).then(settle);
+            });
           });
         });
+        /* The twenty latest: what an earlier visit kept and is no longer among them makes room. */
+        function settle() {
+          return allBookmarks().then(function (all) {
+            return Promise.all(all.filter(function (b) { return b.subject === path && paths.indexOf(b.url) === -1; }).map(function (b) { return forget(b.url); }));
+          }).then(refresh);
+        }
       }).catch(function () { draw('', T.failed); });
     }
     function drop() {
@@ -842,7 +859,11 @@
     panel.addEventListener('close', renderLines);
     document.body.appendChild(panel);
     select(which);
+    /* The panel takes the focus itself: on an iPhone its first tab would open with a ring around it. */
+    panel.setAttribute('autofocus', '');
+    panel.style.outline = 'none';
     panel.showModal();
+    if (document.activeElement !== panel) { panel.tabIndex = -1; panel.focus(); }
   }
 
   // ---- lines at the end of a piece, rows in the menu and the footer -----------

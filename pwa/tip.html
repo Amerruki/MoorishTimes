@@ -23,6 +23,7 @@ button{min-height:46px;padding:0 28px;border:0;border-radius:3px;background:#1d7
 button:disabled{opacity:.6;cursor:default}
 a{color:inherit}
 :focus-visible{outline:2px solid #1d7bbc;outline-offset:2px}
+#thanks{outline:none}
 #note{min-height:24px;margin:16px 0 0}
 #note.bad{color:var(--bad)}
 [hidden]{display:none!important}
@@ -64,7 +65,7 @@ a{color:inherit}
     needed: 'Ajoutez un lien ou un mot.', link: 'Ce lien n’est pas une adresse web.', email: 'Cette adresse e-mail n’est pas complète.',
     soon: 'Un message par minute. Réessayez dans un instant.', full: 'Trop de messages aujourd’hui. Réessayez demain.', failed: 'Envoi impossible. Réessayez.'
   };
-  var en = !(navigator.languages || [navigator.language || '']).some(function (l) { return /^fr/i.test(l); });
+  var en = !/^fr/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '');
   if (en) {
     root.lang = 'en';
     d.title = 'Send to the newsroom · The Moorish Times';
@@ -103,7 +104,7 @@ a{color:inherit}
     var body = { link: $('link').value.trim(), note: $('text').value.trim(), email: $('email').value.trim(), language: en ? 'en' : 'fr' };
     if (!body.link && !body.note) return say(words.needed, 'link');
     if (body.link && !/^https?:\/\/[^\s\/]+/i.test(body.link)) return say(words.link, 'link');
-    if (body.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(body.email)) return say(words.email, 'email');
+    if (body.email && !/^[^\s@<>,;"()]+@[^\s@<>,;"()]+\.[^\s@<>,;"()]{2,}$/.test(body.email)) return say(words.email, 'email');
     say('');
     $('send').disabled = true;
     fetch(location.pathname, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })

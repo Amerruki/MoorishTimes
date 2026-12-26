@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.1 — uses what each browser and system offers.
+ * MoorishNative v1.1.1 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -17,7 +17,7 @@
   var PIECE = /^(\/en)?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.1', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.1.1', on: [], off: [], broken: {} };
 
   var T = EN ? {
     share: 'Share this passage', copied: 'Copied', by: 'The Moorish Times',
@@ -52,6 +52,13 @@
       if (value === null) localStorage.removeItem(key);
       else localStorage.setItem(key, value);
     } catch (e) { /* the choice lasts for this page only */ }
+  }
+  // The dialog itself takes the focus: on an iPhone the first row would open with a ring around it.
+  function openDialog(box) {
+    box.setAttribute('autofocus', '');
+    box.style.outline = 'none';
+    box.showModal();
+    if (d.activeElement !== box) { box.tabIndex = -1; box.focus(); }
   }
   function typing(node) {
     if (!node) return false;
@@ -653,7 +660,7 @@
       box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
       box.addEventListener('close', function () { box.remove(); box = null; });
       d.body.appendChild(box);
-      box.showModal();
+      openDialog(box);
     }
     function toggle() { if (box) box.close(); else build(); }
 
@@ -1146,7 +1153,7 @@
     button.appendChild(el('span', '', T.days));
     button.addEventListener('click', function () {
       if (!box) build();
-      box.showModal();
+      openDialog(box);
     });
     // Beside the block, not in it: the day's passage takes the place of the whole block.
     button.style.marginLeft = w.getComputedStyle(passage).marginLeft;
