@@ -37,6 +37,8 @@ The footer loads `/pwa/app.js`, not jsDelivr. `/sw.js` is same-origin too. The w
 
 The site head loads `/pwa/native/native.js`, `print.css`, `contrast.css` and the two `search-*.xml` files from `pwa/native/`, through the same worker and the same pin. Moving the pin releases them; no Webflow change is needed. Each feature in `native.js` is a name, a test and a run in the `FEATURES` list. `window.mtNative` on any page lists what is on, off and broken there. Tests: `node --test pwa/native/native.test.js`.
 
+`facing.js` lays an article out on a phone that folds like a book, and `star.js` shows the star as an object on the About page. `native.js` fetches each one only where it is used. `star.bin` is the star's shape for the page, `star.usdz` the same shape for the camera on an iPhone or iPad, and `star.webp` the still picture shown before it and where a browser cannot draw it. Change the three together.
+
 In the manifests, Android takes the smallest maskable icon that is large enough. The launcher asks for 332 pixels at most and gets the letters; on a sharp screen the opening screen asks for more and gets `opening-star`. Add no maskable size above 332 with letters.
 
 Safari wants the opposite: a Mac puts the largest maskable icon in the Dock. The worker sends it `manifest.<language>.safari.webmanifest`, the same file with other icons. Change both files of a language together; `node --test pwa/manifest.test.js` compares them.
