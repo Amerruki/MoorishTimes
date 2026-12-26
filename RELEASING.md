@@ -30,6 +30,10 @@ Disqus `count.js` is Disqus, not this repo.
 
 The footer loads `/pwa/app.js`, not jsDelivr. `/sw.js` is same-origin too. The worker that proxies these files is not in this repo. It pins one commit of this repo, and its `/pwa/release.json` announces that pin. Push display, offline copies and the offline page live in `pwa/sw.js`. Tests: `node --test pwa/sw.test.js`.
 
+### Native features
+
+The site head loads `/pwa/native/native.js`, `print.css`, `contrast.css` and the two `search-*.xml` files from `pwa/native/`, through the same worker and the same pin. Moving the pin releases them; no Webflow change is needed. Each feature in `native.js` is a name, a test and a run in the `FEATURES` list. `window.mtNative` on any page lists what is on, off and broken there. Tests: `node --test pwa/native/native.test.js`.
+
 In the manifests, Android takes the smallest maskable icon that is large enough. The launcher asks for 332 pixels at most and gets the letters; on a sharp screen the opening screen asks for more and gets `opening-star`. Add no maskable size above 332 with letters.
 
 ## Release a change

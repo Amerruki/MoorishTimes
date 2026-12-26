@@ -1,0 +1,29 @@
+/* The printed sheet: the piece, its pictures and its references, then who wrote it and where it lives. */
+@page{margin:18mm 17mm 20mm;@bottom-right{content:counter(page);font:9pt serif;color:#555}@bottom-left{content:"© The Moorish Times";font:9pt serif;color:#555}}
+html,body{background:#fff!important;color:#000!important;color-scheme:only light!important;overflow:visible!important}
+html{--dark:#000;--white:#fff;--mt-sheet:#fff;--mt-raised:#fff;--mt-text:#000;--mt-soft:#333;--mt-meta:#444;--dim-grey:#444;--pacha-blue:#000;--mt-link:#000;--mt-accent:#000;--grey-1:#000;--grey-2:#222;--grey-3:#444}
+.progress-bar,.navgoat,.footer-v2,.cookie-banner,.up-button,.grand-format,.hero-background,.side-social,.social-share-buttons,.mt-share-sheet,.mt-app-lines,.comment-section,.post-tags,.after-article,.passage,.article-aside,.sidebar-block,aside.section,.blog-side-posts,.mt-lightbox,.mt-quote,.mt-peek,.mt-keys,#mt-update-toast,#mt-app-panel,.mt-chapters,.mt-contents,.mt-cite,.mt-share,.mt-print-skip,iframe,video,audio{display:none!important}
+.section,.container,.page-wrapper,.page-content,.article-hero-container,.hero-intro,.news-hero-div,.news-intro,.news-article-hero{position:static!important;display:block!important;width:auto!important;max-width:none!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;transform:none!important;opacity:1!important}
+h1.headline,.headline-paragraph,.article-info,.article-info *,.article-date,.article-date *,.hero-byline-row,.hero-byline-row *,.hero-meta-row *{color:#000!important;text-shadow:none!important;opacity:1!important;transform:none!important}
+h1.headline{font-size:27pt!important;line-height:1.12!important;margin:0 0 4mm!important}
+.headline-paragraph{font-size:12.5pt!important;line-height:1.4!important;margin:0 0 4mm!important;max-width:none!important}
+.hero-byline-row,.article-info{margin:0 0 5mm!important;padding:0!important;font-size:9.5pt!important}
+.post-text{width:auto!important;max-width:none!important;margin:0!important;padding:0!important;font-size:11pt!important;line-height:1.5!important;color:#000!important}
+.post-text p,.post-text li{font-size:11pt!important;line-height:1.5!important;color:#000!important;orphans:3;widows:3}
+.post-text :is(h2,h3,h4){color:#000!important;break-after:avoid;margin:6mm 0 2mm!important}
+.post-text h2{font-size:16pt!important}
+.post-text h3{font-size:12.5pt!important}
+.post-text a{color:#000!important;text-decoration:underline;text-decoration-thickness:.5pt}
+.post-text blockquote{color:#000!important;break-inside:avoid}
+.post-text figure,.mt-gallery__item{float:none!important;position:static!important;width:auto!important;max-width:100%!important;margin:5mm 0!important;break-inside:avoid;transform:none!important}
+.post-text figure img,.mt-gallery__item img,.news-lead-image{position:static!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:105mm!important;margin:0!important;border-radius:0!important;transform:none!important;opacity:1!important}
+.post-text figcaption{position:static!important;width:auto!important;margin:1.5mm 0 0!important;padding:0!important;background:none!important;color:#333!important;font-size:8.5pt!important;line-height:1.35!important;text-align:left!important}
+.mt-gallery{display:grid!important;grid-template-columns:1fr 1fr!important;gap:4mm!important;height:auto!important}
+.mt-gallery__item{margin:0!important}
+.mt-gallery__zoom{all:unset;display:block}
+.divider{background:#bbb!important;height:.5pt!important;margin:5mm auto!important}
+.references{font-size:8.5pt!important;line-height:1.4!important}
+.references :is(p,li,a){font-size:8.5pt!important;line-height:1.4!important}
+.references-label{color:#000!important}
+.mt-print-line{display:block!important;margin:8mm 0 0;padding:3mm 0 0;border-top:.75pt solid #000;font:9.5pt/1.45 serif;color:#000;break-inside:avoid}
+.mt-print-line b{display:block}
