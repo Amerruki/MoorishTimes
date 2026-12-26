@@ -362,7 +362,7 @@
     while (hit >= 0) {
       if (at < 0) at = hit;
       // With nothing before it, the passage opens its block.
-      var opens = !hit || !page.from[hit - 1];
+      var ahead = page.from[hit - 1], opens = !ahead || ahead.block !== page.from[hit].block;
       if (before ? page.text.slice(0, hit).trim().slice(-before.length) === before : opens) { at = hit; break; }
       hit = page.text.indexOf(want, hit + 1);
     }
