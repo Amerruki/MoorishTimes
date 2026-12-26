@@ -87,3 +87,30 @@ test('a page prepared ahead of the click waits until it is opened', () => {
   listeners.prerenderingchange[0]();
   assert.ok(status.on.includes('reveal'));
 });
+
+test('the search file comes with the first use of a search box, and at once on the search page', () => {
+  const run = (url, own) => {
+    const added = [];
+    const element = () => ({ style: {}, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, appendChild() {} });
+    const { status, listeners } = page(url, {
+      window: { fetch() {} },
+      document: {
+        documentElement: { lang: 'fr', closest() {}, style: {}, setAttribute() {}, classList: { add() {} } },
+        createElement: element,
+        head: { appendChild(node) { if (node.src) added.push(node.src); return node; } },
+        querySelector: (query) => (query === 'input[name="query"]' || (own && query === '.search-results-content') ? element() : null),
+        removeEventListener(name) { delete listeners_[name]; },
+      },
+    });
+    const listeners_ = listeners;
+    return { status, listeners, added };
+  };
+  const home = run('https://moorishtimes.com/');
+  assert.ok(home.status.on.includes('find'));
+  assert.deepEqual(home.added, []);
+  home.listeners.focusin[0]({ target: { name: 'email' } });
+  assert.deepEqual(home.added, []);
+  home.listeners.focusin[0]({ target: { name: 'query' } });
+  assert.deepEqual(home.added, ['/pwa/native/search.js']);
+  assert.deepEqual(run('https://moorishtimes.com/search', true).added, ['/pwa/native/search.js']);
+});

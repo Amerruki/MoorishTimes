@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.2.1 — uses what each browser and system offers.
+ * MoorishNative v1.3.0 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -17,7 +17,7 @@
   var PIECE = /^(\/en)?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.2.1', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.3.0', on: [], off: [], broken: {} };
 
   var T = EN ? {
     share: 'Share this passage', copied: 'Copied', by: 'The Moorish Times',
@@ -1153,6 +1153,19 @@
     book.addEventListener('change', bring, { once: true });
   }
 
+  // ── The search answers while the reader types ──
+  function find() {
+    var bring = part('search');
+    if (d.querySelector('.search-results-content')) return bring();
+    function first(e) {
+      if (e.target.name !== 'query') return;
+      d.removeEventListener('focusin', first);
+      bring();
+    }
+    d.addEventListener('focusin', first);
+    if (d.activeElement && d.activeElement.name === 'query') first({ target: d.activeElement });
+  }
+
   // ── The dates of Moroccan history, in the reader's own calendar ──
   function days() {
     var passage = d.querySelector('.passage'), box = null;
@@ -1233,6 +1246,7 @@
     ['translate', function () { return article && 'Translator' in w; }, part('translate')],
     ['facing', function () { return article && (media('(horizontal-viewport-segments: 1)') || media('(horizontal-viewport-segments: 2)')); }, facing],
     ['back', function () { return article && 'CloseWatcher' in w; }, back],
+    ['find', function () { return 'fetch' in w && 'closest' in root && d.querySelector('input[name="query"]'); }, find],
     ['days', function () { return d.querySelector('.passage') && !/\/passages\//.test(location.pathname) && 'HTMLDialogElement' in w; }, days]
   ];
 
