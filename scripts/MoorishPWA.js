@@ -1,4 +1,4 @@
-// MoorishPWA v3.1: alerts, resume reading, and the installed site's own controls.
+// MoorishPWA v3.2: alerts, resume reading, and the installed site's own controls.
 //
 //   Every browser    one line at the top of an article left halfway takes the
 //                    reader back to it. The place stays on the device.
@@ -60,7 +60,7 @@
         failed: 'Not possible right now. Try again later.',
         denied: 'Notifications are blocked in your browser settings.',
         noPush: 'Alerts are not supported in this browser.',
-        later: 'Read later', keep: 'Save', keeping: 'Saving\u2026', kept: 'Saved, readable offline', keptOnly: 'Saved', remove: 'Remove', removed: 'Removed',
+        later: 'Read later', keep: 'Save', keeping: 'Saving\u2026', kept: 'Saved, readable offline', keptOnly: 'Saved', remove: 'Remove', removed: 'Removed', passages: 'My passages',
         whole: 'Keep these articles for offline', wholeOn: 'Articles saved, readable offline', coming: 'Downloading\u2026', cancel: 'Cancel',
         stopped: 'You stopped at \u201c', stoppedEnd: '\u201d', stoppedPlain: 'You left this article halfway', resume: 'Resume',
         install: 'Install The Moorish Times', dock: 'On your Mac: File \u203a Add to Dock', back: 'Back', saved: 'My bookmarks', alerts: 'Alerts', close: 'Close',
@@ -76,7 +76,7 @@
         failed: 'Impossible pour le moment. R\u00e9essayez plus tard.',
         denied: 'Les notifications sont bloqu\u00e9es dans les r\u00e9glages du navigateur.',
         noPush: 'Les alertes ne sont pas prises en charge par ce navigateur.',
-        later: 'Lire plus tard', keep: 'Garder', keeping: 'Un instant\u2026', kept: 'Gard\u00e9, lisible hors ligne', keptOnly: 'Gard\u00e9', remove: 'Retirer', removed: 'Retir\u00e9',
+        later: 'Lire plus tard', keep: 'Garder', keeping: 'Un instant\u2026', kept: 'Gard\u00e9, lisible hors ligne', keptOnly: 'Gard\u00e9', remove: 'Retirer', removed: 'Retir\u00e9', passages: 'Mes passages',
         whole: 'Garder ces articles hors ligne', wholeOn: 'Articles gard\u00e9s, lisibles hors ligne', coming: 'T\u00e9l\u00e9chargement\u2026', cancel: 'Annuler',
         stopped: 'Vous en \u00e9tiez \u00e0 \u00ab\u00a0', stoppedEnd: '\u00a0\u00bb', stoppedPlain: 'Vous aviez commenc\u00e9 cet article', resume: 'Reprendre',
         install: 'Installer The Moorish Times', dock: 'Sur votre Mac: Fichier \u203a Ajouter au Dock', back: 'Retour', saved: 'Mes signets', alerts: 'Alertes', close: 'Fermer',
@@ -154,6 +154,8 @@
     '#mt-app-panel .mt-saved{display:flex;align-items:center;gap:12px;border-top:1px solid #3b3936;padding:10px 0}' +
     '#mt-app-panel .mt-saved a{flex:1;color:#ebe5db;font-weight:600;line-height:20px;text-decoration:none}' +
     '#mt-app-panel .mt-saved small{display:block;color:#a79b8e;font-size:13px;font-weight:400}' +
+    '#mt-app-panel .mt-passage{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;padding-left:12px;border-left:3px solid #f8db5a;font-weight:400}' +
+    '#mt-app-panel .mt-passage+small{padding:4px 0 0 15px}' +
     '#mt-app-panel .mt-saved button{min-width:44px;min-height:44px;border:0;background:none;color:#bdb6ab;font:600 13px/20px var(--_tokens---font-reading,sans-serif);cursor:pointer}' +
     '@media (display-mode:window-controls-overlay){' +
     '.navgoat{-webkit-app-region:drag;app-region:drag}' +
@@ -695,7 +697,7 @@
       meta.content = overlay.matches && c && (c[4] === undefined || +c[4] > 0) ? 'rgb(' + [c[1], c[2], c[3]].join(',') + ')' : usual;
     }
     overlay.addEventListener('change', paint);
-    new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-dusk'] });
     paint();
   }
 
@@ -827,13 +829,47 @@
     return row;
   }
 
+  // ---- passages kept in gold ink ------------------------------------------------
+  /* pwa/native/native.js keeps and draws them; mt-ink tells the other side of a change. */
+  var LS_INK = 'mt-ink';
+  function passages() {
+    var all = readStore(LS_INK, []);
+    return Array.isArray(all) ? all.filter(function (p) { return p && typeof p.text === 'string' && /^\/(?!\/)/.test(p.url); }) : [];
+  }
+  function renderPassages(body) {
+    var all = passages();
+    if (!all.length) return;
+    var head = el('h2', null, T.passages);
+    body.appendChild(head);
+    all.forEach(function (p) {
+      var row = el('div', 'mt-saved');
+      var link = el('a');
+      link.href = p.url + (/^#/.test(p.link) ? p.link : '');
+      link.appendChild(el('span', 'mt-passage', p.text));
+      link.appendChild(el('small', null, p.title));
+      link.addEventListener('click', function () { if (p.url === location.pathname && panel) panel.close(); });
+      row.appendChild(link);
+      row.appendChild(button(T.remove, function () {
+        var left = passages().filter(function (one) { return one.at !== p.at; });
+        try {
+          if (left.length) localStorage.setItem(LS_INK, JSON.stringify(left));
+          else localStorage.removeItem(LS_INK);
+        } catch (e) { return; }
+        row.remove();
+        if (!left.length) head.remove();
+        document.dispatchEvent(new CustomEvent('mt-ink'));
+      }));
+      body.appendChild(row);
+    });
+  }
+
   function renderSaved(body, current) {
     clearChildren(body);
-    allBookmarks().then(function (all) {
+    allBookmarks().catch(function () { return []; }).then(function (all) {
       if (!current()) return;
       clearChildren(body);
       var items = (all || []).sort(function (a, b) { return b.savedAt - a.savedAt; });
-      if (!items.length) body.appendChild(el('p', null, T.empty));
+      if (!items.length && !passages().length) body.appendChild(el('p', null, T.empty));
       items.forEach(function (b) {
         body.appendChild(savedRow(b, b.offlineAt ? T.offline : '', function (row) {
           forget(b.url).then(function () {
@@ -842,6 +878,7 @@
           });
         }));
       });
+      renderPassages(body);
       var saved = items.map(function (b) { return b.url; });
       return askWorker({ type: 'MT_EDITION_LIST', locale: EN ? 'en' : 'fr' }, 1500).then(function (kept) {
         if (!current()) return;
@@ -957,7 +994,7 @@
         }, 'mt-app-row'));
       }
       if (inDockMenu && host.parentNode.tagName === 'FOOTER') host.appendChild(el('p', 'mt-app-note', T.dock));
-      if (installed || keeps) host.appendChild(button(T.saved, function () { openPanel('saved'); }, 'mt-app-row'));
+      if (installed || keeps || passages().length) host.appendChild(button(T.saved, function () { openPanel('saved'); }, 'mt-app-row'));
       if (installed) {
         if (canPush) host.appendChild(button(T.alerts, function () { openPanel('alerts'); }, 'mt-app-row'));
       }
@@ -1141,13 +1178,15 @@
   // ---- boot -----------------------------------------------------------------
   function boot() {
     resumeReading();
+    mountRows();
+    renderRows();
+    document.addEventListener('mt-ink', renderRows);
+    window.addEventListener('storage', function (e) { if (e.key === LS_INK) renderRows(); });
     if (isIOS && !installed) return;
     if ('clearAppBadge' in navigator) {
       clearCount();
       document.addEventListener('visibilitychange', clearCount);
     }
-    mountRows();
-    renderRows();
     renderLines();
     syncAlerts();
     checkKeeps();

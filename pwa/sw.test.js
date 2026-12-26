@@ -272,15 +272,16 @@ test('keeping a piece keeps the fonts, and a font that cannot be had does not st
   }
 });
 
-test('the reader\'s light or dark choice holds offline, and automatic follows the device', async function () {
+test('the reader\'s light or dark choice holds offline, and automatic follows the device, then the clock', async function () {
   var sw = boot(site({ now: true }));
   var text = await (await sw.visit('/about')).text();
   assert.ok(text.indexOf('id="mt-night"') < text.indexOf('mt-look'));
   var script = /<script>([^]*?)<\/script>/.exec(text)[1];
-  function open(choice, night) {
+  function open(choice, night, hour) {
     var root = { attributes: {}, style: {}, setAttribute: function (k, v) { this.attributes[k] = v; } };
     var sheet = {};
     vm.runInNewContext(script, {
+      Date: function () { return { getHours: function () { return hour === undefined ? 12 : hour; }, getMinutes: function () { return 45; } }; },
       document: { documentElement: root, getElementById: function () { return sheet; } },
       matchMedia: function () { return { matches: night, addEventListener: function () {} }; },
       localStorage: { getItem: function () { if (choice === 'refused') throw new Error('refused'); return choice; } },
@@ -294,6 +295,10 @@ test('the reader\'s light or dark choice holds offline, and automatic follows th
   assert.deepEqual(open(null, true), ['dark', device, '']);
   assert.deepEqual(open(null, false), ['light', device, '']);
   assert.deepEqual(open('refused', true), ['dark', device, '']);
+  assert.deepEqual(open(null, false, 19), ['light', device, '']);
+  assert.deepEqual(open(null, false, 20), ['dark', 'screen', 'dark']);
+  assert.deepEqual(open(null, false, 5), ['dark', 'screen', 'dark']);
+  assert.deepEqual(open('light', false, 23), ['light', 'not all', 'only light']);
 });
 
 test('the icon counts each announced piece once, and starts again when an alert is opened', async function () {
