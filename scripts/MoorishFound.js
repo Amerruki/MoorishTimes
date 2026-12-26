@@ -32,24 +32,51 @@
     box.appendChild(form);
   }
 
+  var head = make('div', 'found-head');
+  var all = make('a', '', en ? 'See all' : 'Tout voir');
+  var out = make('div', 'blog-side-posts');
+  head.appendChild(make('h2', '', en ? 'Recent' : 'Récents'));
+  all.href = list;
+  head.appendChild(all);
+  out.setAttribute('aria-busy', 'true');
+  out.appendChild(make('div', 'post-huge found-first'));
+  for (var i = 0; i < 3; i++) out.appendChild(waiting());
+  box.appendChild(head);
+  box.appendChild(out);
+
+  function waiting() {
+    var row = make('div', 'post-huge');
+    var post = make('div', 'post-v1');
+    var thumb = make('div', 'post-v1-huge-thumb');
+    var link = make('div', 'post-info-link w-inline-block');
+    var info = make('div', 'post-v1-info-auto');
+    var title = make('h3', 'capitalize');
+    thumb.appendChild(make('div', 'post-thumb image-fit mt-skel'));
+    title.appendChild(make('span', 'mt-skel', '\u00a0'));
+    title.firstChild.style.cssText = 'display:block;width:80%';
+    info.appendChild(title);
+    link.appendChild(info);
+    post.appendChild(thumb);
+    post.appendChild(link);
+    row.appendChild(post);
+    row.setAttribute('aria-hidden', 'true');
+    return row;
+  }
+
   fetch(list).then(function (r) {
     if (!r.ok) throw new Error(r.status);
     return r.text();
   }).then(function (html) {
     var page = new DOMParser().parseFromString(html, 'text/html');
     var rows = Array.prototype.slice.call(page.querySelectorAll('.blog-side-posts .post-huge'), 0, 3);
-    if (!rows.length) return;
-    var head = make('div', 'found-head');
-    var all = make('a', '', en ? 'See all' : 'Tout voir');
-    var out = make('div', 'blog-side-posts');
-    head.appendChild(make('h2', '', en ? 'Recent' : 'Récents'));
-    all.href = list;
-    head.appendChild(all);
-    out.appendChild(make('div', 'post-huge found-first'));
+    if (!rows.length) throw new Error('empty');
+    while (out.childNodes.length > 1) out.removeChild(out.lastChild);
+    out.removeAttribute('aria-busy');
     rows.forEach(function (row) {
       out.appendChild(document.importNode(row, true));
     });
-    box.appendChild(head);
-    box.appendChild(out);
-  }).catch(function () {});
+  }).catch(function () {
+    box.removeChild(head);
+    box.removeChild(out);
+  });
 })();
