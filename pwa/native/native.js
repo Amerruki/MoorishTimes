@@ -60,6 +60,15 @@
     box.showModal();
     if (d.activeElement !== box) { box.tabIndex = -1; box.focus(); }
   }
+  // Closed by hand, a panel gives the focus back to its button, and Safari draws the ring around it.
+  // The ring stays for a reader who closed the panel from the keyboard.
+  var byKey = false;
+  d.addEventListener('keydown', function () { byKey = true; }, true);
+  d.addEventListener('pointerdown', function () { byKey = false; }, true);
+  d.addEventListener('close', function (e) {
+    var back = d.activeElement;
+    if (!byKey && e.target.tagName === 'DIALOG' && back && back !== d.body) back.blur();
+  }, true);
   function typing(node) {
     if (!node) return false;
     if (node.tagName === 'INPUT') return !/^(checkbox|radio|button|submit|reset)$/.test(node.type);
