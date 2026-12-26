@@ -333,7 +333,9 @@
   function kept() {
     try {
       var all = JSON.parse(read(INK) || '[]');
-      return Array.isArray(all) ? all.filter(function (one) { return one && typeof one.text === 'string' && typeof one.url === 'string'; }) : [];
+      return Array.isArray(all) ? all.filter(function (one) { 
+        return one && [one.text, one.url, one.link, one.before].every(function (part) { return typeof part === 'string'; });
+      }) : [];
     } catch (e) { return []; }
   }
   function letters(text) { return text.normalize('NFD').replace(/[\u0300-\u036f\u2060]/g, '').toLowerCase(); }
@@ -356,10 +358,12 @@
   }
   // One range for each block the passage runs through, or none when the piece no longer says it.
   function trace(item, page) {
-    var want = fold(item.text), before = fold(item.before || ''), at = -1, hit = want ? page.text.indexOf(want) : -1;
+    var want = fold(item.text), before = fold(item.before), at = -1, hit = want ? page.text.indexOf(want) : -1;
     while (hit >= 0) {
       if (at < 0) at = hit;
-      if (!before || page.text.slice(0, hit).trim().slice(-before.length) === before) { at = hit; break; }
+      // With nothing before it, the passage opens its block.
+      var opens = !hit || !page.from[hit - 1];
+      if (before ? page.text.slice(0, hit).trim().slice(-before.length) === before : opens) { at = hit; break; }
       hit = page.text.indexOf(want, hit + 1);
     }
     var out = [], last = null;
@@ -402,7 +406,7 @@
     if (canInk) pill.appendChild(keep);
     pill.appendChild(said);
     style('::target-text{background:#f8db5a;color:#151515}' +
-      '::highlight(' + INK + '){text-decoration:underline 3px #f8db5a;text-decoration-skip-ink:none;text-underline-offset:3px;background-color:rgb(248 219 90/.32)}' +
+      '::highlight(' + INK + '){text-decoration-line:underline;text-decoration-color:#f8db5a;text-decoration-thickness:3px;text-decoration-skip-ink:none;text-underline-offset:3px;background-color:rgb(248 219 90/.32)}' +
       // The evening paper is close to gold: the ink gets darker on it.
       'html[data-dusk] .page-content::highlight(' + INK + '),html[data-dusk] .page-content *::highlight(' + INK + '){text-decoration-color:#d39c12;background-color:rgb(248 208 60/.42)}' +
       'html[data-theme=dark] .page-content::highlight(' + INK + '),html[data-theme=dark] .page-content *::highlight(' + INK + '){background-color:rgb(248 219 90/.16)}' +
@@ -448,12 +452,14 @@
       keep.textContent = chosen.item ? T.drop : T.keep;
       place();
     }
-    // The selection lies inside a passage already kept.
-    function within(range) {
-      return inked.filter(function (one) {
-        var first = one.ranges[0], last = one.ranges[one.ranges.length - 1];
-        return first.compareBoundaryPoints(Range.START_TO_START, range) <= 0 && last.compareBoundaryPoints(Range.END_TO_END, range) >= 0;
-      })[0];
+    function meets(one, range) {
+      var first = one.ranges[0], last = one.ranges[one.ranges.length - 1];
+      return first.compareBoundaryPoints(Range.END_TO_START, range) < 0 && last.compareBoundaryPoints(Range.START_TO_END, range) > 0;
+    }
+    // The selection lies inside a passage already kept. Words are compared, not edges: a triple click
+    // ends its selection in the next paragraph.
+    function within(range, text) {
+      return inked.filter(function (one) { return fold(one.item.text).indexOf(fold(text)) >= 0 && meets(one, range); })[0];
     }
     function look() {
       var selection = w.getSelection();
@@ -472,12 +478,14 @@
       if (!link) return hide();
       var rects = range.getClientRects();
       var box = rects[rects.length - 1] || range.getBoundingClientRect();
-      var old = within(range);
+      var old = within(range, text);
       show({
         text: old ? old.item.text : text,
         link: old ? old.item.link : MARK + ':~:text=' + link,
         before: plain(parts[0].text.slice(0, parts[0].from)).slice(-40),
         item: old && old.item,
+        // A longer passage takes the place of the shorter ones it covers.
+        covers: inked.filter(function (one) { return meets(one, range) && fold(text).indexOf(fold(one.item.text)) >= 0; }).map(function (one) { return one.item.at; }),
         box: { x: box.right, y: box.bottom + w.pageYOffset + 10 }
       });
     }
@@ -502,8 +510,7 @@
       if (item) all = all.filter(function (one) { return one.at !== item.at; });
       else {
         var fresh = { url: location.pathname, title: pageTitle(), text: chosen.text, before: chosen.before, link: chosen.link, at: Date.now() };
-        // A longer passage takes the place of the shorter ones it holds.
-        all = all.filter(function (one) { return one.url !== fresh.url || fresh.text.indexOf(one.text) < 0; });
+        all = all.filter(function (one) { return chosen.covers.indexOf(one.at) < 0; });
         all.unshift(fresh);
       }
       var line = JSON.stringify(all);
@@ -532,6 +539,7 @@
       show({ text: hit.item.text, link: hit.item.link, item: hit.item, box: { x: e.clientX, y: e.clientY + w.pageYOffset + 18 } });
       held = true;
     });
+    d.addEventListener('click', function (e) { if (held && !pill.contains(e.target) && !article.contains(e.target)) hide(); });
     d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && held) hide(); });
     d.addEventListener(INK, ink);
     w.addEventListener('storage', function (e) { if (e.key === INK || e.key === null) ink(); });
@@ -549,7 +557,7 @@
     // The chapters MoorishArticle.js counts: older articles have theirs one level down.
     if (heads.length < 2) heads = article.querySelectorAll('.post-text:not(.references) h3');
     heads = [].filter.call(heads, function (head) { return head.textContent.trim(); });
-    var stars = [].slice.call(d.querySelectorAll('.nav-logo-link .disassemled-logo'));
+    var stars = [].slice.call(d.querySelectorAll('.nav-logo-link .disassemled-logo,.nav-logo-link [data-glint]'));
     if (heads.length < 2 || !stars.length) return;
     var done = {}, now = -1, since = 0, waiting = 0;
     style('.mt-glint{position:absolute;z-index:3;pointer-events:none;background:linear-gradient(115deg,transparent 42%,#fffbe8 50%,transparent 58%) no-repeat;background-size:300% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}@media print{.mt-glint{display:none}}');

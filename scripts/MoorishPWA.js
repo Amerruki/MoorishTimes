@@ -697,7 +697,7 @@
       meta.content = overlay.matches && c && (c[4] === undefined || +c[4] > 0) ? 'rgb(' + [c[1], c[2], c[3]].join(',') + ')' : usual;
     }
     overlay.addEventListener('change', paint);
-    new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-dusk'] });
     paint();
   }
 

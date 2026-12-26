@@ -57,7 +57,7 @@ h1.headline.news-mode{font-size:23pt!important;margin-bottom:3mm!important}
 .references :is(p,li,a,em){font-size:7.8pt!important;line-height:1.42!important;text-align:left!important}
 .references li{break-inside:avoid;margin:0 0 1.2mm!important}
 .references :is(ol,ul){margin:0!important;padding:0 0 0 5mm!important}
-.references-label,.mt-sources>summary{margin:8mm 0 3mm!important;padding:3mm 0 0!important;border:0!important;border-top:.75pt solid #151515!important;color:#000!important;font:700 13pt/1.2 var(--_tokens---font-title,serif)!important;list-style:none;break-after:avoid}
+.references-label,.mt-sources:not(.mt-cite)>summary{margin:8mm 0 3mm!important;padding:3mm 0 0!important;border:0!important;border-top:.75pt solid #151515!important;color:#000!important;font:700 13pt/1.2 var(--_tokens---font-title,serif)!important;list-style:none;break-after:avoid}
 .mt-sources>summary::after,.mt-sources>summary::marker{content:none!important;display:none!important}
 
 .mt-print-line{margin:8mm 0 0!important;padding:4mm 0 0;border-top:2pt solid #1d7bbc;color:#000;font:8.5pt/1.5 "MT News",sans-serif;break-inside:avoid}
@@ -68,7 +68,10 @@ h1.headline.news-mode{font-size:23pt!important;margin-bottom:3mm!important}
 /* Two columns, the way a magazine sets a page. Safari breaks printed columns, so it keeps one, at a comfortable width. */
 @supports (not (font:-apple-system-body)){
 .page-content{columns:2;column-gap:7mm;column-fill:auto}
-.post-text figure.mt-print-wide,.mt-gallery,.references-label,.mt-sources>summary,.news-lead-image{column-span:all}
+.post-text figure.mt-print-wide,.mt-gallery,.references-label,.mt-sources:not(.mt-cite),.news-lead-image{column-span:all}
+.mt-sources:not(.mt-cite) .references{columns:2;column-gap:7mm}
+.mt-sources:not(.mt-cite),.mt-sources:not(.mt-cite) .references{width:auto!important;max-width:none!important}
+.mt-print-line{break-before:avoid}
 /* On its side: the cover stands beside the headline, the text runs in three columns. Safari reads the screen's shape here, not the paper's, so this stays out of its reach. */
 @media (orientation:landscape){
 .hero-intro{display:grid!important;grid-template-columns:minmax(0,1fr) 122mm;grid-template-rows:auto auto auto auto auto 1fr;column-gap:12mm;margin:0 0 8mm!important}
@@ -76,7 +79,8 @@ h1.headline.news-mode{font-size:23pt!important;margin-bottom:3mm!important}
 .hero-intro>.mt-print-head{grid-column:1/-1;grid-row:1}
 .hero-intro>.mt-print-cover{grid-column:2;grid-row:2/-1;height:112mm!important;margin:0!important}
 .page-content{columns:3}
-.post-text figure.mt-print-wide,.mt-gallery,.references-label,.mt-sources>summary,.news-lead-image{column-span:none}
+.post-text figure.mt-print-wide,.mt-gallery,.references-label,.mt-sources:not(.mt-cite),.news-lead-image{column-span:none}
+.mt-sources:not(.mt-cite) .references{columns:auto}
 .news-lead-image{height:52mm!important;margin:0 0 5mm!important}
 .mt-gallery{display:block!important;margin:2mm 0!important}
 .mt-gallery .mt-gallery__item{display:block!important;height:auto!important;aspect-ratio:auto!important;overflow:visible!important;padding:2mm 0 4mm!important}
