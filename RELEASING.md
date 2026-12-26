@@ -22,6 +22,7 @@ The live site loads these files from jsDelivr pinned to a full 40-character comm
 | X posts | Article, news and archives templates, before the closing body tag, with `data-cfasync="false"` | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishPosts.js` |
 | Share button | Article and news templates, before the closing body tag | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishShare.js` |
 | Article page stylesheet | Article template, after the gallery stylesheet | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-article.css` |
+| Short logo in the chapter bar | Fetched by `MoorishArticle.js`, from the script's own release | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-logo.svg` |
 | List stylesheet | Articles, author and search pages, page head | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-lists.css` |
 | Section and tag stylesheet | Category and tag pages, page head | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-fronts.css` |
 
