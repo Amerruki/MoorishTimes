@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.2 — uses what each browser and system offers.
+ * MoorishNative v1.2.1 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -1242,7 +1242,6 @@
     ['ahead', function () { return w.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'); }, ahead],
     ['translate', function () { return article && 'Translator' in w; }, part('translate')],
     ['facing', function () { return article && (media('(horizontal-viewport-segments: 1)') || media('(horizontal-viewport-segments: 2)')); }, facing],
-    ['star', function () { return /^(\/en)?\/about\/?$/.test(location.pathname); }, part('star')],
     ['back', function () { return article && 'CloseWatcher' in w; }, back],
     ['days', function () { return d.querySelector('.passage') && !/\/passages\//.test(location.pathname) && 'HTMLDialogElement' in w; }, days]
   ];
