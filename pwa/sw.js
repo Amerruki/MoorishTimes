@@ -1,4 +1,4 @@
-/* MoorishSW v5.0: The Moorish Times service worker.
+/* MoorishSW v5.1: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
  * is shown only when the network fails, or takes too long to answer.
@@ -191,7 +191,11 @@ function besideClock() {
 }
 var CLOCK_ROOM = ':root{--mt-bar:70px;--mt-top:env(safe-area-inset-top,0px)}@media (min-width:768px){:root{--mt-bar:90px}}' +
   '.navgoat{box-sizing:border-box!important;height:calc(var(--mt-bar) + var(--mt-top))!important;padding-top:calc(10px + var(--mt-top))!important}' +
-  '.navgoat::before{content:"";display:block;width:auto;position:absolute;left:12px;right:12px;top:max(0px,calc(var(--mt-top) - 48px));height:min(37px,var(--mt-top));border-radius:19px;background:rgba(21,21,21,.62);pointer-events:none}' +
+  // One pill for the clock and, as its shadow, one of the same size for the battery.
+  '.navgoat::before{content:"";display:block;--w:min(126px,calc(50vw - 85px));--far:calc(var(--w) + 146px);width:var(--w);position:absolute;left:calc(50vw - 73px - var(--w));top:max(0px,calc(var(--mt-top) - 48px));height:min(37px,var(--mt-top));border-radius:19px;background:rgba(21,21,21,.62);box-shadow:var(--far) 0 rgba(21,21,21,.62);pointer-events:none}' +
+  '@media (max-width:430px) and (max-height:740px){.navgoat::before{--w:calc(100vw - 12px);--far:0px;left:6px}}' +
+  '@media (min-width:700px){.navgoat::before{--w:140px;--far:calc(100vw - 156px);left:8px}}' +
+  '@media (max-width:991px){html:not(:has(.grand-format:not(.w-condition-invisible))) .hero-background.article-photo{margin-top:0;aspect-ratio:auto;height:calc(66.67vw + var(--mt-bar));max-height:calc(64svh + var(--mt-bar))}}' +
   'main{border-left:env(safe-area-inset-left,0px) solid transparent;border-right:env(safe-area-inset-right,0px) solid transparent}' +
   'main:not(:has(.hero-image)){padding-top:var(--mt-top)}';
 
