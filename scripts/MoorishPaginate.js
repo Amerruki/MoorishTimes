@@ -148,7 +148,7 @@
       document.head.appendChild(css);
     }
     container.style.opacity = '';
-    var parts = container.querySelectorAll('.post-huge *');
+    var parts = container.querySelectorAll('.w-dyn-item *');
     for (var i = 0; i < parts.length; i++) {
       var words = false;
       for (var n = parts[i].firstChild; n; n = n.nextSibling) {
