@@ -133,5 +133,25 @@ test('the search file comes with the first use of a search box, and at once on t
   assert.deepEqual(home.added, []);
   home.listeners.focusin[0]({ target: { name: 'query' } });
   assert.deepEqual(home.added, ['/pwa/native/search.js']);
+  const menu = run('https://moorishtimes.com/');
+  const tap = menu.listeners.pointerdown.at(-1);
+  tap({ type: 'pointerdown', target: { closest: () => null } });
+  assert.deepEqual(menu.added, []);
+  tap({ type: 'pointerdown', target: { closest: (query) => (query === '.menu-button' ? {} : null) } });
+  assert.deepEqual(menu.added, ['/pwa/native/search.js']);
   assert.deepEqual(run('https://moorishtimes.com/search', true).added, ['/pwa/native/search.js']);
+});
+
+test('on an iPhone a header search box takes the focus without a scroll; other fields are left to the browser', () => {
+  const { status, listeners } = page('https://moorishtimes.com/', { navigator: { standalone: false, maxTouchPoints: 5 }, window: { screen: { width: 402, height: 874 } } });
+  assert.ok(status.on.includes('steady'));
+  const press = (field) => {
+    const calls = [];
+    listeners.mousedown.forEach((run) => run({ button: 0, preventDefault() { calls.push('stopped'); }, target: { focus(how) { calls.push(how.preventScroll); }, closest: (query) => (query === '.navgoat' && field.header ? {} : null), ...field } }));
+    return calls;
+  };
+  assert.deepEqual(press({ name: 'query', header: true }), ['stopped', true]);
+  assert.deepEqual(press({ name: 'query' }), []);
+  assert.deepEqual(press({ name: 'Contact-Email', header: true }), []);
+  assert.ok(!page('https://moorishtimes.com/', {}).status.on.includes('steady'));
 });
