@@ -19,10 +19,13 @@ The live site loads these files from jsDelivr pinned to a full 40-character comm
 | Gallery stylesheet | Same article and news templates, plus the archives template | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-gallery.css` |
 | Article page | Article template, after the gallery | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishArticle.js` |
 | Daily passage | Inside the Daily Passage component (homepage, news and article templates) | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishPassage.js` |
+| X posts | Article, news and archives templates, before the closing body tag, with `data-cfasync="false"` | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishPosts.js` |
 | Share button | Article and news templates, before the closing body tag | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishShare.js` |
 | Article page stylesheet | Article template, after the gallery stylesheet | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-article.css` |
 | List stylesheet | Articles, author and search pages, page head | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-lists.css` |
 | Section and tag stylesheet | Category and tag pages, page head | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-fronts.css` |
+
+On the article template, the gallery and article scripts load with `data-cfasync="false"`, without `defer`, and are preloaded in the page head at the same URLs: move the pin in both places. That way the galleries and the contents are built before the reader gets to them.
 
 Disqus `count.js` is Disqus, not this repo.
 
@@ -35,6 +38,12 @@ The footer loads `/pwa/app.js`, not jsDelivr. `/sw.js` is same-origin too. The w
 The site head loads `/pwa/native/native.js`, `print.css`, `contrast.css` and the two `search-*.xml` files from `pwa/native/`, through the same worker and the same pin. Moving the pin releases them; no Webflow change is needed. Each feature in `native.js` is a name, a test and a run in the `FEATURES` list. `window.mtNative` on any page lists what is on, off and broken there. Tests: `node --test pwa/native/native.test.js`.
 
 In the manifests, Android takes the smallest maskable icon that is large enough. The launcher asks for 332 pixels at most and gets the letters; on a sharp screen the opening screen asks for more and gets `opening-star`. Add no maskable size above 332 with letters.
+
+Safari wants the opposite: a Mac puts the largest maskable icon in the Dock. The worker sends it `manifest.<language>.safari.webmanifest`, the same file with other icons. Change both files of a language together; `node --test pwa/manifest.test.js` compares them.
+
+The manifests also carry what only an installed copy uses. `share_target` opens `pwa/tip.html`, a short form whose answer the same worker hands to the newsroom's inbox. `display_override` puts the header in the title bar on a computer. `widgets` is the Windows 11 widget: its card is `pwa/widgets/latest.json`, its data comes from `widgetData` in `sw.js`, and `pwa/screenshots/widget-*.png` are its previews, 300 by 304 at twice the size.
+
+What an iPhone or a Mac copies when the site is installed (icon, name, opening screen, shortcuts) stays as it was that day. Shortcuts open `/pwa/go/<name>`, which the worker redirects, so a page can move without breaking them. `pwa/icons/open-<width>x<height>.png` are the iPhone and iPad opening screens, one per screen size in pixels; a new screen size needs a new pair.
 
 ## Release a change
 

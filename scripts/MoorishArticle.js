@@ -1,6 +1,10 @@
 /*!
- * MoorishArticle v1.1: contents, chapter bar, quote sources, picture credits,
+ * MoorishArticle v1.2: contents, chapter bar, quote sources, picture credits,
  * folded references, the citation and the share line for the article template.
+ *
+ * v1.2: a picture on its way is held as a wide one, the most common, so it does
+ * not grow when it lands. Load the script without defer and outside any script
+ * optimizer: the contents are then there before the reader reaches the text.
  *
  * v1.1: « Citer cet article », a second folded line under the sources.
  *
@@ -115,11 +119,14 @@
       function mark() {
         if (!img.naturalWidth) return;
         var ratio = img.naturalWidth / img.naturalHeight;
-        if (ratio < 1) figure.className += ' mt-tall';
-        else if (img.naturalWidth >= 800 && ratio >= 1.2) figure.className += ' mt-wide';
+        figure.classList.toggle('mt-tall', ratio < 1);
+        figure.classList.toggle('mt-wide', img.naturalWidth >= 800 && ratio >= 1.2);
       }
       if (img.complete) mark();
-      else img.addEventListener('load', mark, { once: true });
+      else {
+        figure.classList.add('mt-wide');
+        img.addEventListener('load', mark, { once: true });
+      }
     });
   }
 

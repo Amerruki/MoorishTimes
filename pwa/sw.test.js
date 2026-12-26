@@ -88,6 +88,7 @@ function boot(network, windows) {
 
 var html = function (body) { return new Response(body, { headers: { 'content-type': 'text/html' } }); };
 var PAGE = '<html><head><link rel="preload" as="image" href="' + CDN + 'p.webp"/><link href="' + CDN + 'site.css" rel="stylesheet" integrity="x"/>' +
+  '<link rel="stylesheet" href="/pwa/native/print.css" media="print"><link rel="stylesheet" href="' + CDN + 'wide.css" media="(min-width:900px)">' +
   '<script>bad()</script></head><body><div style="background-image:url(&quot;' + CDN + 'hero%2520x.webp&quot;)" class="hero-image"></div>' +
   '<article class="page-content"><script type="text/x">t</script><p>Texte</p><img src="' + CDN + 'one.webp" srcset="' + CDN + 'one-500.webp 500w" sizes="50vw" alt="a">' +
   '<img src="https://elsewhere.example/x.png"></article></body></html>';
@@ -119,7 +120,9 @@ test('a saved piece opens without a network, with its pictures and without its s
   assert.equal(text.split('<script').length, 2);
   assert.match(text, /<script>[^<]*mt-look[^<]*<\/script><\/head>/);
   var kept = [...text.matchAll(/\/pwa\/kept\?u=[^"&)]+/g)].map(function (m) { return m[0]; });
-  assert.equal(kept.length, 3);
+  assert.equal(kept.length, 4);
+  assert.doesNotMatch(text, /print\.css/);
+  assert.match(text, /wide\.css" media="\(min-width:900px\)"/);
   for (var k of kept) {
     var file = await sw.fire('fetch', { request: { url: ORIGIN + k, mode: 'no-cors', method: 'GET' } });
     assert.match(await file.text(), /^file https:\/\/cdn/);
@@ -175,6 +178,8 @@ test('the latest articles are kept per language, listed on the offline page and 
   assert.match(page, /hors ligne/);
   assert.match(page, /Deux &lt;b&gt;/);
   assert.match(await (await sw.visit('/en/news')).text(), /You are offline/);
+  assert.match(await (await sw.visit('/pwa/go/saved?lang=en')).text(), /You are offline/);
+  assert.match(await (await sw.visit('/pwa/go/saved')).text(), /hors ligne/);
 });
 
 test('an edition that is missing an article is tried again within the hour', async function () {
@@ -400,7 +405,7 @@ test('a subject downloads in the background and is put together at the end, by h
   sw.context.indexedDB.rows['/articles/deux'] = { url: '/articles/deux', title: 'Deux', savedAt: 5 };
   var plan = await sw.ask({ type: 'MT_SUBJECT', subject: '/tags/x', background: true, paths: ['/articles/un', '/articles/deux', '/articles/absent', 'https://evil.example/', 7] });
   assert.equal(plan.id, 'mt-subject:/tags/x');
-  assert.equal(plan.files.length, 3);
+  assert.equal(plan.files.length, 4);
   assert.deepEqual((await sw.caches.keys()), ['moorish-pending']);
   asked.length = 0;
   await sw.fire('backgroundfetchsuccess', { registration: { id: plan.id, match: async function (u) {

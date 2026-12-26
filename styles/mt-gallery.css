@@ -154,6 +154,53 @@
   }
 }
 
+/* --- A picture on its way (v2.6) ---
+   The frame holds the room: the browser swaps 3:2 for the picture's own shape as
+   soon as it knows it. The grey is the site's skeleton colour, set in the site head. */
+
+.mt-wait {
+  border-radius: 4px;
+  background: var(--mt-skel, rgba(127, 127, 127, 0.18));
+}
+
+.mt-wait > img {
+  color: transparent;
+}
+
+figure > .mt-wait,
+figure > .mt-wait > img,
+.mt-gallery[data-count] .mt-gallery__item:only-child .mt-wait,
+.mt-gallery[data-count] .mt-gallery__item:only-child .mt-wait > img {
+  width: 100%;
+}
+
+figure > .mt-wait > img,
+.mt-gallery[data-count] .mt-gallery__item .mt-wait > img {
+  max-height: 85vh;
+  aspect-ratio: auto 3 / 2;
+}
+
+/* These frames shrink around their picture, and to nothing without one */
+.mt-gallery[data-count="1"] .mt-gallery__item:has(> .mt-wait),
+.mt-gallery[data-count="1"] .mt-gallery__item > .mt-wait {
+  width: 100%;
+}
+
+figure.w-richtext-align-center:has(> .mt-wait),
+figure.w-richtext-align-normal:has(> .mt-wait) {
+  width: min(100%, 420px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mt-arrived > img { animation: mt-arrive 0.25s ease-out; }
+}
+
+@keyframes mt-arrive { from { opacity: 0; } }
+
+@media print {
+  .mt-wait { background: none; }
+}
+
 /* --- Lightbox overlay --- */
 
 .mt-lightbox {

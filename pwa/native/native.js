@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.0 — uses what each browser and system offers.
+ * MoorishNative v1.1 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -17,18 +17,20 @@
   var PIECE = /^(\/en)?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.0', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.1', on: [], off: [], broken: {} };
 
   var T = EN ? {
     share: 'Share this passage', copied: 'Copied', by: 'The Moorish Times',
     keys: 'Keyboard shortcuts', search: 'Search', look: 'Day, night or automatic', list: 'This list',
     keysOn: 'Shortcuts on', close: 'Close', again: 'opens this list, even when shortcuts are off',
-    sheet: 'Preparing the page…', save: 'Save or remove this piece', aside: 'Keep beside the text'
+    sheet: 'Preparing the page…', save: 'Save or remove this piece', aside: 'Keep beside the text',
+    days: 'Moroccan history in your calendar', daysAbout: '87 dates, each on its own day.', other: 'Another app', copy: 'Copy the address'
   } : {
     share: 'Partager ce passage', copied: 'Copié', by: 'The Moorish Times',
     keys: 'Raccourcis clavier', search: 'Rechercher', look: 'Jour, nuit ou automatique', list: 'Cette liste',
     keysOn: 'Raccourcis activés', close: 'Fermer', again: 'ouvre cette liste, même raccourcis coupés',
-    sheet: 'Mise en page…', save: 'Garder ou retirer ce texte', aside: 'Garder à côté du texte'
+    sheet: 'Mise en page…', save: 'Garder ou retirer ce texte', aside: 'Garder à côté du texte',
+    days: 'L’histoire du Maroc dans votre agenda', daysAbout: '87 dates, chacune à son jour.', other: 'Une autre application', copy: 'Copier l’adresse'
   };
 
   function media(query) { return !!w.matchMedia && w.matchMedia(query).matches; }
@@ -374,12 +376,16 @@
   // ── A link to one of our pieces shows its card before the click ──
   function peek() {
     var card = el('div', 'mt-peek');
-    var seen = {}, timer = 0, over = null, refused = null, byKey = false;
+    var seen = {}, timer = 0, early = 0, over = null, above = null, refused = null, byKey = false;
     card.setAttribute('popover', 'manual');
     card.setAttribute('aria-hidden', 'true');
     style('.mt-peek{' + SURFACE + 'position:fixed;inset:auto;margin:0;padding:0;width:320px;overflow:hidden;border-radius:4px;pointer-events:none;box-shadow:0 10px 34px #0006;opacity:0;transition:opacity .16s}' +
       '.mt-peek.in{opacity:1}' +
-      '.mt-peek img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#2a2927}' +
+      '.mt-peek .pic{overflow:hidden;aspect-ratio:16/9}' +
+      '.mt-peek img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.mt-peek img.in{opacity:1}' +
+      '.mt-peek i{display:block;height:12px;margin:9px 16px 0;border-radius:3px}.mt-peek i.big{height:20px;margin-top:16px}.mt-peek i.big+i.big{margin-top:8px}.mt-peek i:last-child{margin-bottom:20px}' +
+      '.mt-peek .wait{background:var(--mt-skel,rgba(127,127,127,.18))}.mt-peek i{animation:mt-peek-wait 1.1s ease-in-out .3s infinite alternate}' +
+      '@keyframes mt-peek-wait{to{opacity:.45}}@media(prefers-reduced-motion:reduce){.mt-peek i{animation:none}}' +
       '.mt-peek b{display:block;padding:14px 16px 0;font:700 19px/1.25 var(--_tokens---font-title,serif)}' +
       '.mt-peek span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;margin:8px 16px 16px;font-size:14px;line-height:1.45;color:#d4d4d4}' +
       'html[data-theme=dark] .mt-peek{background:#2a2927}');
@@ -405,40 +411,75 @@
       if (!box) return;
       var high = card.offsetHeight, room = w.innerHeight - box.bottom;
       card.style.left = Math.max(8, Math.min(box.left, root.clientWidth - card.offsetWidth - 8)) + 'px';
-      card.style.top = (room < high + 16 && box.top > high + 16 ? box.top - high - 10 : box.bottom + 10) + 'px';
+      // Above its link the card hangs from its foot, so it can grow without covering the line.
+      if (above === null) above = room < high + 16 && box.top > high + 16;
+      card.style.top = above ? 'auto' : box.bottom + 10 + 'px';
+      card.style.bottom = above ? w.innerHeight - box.top + 10 + 'px' : 'auto';
     }
     function hide() {
       clearTimeout(timer);
-      over = null;
+      clearTimeout(early);
+      over = above = null;
       byKey = false;
       card.classList.remove('in');
       if (card.matches(':popover-open')) card.hidePopover();
+    }
+    function open(link) {
+      if (!card.matches(':popover-open')) card.showPopover();
+      place(link);
+      card.classList.add('in');
+    }
+    function outline() {
+      card.textContent = '';
+      card.appendChild(el('div', 'pic wait'));
+      ['94%', '58%', '90%', '86%', '89%', '52%'].forEach(function (width, n) {
+        var line = el('i', n < 2 ? 'wait big' : 'wait');
+        line.style.width = 'calc(' + width + ' - 32px)';
+        card.appendChild(line);
+      });
+    }
+    function fill(item) {
+      card.textContent = '';
+      if (item.hero && item.hero.url) {
+        var frame = el('div', 'pic wait'), img = el('img');
+        img.alt = '';
+        img.onload = function () { frame.classList.remove('wait'); img.classList.add('in'); };
+        // Older pictures have no small copy.
+        img.onerror = function () {
+          img.onerror = function () { frame.remove(); };
+          img.src = item.hero.url;
+        };
+        img.src = '/media/800/' + item.hero.url.split('/').pop();
+        frame.appendChild(img);
+        card.appendChild(frame);
+      }
+      card.appendChild(el('b', '', item.title));
+      card.appendChild(el('span', '', item.summary || ''));
     }
     function show(hit) {
       if (over === hit.link) return;
       hide();
       over = hit.link;
+      early = setTimeout(function () { data(hit.piece).catch(function () {}); }, 120);
       timer = setTimeout(function () {
+        var full = false;
         data(hit.piece).then(function (item) {
-          if (over !== hit.link || !item.title) return;
-          card.textContent = '';
-          if (item.hero && item.hero.url) {
-            var img = el('img');
-            img.alt = '';
-            // Older pictures have no small copy.
-            img.onerror = function () {
-              img.onerror = function () { img.remove(); };
-              img.src = item.hero.url;
-            };
-            img.src = '/media/800/' + item.hero.url.split('/').pop();
-            card.appendChild(img);
-          }
-          card.appendChild(el('b', '', item.title));
-          card.appendChild(el('span', '', item.summary || ''));
-          card.showPopover();
-          place(hit.link);
-          card.classList.add('in');
-        }).catch(function () {});
+          if (over !== hit.link) return;
+          if (!item.title) throw new Error('empty');
+          full = true;
+          fill(item);
+          open(hit.link);
+        }).catch(function () {
+          if (over !== hit.link) return;
+          refused = hit.link;
+          hide();
+        });
+        // A piece already fetched fills the card first: the outline is only for a real wait.
+        setTimeout(function () {
+          if (full || over !== hit.link) return;
+          outline();
+          open(hit.link);
+        }, 30);
       }, 320);
     }
     // Moves, not entries: a link scrolled under a resting pointer is entered only once.
@@ -461,7 +502,7 @@
     // Reaching a link with Tab scrolls the page to it: that card follows its link.
     w.addEventListener('scroll', function () {
       if (!byKey) hide();
-      else if (over && card.matches(':popover-open')) place(over);
+      else if (over && card.matches(':popover-open')) { above = null; place(over); }
     }, { passive: true });
     w.addEventListener('pagehide', hide);
     d.addEventListener('keydown', function (e) { if (e.key === 'Escape') { refused = over; hide(); } });
@@ -470,11 +511,33 @@
   // ── Day and night open like a circle from the button ──
   function reveal() {
     var passing = false, current = null;
-    style('html.mt-reveal::view-transition-group(root){animation:none}' +
-      'html.mt-reveal::view-transition-old(root),html.mt-reveal::view-transition-new(root){animation:none;mix-blend-mode:normal}');
+    // Safari, and Firefox before 161, leave backdrop blur out of the pictures a transition is made of.
+    // The header gets its own, and the blur is drawn live behind it.
+    style('html.mt-reveal::view-transition-group(*){animation:none}' +
+      'html.mt-reveal::view-transition-old(*),html.mt-reveal::view-transition-new(*){animation:none;mix-blend-mode:normal}' +
+      'html.mt-reveal .navgoat{view-transition-name:mt-nav!important}' +
+      'html.mt-reveal::view-transition-group(mt-nav){z-index:1;-webkit-backdrop-filter:var(--mt-nav-blur,none);backdrop-filter:var(--mt-nav-blur,none)}' +
+      // The reading line and its chapter cuts lie over the header.
+      'html.mt-reveal .progress-bar{view-transition-name:mt-line!important}html.mt-reveal .mt-cuts{view-transition-name:mt-cuts!important}' +
+      'html.mt-reveal::view-transition-group(mt-line){z-index:2}html.mt-reveal::view-transition-group(mt-cuts){z-index:3}' +
+      'html.mt-reveal::view-transition-old(mt-line),html.mt-reveal::view-transition-old(mt-cuts){display:none}');
+    function settle() {
+      root.classList.remove('mt-reveal');
+      root.style.removeProperty('--mt-nav-blur');
+      if (!root.getAttribute('style')) root.removeAttribute('style');
+    }
+    function around(x, y, r) {
+      return 'path(evenodd,"M-9999 -9999H9999V9999H-9999Z M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0Z")';
+    }
     w.addEventListener('click', function (e) {
+      if (passing) return;
       var button = e.target.closest && e.target.closest('.theme-button');
-      if (!button || passing || still()) return;
+      // While the circle opens, a click lands on the picture of the page, not on the button.
+      if (!button && root.classList.contains('mt-reveal')) button = [].filter.call(d.querySelectorAll('.theme-button'), function (one) {
+        var at = one.getBoundingClientRect();
+        return at.width && e.clientX >= at.left && e.clientX <= at.right && e.clientY >= at.top && e.clientY <= at.bottom;
+      })[0];
+      if (!button || still()) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       var box = button.getBoundingClientRect();
@@ -486,6 +549,8 @@
         try { button.click(); } finally { passing = false; }
       }
       var was = root.getAttribute('data-theme'), same = false, move;
+      var bar = d.querySelector('.navgoat'), look = bar && getComputedStyle(bar);
+      if (look) root.style.setProperty('--mt-nav-blur', look.backdropFilter || look.webkitBackdropFilter || 'none');
       root.classList.add('mt-reveal');
       try {
         move = d.startViewTransition(function () {
@@ -493,19 +558,26 @@
           same = root.getAttribute('data-theme') === was;
         });
       } catch (x) {
-        root.classList.remove('mt-reveal');
+        settle();
         change();
         return;
       }
       current = move;
-      function end() { if (current === move) root.classList.remove('mt-reveal'); }
+      function end() { if (current === move) settle(); }
       move.updateCallbackDone.then(function () { if (same) move.skipTransition(); }, function () {});
       move.ready.then(function () {
         if (same) return;
-        root.animate(
-          { clipPath: ['circle(0 at ' + x + 'px ' + y + 'px)', 'circle(' + far + 'px at ' + x + 'px ' + y + 'px)'] },
-          { duration: 620, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both', pseudoElement: '::view-transition-new(root)' }
-        );
+        function open(part, from, to) {
+          root.animate({ clipPath: [from, to] },
+            { duration: 620, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both', pseudoElement: '::view-transition-' + part });
+        }
+        function circle(r, left, top) { return 'circle(' + r + 'px at ' + (x - left) + 'px ' + (y - top) + 'px)'; }
+        open('new(root)', circle(0, 0, 0), circle(far, 0, 0));
+        if (!bar) return;
+        var at = bar.getBoundingClientRect();
+        open('new(mt-nav)', circle(0, at.left, at.top), circle(far, at.left, at.top));
+        // Both headers are see-through: the old one leaves where the new one arrives, a pixel later so no gap shows.
+        open('old(mt-nav)', around(x - at.left, y - at.top, .01), around(x - at.left, y - at.top, far - 1));
       }, function () {});
       move.finished.then(end, end);
     }, true);
@@ -937,6 +1009,72 @@
     d.head.appendChild(rules);
   }
 
+  // ── The face the site shows once added to a Home Screen or a Dock ──
+  // An iPhone or iPad copies the icon, the name, the opening screen and the clock setting once,
+  // when the reader adds the site, and never reads them again.
+  function meta(name, content) {
+    var tag = d.querySelector('meta[name="' + name + '"]');
+    if (!tag) {
+      tag = el('meta');
+      tag.setAttribute('name', name);
+      d.head.appendChild(tag);
+    }
+    tag.setAttribute('content', content);
+  }
+  function face() {
+    var icon = d.querySelector('link[rel="apple-touch-icon"]');
+    if (!icon) {
+      icon = el('link');
+      d.head.appendChild(icon);
+    }
+    icon.setAttribute('rel', 'apple-touch-icon');
+    icon.setAttribute('sizes', '180x180');
+    icon.setAttribute('href', '/pwa/icons/apple-touch-180-v4.png');
+    meta('apple-mobile-web-app-title', 'Moorish Times');
+  }
+  function onApplePhone() { return typeof navigator.standalone === 'boolean' && navigator.maxTouchPoints > 1; }
+  function opening() {
+    meta('apple-mobile-web-app-capable', 'yes');
+    meta('apple-mobile-web-app-status-bar-style', 'black-translucent');
+    // The picture must match the screen to the pixel. A screen with no file gets the plain opening.
+    var ratio = w.devicePixelRatio || 1;
+    var a = Math.round(Math.min(w.screen.width, w.screen.height) * ratio);
+    var b = Math.round(Math.max(w.screen.width, w.screen.height) * ratio);
+    [[a, b, 'portrait'], [b, a, 'landscape']].forEach(function (size) {
+      var link = el('link');
+      link.setAttribute('rel', 'apple-touch-startup-image');
+      link.setAttribute('media', '(orientation: ' + size[2] + ')');
+      link.setAttribute('href', '/pwa/icons/open-' + size[0] + 'x' + size[1] + '.png');
+      d.head.appendChild(link);
+    });
+  }
+
+  // ── The page runs behind the clock, which sits on a dark pill ──
+  // The system draws the clock in white on every page. The menu bar grows up to the edge.
+  function clock() {
+    var view = d.querySelector('meta[name="viewport"]');
+    if (view && !/viewport-fit/.test(view.content)) view.content += ', viewport-fit=cover';
+    root.classList.add('mt-clock');
+    var TOP = 'env(safe-area-inset-top,0px)', FOOT = 'env(safe-area-inset-bottom,0px)';
+    var LEFT = 'env(safe-area-inset-left,0px)', RIGHT = 'env(safe-area-inset-right,0px)';
+    var BAR = 'calc(var(--mt-bar) + ' + TOP + ')';
+    style('.mt-clock{--mt-bar:70px;--mt-bar-side:10px}@media (min-width:768px){.mt-clock{--mt-bar:90px;--mt-bar-side:20px}}' +
+      '.mt-clock .navgoat{box-sizing:border-box;height:' + BAR + ';padding:calc(10px + ' + TOP + ') calc(var(--mt-bar-side) + ' + RIGHT + ') 0 calc(var(--mt-bar-side) + ' + LEFT + ')}' +
+      '@media (max-width:991px){.mt-clock .nav-menu{padding-top:calc(var(--mt-bar) + 14px + ' + TOP + ');padding-bottom:calc(36px + ' + FOOT + ')}}' +
+      '.mt-clock .navgoat::before{content:"";display:block;width:auto;position:absolute;z-index:101;left:calc(12px + ' + LEFT + ');right:calc(12px + ' + RIGHT + ');' +
+      'top:max(0px,calc(' + TOP + ' - 48px));height:min(37px,' + TOP + ');border-radius:19px;background:rgba(21,21,21,.62);pointer-events:none}' +
+      '.mt-clock .navgoat[class*="w-variant-"]::before{background:#151515}' +
+      '.mt-clock .progress-bar,.mt-clock .mt-cuts,.mt-clock .mt-day{top:' + BAR + '}' +
+      '.mt-clock .mt-chapters{top:calc(var(--mt-bar) + 8px + ' + TOP + ')}' +
+      '.mt-clock main,.mt-clock footer,.mt-clock .post-huge .post-v4-info{border-left:' + LEFT + ' solid transparent;border-right:' + RIGHT + ' solid transparent}' +
+      // A photo runs up behind the clock. Words that start right under the menu bar move down.
+      '.mt-clock ' + (/^(\/en)?\/search\/?$/.test(location.pathname) ? 'main' : 'main:not(:has(.home-cover,.hero-image))') + '{padding-top:' + TOP + '}' +
+      '.mt-clock .contact-hero>.container,.mt-clock .all-articles-hero>.page-mini-title{border-top:' + TOP + ' solid transparent}' +
+      '.mt-clock .home-cover-mast{margin-top:' + TOP + '}' +
+      '@media (max-width:767px){.mt-clock .cookie-banner{padding-bottom:calc(8px + ' + FOOT + ')}}' +
+      '.mt-clock .up-button{bottom:calc(16px + ' + FOOT + ')}');
+  }
+
   // Larger features live in their own file, fetched only by the browsers that can run them.
   function part(name) {
     return function () {
@@ -947,7 +1085,69 @@
     };
   }
 
+  // ── The dates of Moroccan history, in the reader's own calendar ──
+  function days() {
+    var passage = d.querySelector('.passage'), box = null;
+    var feed = 'moorishtimes.com' + (EN ? '/en/feeds/on-this-day.ics' : '/feeds/ce-jour-la.ics');
+    style('.mt-days{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:fit-content;min-height:44px;margin:6px 0 0;cursor:pointer;font:600 15px/1.3 var(--_tokens---font-news,system-ui,sans-serif);color:inherit}' +
+      '.mt-days svg{flex:none;width:20px;height:20px}.mt-days:hover span{text-decoration:underline;text-underline-offset:3px}' +
+      '.mt-days:focus-visible,.mt-dates :focus-visible{outline:2px solid #1d7bbc;outline-offset:2px}' +
+      '.mt-dates{' + SURFACE + 'box-sizing:border-box;width:min(360px,calc(100vw - 32px));padding:24px;border-radius:4px;font-size:16px;line-height:1.4}' +
+      '.mt-dates::backdrop{background:#0009}.mt-dates b{display:block;font:700 22px/1.2 var(--_tokens---font-title,serif)}.mt-dates p{margin:8px 0 16px;color:#d4d4d4;font-size:15px}' +
+      '.mt-dates a,.mt-dates button{all:unset;box-sizing:border-box;display:block;width:100%;padding:12px 0;border-top:1px solid #ffffff2b;color:#fff;cursor:pointer;font-weight:600}' +
+      '.mt-dates a:hover,.mt-dates button:hover{color:#6cb6ea}.mt-dates .shut{color:#d4d4d4;font-weight:400}@media print{.mt-days{display:none}}');
+
+    function choice(text, href) {
+      var link = el('a', '', text);
+      link.href = href;
+      if (/^https/.test(href)) { link.target = '_blank'; link.rel = 'noopener'; }
+      link.addEventListener('click', function () { box.close(); });
+      return link;
+    }
+    function build() {
+      var apple = /Mac|iP(hone|ad|od)/.test(navigator.platform || '');
+      box = el('dialog', 'mt-dates');
+      box.setAttribute('aria-label', T.days);
+      box.appendChild(el('b', '', T.days));
+      box.appendChild(el('p', '', T.daysAbout));
+      var own = choice(apple ? (EN ? 'Apple Calendar' : 'Calendrier Apple') : T.other, 'webcal://' + feed);
+      if (apple) box.appendChild(own);
+      box.appendChild(choice(EN ? 'Google Calendar' : 'Google Agenda', 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent('webcal://' + feed)));
+      box.appendChild(choice('Outlook', 'https://outlook.live.com/calendar/0/addfromweb?url=' + encodeURIComponent('https://' + feed) + '&name=' + encodeURIComponent(EN ? 'On this day in Morocco' : 'Ce jour-là au Maroc')));
+      if (!apple) box.appendChild(own);
+      if (navigator.clipboard) {
+        var copy = el('button', '', T.copy);
+        copy.type = 'button';
+        copy.addEventListener('click', function () {
+          navigator.clipboard.writeText('https://' + feed).then(function () { copy.textContent = T.copied; }, function () {});
+        });
+        box.appendChild(copy);
+      }
+      var shut = el('button', 'shut', T.close);
+      shut.type = 'button';
+      shut.addEventListener('click', function () { box.close(); });
+      box.appendChild(shut);
+      box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+      box.addEventListener('close', function () { box.remove(); box = null; });
+      d.body.appendChild(box);
+    }
+    var button = el('button', 'mt-days');
+    button.type = 'button';
+    button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 2.8V7M16 2.8V7"/></svg>';
+    button.appendChild(el('span', '', T.days));
+    button.addEventListener('click', function () {
+      if (!box) build();
+      box.showModal();
+    });
+    // Beside the block, not in it: the day's passage takes the place of the whole block.
+    button.style.marginLeft = w.getComputedStyle(passage).marginLeft;
+    passage.parentNode.insertBefore(button, passage.nextSibling);
+  }
+
   var FEATURES = [
+    ['face', function () { return 'head' in d; }, face],
+    ['opening', function () { return onApplePhone() && w.screen; }, opening],
+    ['clock', function () { return onApplePhone() && navigator.standalone; }, clock],
     ['awake', function () { return article && 'wakeLock' in navigator; }, awake],
     ['quote', function () {
       return article && 'fragmentDirective' in d && ((media('(pointer: coarse)') && navigator.share) || navigator.clipboard);
@@ -963,7 +1163,8 @@
     ['aside', function () { return article && 'documentPictureInPicture' in w && media('(hover: hover) and (min-width: 992px)'); }, aside],
     ['ahead', function () { return w.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'); }, ahead],
     ['translate', function () { return article && 'Translator' in w; }, part('translate')],
-    ['back', function () { return article && 'CloseWatcher' in w; }, back]
+    ['back', function () { return article && 'CloseWatcher' in w; }, back],
+    ['days', function () { return d.querySelector('.passage') && !/\/passages\//.test(location.pathname) && 'HTMLDialogElement' in w; }, days]
   ];
 
   function start() {
