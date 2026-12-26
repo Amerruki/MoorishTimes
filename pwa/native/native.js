@@ -643,6 +643,16 @@
     style('.mt-print-note{' + SURFACE + 'position:fixed;z-index:950;left:50%;bottom:32px;transform:translateX(-50%);padding:12px 18px;border-radius:3px;font-size:15px;line-height:1.3}@media print{.mt-print-note{display:none}}');
   }
 
+  // Larger features live in their own file, fetched only by the browsers that can run them.
+  function part(name) {
+    return function () {
+      var script = el('script');
+      script.src = '/pwa/native/' + name + '.js';
+      script.setAttribute('data-cfasync', 'false');
+      d.head.appendChild(script);
+    };
+  }
+
   var FEATURES = [
     ['awake', function () { return article && 'wakeLock' in navigator; }, awake],
     ['quote', function () {
@@ -654,6 +664,7 @@
     ['reveal', function () { return 'startViewTransition' in d && 'animate' in root; }, reveal],
     ['keys', function () { return media('(hover: hover) and (pointer: fine)') && 'HTMLDialogElement' in w; }, keys],
     ['sheet', function () { return article && 'onbeforeprint' in w; }, sheet],
+    ['translate', function () { return article && 'Translator' in w; }, part('translate')],
     ['back', function () { return article && 'CloseWatcher' in w; }, back]
   ];
 
