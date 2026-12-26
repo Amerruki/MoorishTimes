@@ -859,7 +859,11 @@
     panel.addEventListener('close', renderLines);
     document.body.appendChild(panel);
     select(which);
+    /* The panel takes the focus itself: on an iPhone its first tab would open with a ring around it. */
+    panel.setAttribute('autofocus', '');
+    panel.style.outline = 'none';
     panel.showModal();
+    if (document.activeElement !== panel) { panel.tabIndex = -1; panel.focus(); }
   }
 
   // ---- lines at the end of a piece, rows in the menu and the footer -----------
