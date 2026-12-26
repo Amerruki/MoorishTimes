@@ -24,6 +24,8 @@ The live site loads these files from jsDelivr pinned to a full 40-character comm
 | List stylesheet | Articles, author and search pages, page head | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-lists.css` |
 | Section and tag stylesheet | Category and tag pages, page head | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-fronts.css` |
 
+On the article template, the gallery and article scripts load with `data-cfasync="false"`, without `defer`, and are preloaded in the page head at the same URLs: move the pin in both places. That way the galleries and the contents are built before the reader gets to them.
+
 Disqus `count.js` is Disqus, not this repo.
 
 ### PWA and push (not a Webflow script URL)
