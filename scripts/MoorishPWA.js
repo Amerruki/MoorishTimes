@@ -1,18 +1,19 @@
-// MoorishPWA v3.0: alerts, resume reading, and the installed site's own controls.
+// MoorishPWA v3.1: alerts, resume reading, and the installed site's own controls.
 //
 //   Every browser    one line at the top of an article left halfway takes the
 //                    reader back to it. The place stays on the device.
-//   Not on iPhone    a quiet line at the end of each piece turns alerts on. The
-//   or iPad          browser asks for permission only after a tap. The native app
-//                    owns alerts on those devices.
+//   Alerts           a quiet line at the end of each piece turns them on, and so does
+//                    the menu once the site is installed. The browser asks for
+//                    permission only after a tap. On iPhone and iPad they exist in
+//                    the installed site only.
 //   Installable      an install row in the menu, and in the footer on computers,
 //                    shown only when the browser offers the install. Safari on a
 //                    Mac offers none, so the footer says where its menu has it.
 //   Installed site   "read later" at the end of each piece, bookmarks and alerts
 //                    in the menu, a way back beside it, a front page that renews
-//                    itself after half an hour away. Except on iPhone and iPad, the
-//                    latest articles are kept for offline and the icon counts the
-//                    pieces announced since the last visit. A subject or section page
+//                    itself after half an hour away. The icon counts the pieces
+//                    announced since the last visit. Except on iPhone and iPad, the
+//                    latest articles are kept for offline. A subject or section page
 //                    can be kept whole. On a computer the header runs to the top edge,
 //                    window buttons included.
 //
@@ -33,7 +34,8 @@
   var ua = navigator.userAgent || '';
   var isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   var hasWorker = 'serviceWorker' in navigator;
-  var canPush = !isIOS && hasWorker && 'PushManager' in window && 'Notification' in window;
+  /* On an iPhone or iPad only the installed site has these: Safari's own tabs do not. */
+  var canPush = hasWorker && 'PushManager' in window && 'Notification' in window;
   var installed = standalone;
   var inDockMenu = !isIOS && !standalone && /Macintosh/.test(ua) && !/DuckDuckGo|Ddg/.test(ua) && /Version\/(?:1[7-9]|[2-9]\d)[\d.]* Safari\//.test(ua);
 
@@ -117,6 +119,7 @@
     '.mt-app-line button.mt-go{background:var(--pacha-blue,#1d7bbc);color:#fff}' +
     '.mt-app-line button.mt-go{padding:0 22px;border-radius:3px;margin:2px 0 8px}' +
     '.mt-app-line button:focus-visible,.mt-app-row:focus-visible,#mt-app-panel :focus-visible{outline:2px solid var(--pacha-blue,#1d7bbc);outline-offset:2px}' +
+    '.mt-app-line button.mt-quiet:focus-visible,#mt-app-panel .mt-quiet:focus-visible,#mt-app-panel:focus-visible{outline:0}' +
     '@media (max-width:624px){article.page-content .mt-app-lines{margin-right:var(--mt-app-side,17px);margin-left:var(--mt-app-side,17px)}article.news-article .mt-app-lines{--mt-app-side:9px}}' +
     '.mt-app-lines.mt-app-subject{width:100%;max-width:1344px;margin:8px auto 36px;padding:0 32px;--mt-line:rgba(255,255,255,.18);--mt-link:#6cb6ea}.mt-app-subject .mt-app-line{color:#ebe5db}.mt-app-subject svg{color:#a79b8e}' +
     '@media (max-width:767px){.mt-app-lines.mt-app-subject{padding:0 16px}}@media (min-width:992px){.has-years+.mt-app-lines.mt-app-subject{padding-left:164px}}' +
@@ -160,14 +163,15 @@
     '.navgoat>.mt-app-back{margin-left:max(0px,env(titlebar-area-x,0px) - 20px)}' +
     '.mt-lightbox.active,dialog[open],[popover]:popover-open,.cookie-banner,#mt-update-toast{-webkit-app-region:no-drag;app-region:no-drag}' +
     '.mt-lightbox .mt-lightbox__close{top:calc(env(titlebar-area-height,0px) + 12px)}}' +
-    '#mt-update-toast{position:fixed;z-index:1001;left:50%;transform:translateX(-50%);bottom:74px;' +
-    ' display:flex;align-items:center;gap:14px;background:#151515;color:#fff;border:1px solid rgba(255,255,255,.22);' +
-    ' border-radius:3px;box-shadow:0 8px 32px rgba(0,0,0,.5);padding:12px 14px 12px 18px;font-size:14px;' +
-    ' font-family:var(--_tokens---font-reading,sans-serif);max-width:calc(100vw - 32px)}' +
-    '#mt-update-toast .mt-up{background:#1D7BBC;color:#fff;border:0;border-radius:3px;cursor:pointer;' +
-    ' padding:9px 20px;font-weight:600;font-size:13px;line-height:1;font-family:inherit;letter-spacing:.04em}' +
-    '#mt-update-toast .mt-up:hover{background:#125A8C}' +
-    '#mt-update-toast .mt-x{background:none;border:0;color:#777;cursor:pointer;font-size:15px;padding:0 2px}';
+    '#mt-update-toast{position:fixed;z-index:1001;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom,0px));' +
+    ' display:flex;align-items:center;box-sizing:border-box;width:max-content;max-width:calc(100vw - 24px);padding:6px 4px 6px 18px;' +
+    ' background:#151515;color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:4px;box-shadow:0 8px 32px rgba(0,0,0,.5);' +
+    ' font:400 15px/20px var(--_tokens---font-news,var(--_tokens---font-reading,sans-serif));white-space:nowrap}' +
+    '#mt-update-toast button{min-height:44px;border:0;background:none;font:inherit;cursor:pointer}' +
+    '#mt-update-toast .mt-up{padding:0 14px 0 18px;color:#6cb6ea;font-weight:700}' +
+    '#mt-update-toast .mt-up:hover{color:#fff}' +
+    '#mt-update-toast .mt-x{min-width:44px;padding:0;color:#bdb6ab}' +
+    '#mt-update-toast button:focus-visible{outline:2px solid #6cb6ea;outline-offset:-4px}';
 
   var styleEl = document.createElement('style');
   styleEl.textContent = css;
@@ -215,6 +219,27 @@
     b.type = 'button';
     b.addEventListener('click', onClick);
     return b;
+  }
+  /* Safari leaves a tapped button without focus, so it draws the ring on whatever a script focuses
+     next. The ring is for a keyboard: after a tap the new place keeps it off until a key is pressed. */
+  var byKeys = false;
+  document.addEventListener('pointerdown', function () { byKeys = false; }, true);
+  document.addEventListener('keydown', function () {
+    byKeys = true;
+    var quiet = document.querySelector('.mt-quiet');
+    if (quiet) quiet.classList.remove('mt-quiet');
+  }, true);
+  function focusOn(node) {
+    if (!byKeys) {
+      node.classList.add('mt-quiet');
+      /* A blur also comes when the reader leaves for another app; the node keeps its focus then. */
+      node.addEventListener('blur', function left() {
+        if (document.activeElement === node) return;
+        node.classList.remove('mt-quiet');
+        node.removeEventListener('blur', left);
+      });
+    }
+    node.focus({ preventScroll: true });
   }
   function clearChildren(node) {
     while (node.firstChild) node.removeChild(node.firstChild);
@@ -287,6 +312,11 @@
   var alertsDown = false;
   function shownPrefs() {
     return alertsDown ? { topics: [], front: false } : alertPrefs();
+  }
+  if (isIOS) {
+    T.denied = EN
+      ? 'Notifications are off for this app: turn them on in Settings, Notifications.'
+      : 'Les notifications sont coup\u00e9es pour cette app : activez-les dans R\u00e9glages, Notifications.';
   }
   function isOff(prefs) { return prefs.topics.length === 0 && !prefs.front; }
 
@@ -403,7 +433,7 @@
       if (isArticle) action = button(mine.length ? T.change : T.alertMe, choose);
       else action = button(mine.length ? T.turnOff : T.alertMe, function () { save(shownPrefs().topics, !mine.length, action); });
       if (note !== T.denied) line.appendChild(action);
-      if (focus) action.focus({ preventScroll: true });
+      if (focus) focusOn(action);
     }
     function save(topics, front, pressed) {
       pressed.disabled = true;
@@ -442,7 +472,7 @@
       line.appendChild(chips);
       line.appendChild(go);
       label();
-      chips.firstChild.focus();
+      focusOn(chips.firstChild);
     }
     draw();
     return line;
@@ -592,7 +622,7 @@
       if (state !== 'on' || ours) line.appendChild(act);
       if (!state && ours) line.appendChild(button(T.remove, drop));
       focused = focus && act.disabled;
-      if (focus) act.focus({ preventScroll: true });
+      if (focus) focusOn(act);
     }
     function downloading() {
       return navigator.serviceWorker.getRegistration().then(function (reg) {
@@ -773,7 +803,7 @@
       applyAlerts(next).then(function (result) {
         if (result === 'ok') {
           boxes.concat(master).forEach(function (b) { b.disabled = false; });
-          if (body.contains(focused) && document.activeElement === document.body) focused.focus();
+          if (body.contains(focused) && document.activeElement === document.body) focusOn(focused);
           return;
         }
         renderAlerts(body);
@@ -999,8 +1029,8 @@
   // window. The mt-pwa worker announces the current pin at /pwa/release.json;
   // we read our own <script src> pin and compare. Never auto-reload.
   var UP_T = EN
-    ? { msg: "We've made an update", btn: 'Refresh' }
-    : { msg: 'Nous avons fait une mise à jour', btn: 'Actualiser' };
+    ? { msg: 'New version', btn: 'Refresh', later: 'Later' }
+    : { msg: 'Nouvelle version', btn: 'Actualiser', later: 'Plus tard' };
   var CHECK_MIN_GAP = 5 * 60 * 1000;
   var lastCheck = 0;
   var toastEl = null;
@@ -1020,13 +1050,14 @@
     try { if (sessionStorage.getItem('mt-update-dismissed') === newPin) return; } catch (e) {}
     toastEl = el('div');
     toastEl.id = 'mt-update-toast';
+    toastEl.setAttribute('role', 'status');
     toastEl.appendChild(el('span', null, UP_T.msg));
     var go = el('button', 'mt-up', UP_T.btn);
     go.type = 'button';
     go.onclick = function () { location.reload(); };
     var x = el('button', 'mt-x', '✕');
     x.type = 'button';
-    x.setAttribute('aria-label', 'OK');
+    x.setAttribute('aria-label', UP_T.later);
     x.onclick = function () {
       try { sessionStorage.setItem('mt-update-dismissed', newPin); } catch (e) {}
       toastEl.remove();

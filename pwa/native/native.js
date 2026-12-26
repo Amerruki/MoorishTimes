@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.1.1 — uses what each browser and system offers.
+ * MoorishNative v1.2 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -17,7 +17,7 @@
   var PIECE = /^(\/en)?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.1.1', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.2', on: [], off: [], broken: {} };
 
   var T = EN ? {
     share: 'Share this passage', copied: 'Copied', by: 'The Moorish Times',
@@ -1056,8 +1056,25 @@
     });
   }
 
-  // ── The page runs behind the clock, which sits on a dark pill ──
-  // The system draws the clock in white on every page. The menu bar grows up to the edge.
+  // ── The page runs behind the clock, with a pill on either side of the island ──
+  // The system draws the clock and the battery in white on every page. The menu bar grows up to the
+  // edge, and once it has its own dark glass the pills have nothing left to do and fade.
+  // No page can ask where the clock is, so its place comes from the height kept free above the
+  // page. Two boxes of left, top, width, height: the clock's, then the battery's.
+  function clockBoxes(top, wide, pad) {
+    var ear, size;
+    if (pad) return [[8, 1, 154, top - 2], [wide - 128, 1, 120, top - 2]];
+    if (top >= 54) { // the island: 126 by 37, and pills of that size where the screen is wide enough
+      ear = (wide - 126) / 2;
+      size = Math.min(126, ear - 22);
+      return [[ear - 10 - size, top * 0.525 - 18.5, size, 37], [wide - ear + 10, top * 0.525 - 18.5, size, 37]];
+    }
+    if (top >= 40) { // the notch
+      size = (wide > 420 ? 109 : wide > 385 ? 91 : 83) - 7;
+      return [[6, top * 0.52 - 15, size, 30], [wide - 6 - size, top * 0.52 - 15, size, 30]];
+    }
+    return [[6, 1, wide - 12, top - 2], [0, 0, 0, 0]];
+  }
   function clock() {
     var view = d.querySelector('meta[name="viewport"]');
     if (view && !/viewport-fit/.test(view.content)) view.content += ', viewport-fit=cover';
@@ -1068,9 +1085,10 @@
     style('.mt-clock{--mt-bar:70px;--mt-bar-side:10px}@media (min-width:768px){.mt-clock{--mt-bar:90px;--mt-bar-side:20px}}' +
       '.mt-clock .navgoat{box-sizing:border-box;height:' + BAR + ';padding:calc(10px + ' + TOP + ') calc(var(--mt-bar-side) + ' + RIGHT + ') 0 calc(var(--mt-bar-side) + ' + LEFT + ')}' +
       '@media (max-width:991px){.mt-clock .nav-menu{padding-top:calc(var(--mt-bar) + 14px + ' + TOP + ');padding-bottom:calc(36px + ' + FOOT + ')}}' +
-      '.mt-clock .navgoat::before{content:"";display:block;width:auto;position:absolute;z-index:101;left:calc(12px + ' + LEFT + ');right:calc(12px + ' + RIGHT + ');' +
-      'top:max(0px,calc(' + TOP + ' - 48px));height:min(37px,' + TOP + ');border-radius:19px;background:rgba(21,21,21,.62);pointer-events:none}' +
-      '.mt-clock .navgoat[class*="w-variant-"]::before{background:#151515}' +
+      '.mt-pill{position:fixed;z-index:2023;border-radius:19px;background:rgba(21,21,21,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:none;transition:opacity .25s}' +
+      '.mt-pill.mt-on-light{background:rgba(21,21,21,.78)}.mt-pill.mt-off{opacity:0}@media print{.mt-pill{display:none}}' +
+      // In a tab an article's photo starts under the menu bar; here it starts at the very top.
+      '@media (max-width:991px){.mt-clock:not(:has(.grand-format:not(.w-condition-invisible))) .hero-background.article-photo{margin-top:0;aspect-ratio:auto;height:calc(66.67vw + var(--mt-bar));max-height:calc(64svh + var(--mt-bar))}}' +
       '.mt-clock .progress-bar,.mt-clock .mt-cuts,.mt-clock .mt-day{top:' + BAR + '}' +
       '.mt-clock .mt-chapters{top:calc(var(--mt-bar) + 8px + ' + TOP + ')}' +
       '.mt-clock main,.mt-clock footer,.mt-clock .post-huge .post-v4-info{border-left:' + LEFT + ' solid transparent;border-right:' + RIGHT + ' solid transparent}' +
@@ -1080,6 +1098,41 @@
       '.mt-clock .home-cover-mast{margin-top:' + TOP + '}' +
       '@media (max-width:767px){.mt-clock .cookie-banner{padding-bottom:calc(8px + ' + FOOT + ')}}' +
       '.mt-clock .up-button{bottom:calc(16px + ' + FOOT + ')}');
+    var bar = d.querySelector('.navgoat');
+    if (!bar || !w.ResizeObserver) return;
+    var probe = el('div'), pills = [el('div', 'mt-pill mt-off'), el('div', 'mt-pill mt-off')], top = 0, waiting = false;
+    probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;width:0;height:' + TOP;
+    bar.appendChild(probe);
+    pills.forEach(function (pill) { pill.setAttribute('aria-hidden', 'true'); d.body.appendChild(pill); });
+    function shade() {
+      waiting = false;
+      var paint = (getComputedStyle(bar).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+      var cover = paint.length > 3 ? paint[3] : 1;
+      var light = cover > 0.3 && paint[0] + paint[1] + paint[2] > 384;
+      pills.forEach(function (pill) {
+        pill.classList.toggle('mt-on-light', light);
+        pill.classList.toggle('mt-off', !top || (!light && cover > 0.5));
+      });
+    }
+    function soon() {
+      if (waiting) return;
+      waiting = true;
+      requestAnimationFrame(shade);
+    }
+    function place() {
+      top = probe.offsetHeight;
+      clockBoxes(top, w.innerWidth, Math.min(screen.width, screen.height) >= 700).forEach(function (box, n) {
+        ['left', 'top', 'width', 'height'].forEach(function (side, i) { pills[n].style[side] = Math.max(0, box[i]) + 'px'; });
+      });
+      soon();
+    }
+    new ResizeObserver(place).observe(probe);
+    w.addEventListener('resize', place);
+    w.addEventListener('scroll', soon, { passive: true });
+    bar.addEventListener('transitionend', soon);
+    w.addEventListener('pageshow', soon);
+    new MutationObserver(soon).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    place();
   }
 
   // Larger features live in their own file, fetched only by the browsers that can run them.
