@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#151515">
+<title>Envoyer à la rédaction · The Moorish Times</title>
+<style>
+@font-face{font-family:"MT Title";src:url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b2e8fdc6897af7c8c6dc4f2-mt-fraunces.woff2") format("woff2");font-weight:500 700;font-display:swap}
+@font-face{font-family:"MT News";src:url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b2e8fde624e7c184ae5e834-mt-noto-sans.woff2") format("woff2");font-weight:400 700;font-display:swap}
+:root{--sheet:#fff;--text:#151515;--meta:#6a6a6a;--line:#8a8a8a;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sheet);color:var(--text);font:400 16px/24px "MT News",system-ui,sans-serif}
+header{background:#151515;padding:22px 20px;text-align:center}
+header img{display:block;margin:0 auto;width:min(230px,60%);height:auto}
+main{max-width:520px;margin:0 auto;padding:32px 20px 56px}
+h1{margin:0 0 20px;font:600 26px/34px "MT Title",Georgia,serif}
+label{display:block;margin:0 0 6px;font-weight:600}
+input,textarea{display:block;width:100%;margin:0 0 20px;padding:11px 12px;border:1px solid var(--line);border-radius:3px;background:transparent;color:inherit;font:inherit}
+textarea{min-height:120px;resize:vertical}
+button{min-height:46px;padding:0 28px;border:0;border-radius:3px;background:#1d7bbc;color:#fff;font:700 16px/24px "MT News",system-ui,sans-serif;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+a{color:inherit}
+:focus-visible{outline:2px solid #1d7bbc;outline-offset:2px}
+#note{min-height:24px;margin:16px 0 0}
+#note.bad{color:var(--bad)}
+[hidden]{display:none!important}
+</style>
+<style id="mt-night" media="screen and (prefers-color-scheme:dark)">:root{--sheet:#201f1d;--text:#ebe5db;--meta:#a79b8e;--line:#8d857a;--bad:#ff9d94}</style>
+</head>
+<body>
+<header><a id="home" href="/"><img src="https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/6b2dddb360c6e315bdc0025a_moorish-times-logo-animated.svg" alt="The Moorish Times"></a></header>
+<main>
+<form id="form" novalidate>
+<h1 id="title">Envoyer à la rédaction</h1>
+<label id="l-link" for="link">Lien</label>
+<input id="link" type="url" inputmode="url" autocomplete="off" maxlength="2000">
+<label id="l-text" for="text">Votre mot</label>
+<textarea id="text" maxlength="2900"></textarea>
+<label id="l-email" for="email">E-mail, pour recevoir une réponse (facultatif)</label>
+<input id="email" type="email" autocomplete="email" maxlength="254">
+<button id="send" type="submit">Envoyer</button>
+<p id="note" role="alert"></p>
+</form>
+<div id="done" hidden>
+<h1 id="thanks" tabindex="-1">Bien reçu, merci.</h1>
+<p><a id="back" href="/">Retour à la une</a></p>
+</div>
+</main>
+<script>
+(function () {
+  var d = document, root = d.documentElement;
+  var $ = function (id) { return d.getElementById(id); };
+  try {
+    var look = localStorage.getItem('mt-look');
+    if (look === 'dark' || look === 'light') {
+      $('mt-night').media = look === 'dark' ? 'screen' : 'not all';
+      root.style.colorScheme = look === 'light' ? 'only light' : 'dark';
+    } else root.style.colorScheme = 'light dark';
+  } catch (e) { root.style.colorScheme = 'light dark'; }
+
+  var words = {
+    needed: 'Ajoutez un lien ou un mot.', link: 'Ce lien n’est pas une adresse web.', email: 'Cette adresse e-mail n’est pas complète.',
+    soon: 'Un message par minute. Réessayez dans un instant.', full: 'Trop de messages aujourd’hui. Réessayez demain.', failed: 'Envoi impossible. Réessayez.'
+  };
+  var en = !(navigator.languages || [navigator.language || '']).some(function (l) { return /^fr/i.test(l); });
+  if (en) {
+    root.lang = 'en';
+    d.title = 'Send to the newsroom · The Moorish Times';
+    var text = {
+      title: 'Send to the newsroom', 'l-link': 'Link', 'l-text': 'Your note', 'l-email': 'Email, to get a reply (optional)',
+      send: 'Send', thanks: 'Received, thank you.', back: 'Back to the front page'
+    };
+    Object.keys(text).forEach(function (id) { $(id).textContent = text[id]; });
+    $('home').href = $('back').href = '/en';
+    words = {
+      needed: 'Add a link or a note.', link: 'This link is not a web address.', email: 'This email address is not complete.',
+      soon: 'One message a minute. Try again in a moment.', full: 'Too many messages today. Try again tomorrow.', failed: 'Could not send. Try again.'
+    };
+  }
+
+  /* Android hands the address over inside the text, not as an address. */
+  var shared = new URLSearchParams(location.search);
+  var note = (shared.get('text') || '').trim();
+  var link = (shared.get('url') || '').trim();
+  var found = /https?:\/\/\S+/.exec(note);
+  if (!link && found) link = found[0];
+  if (link) note = note.replace(link, '').trim();
+  var title = (shared.get('title') || '').trim();
+  if (title && note.indexOf(title) === -1) note = note ? title + '\n' + note : title;
+  $('link').value = link.slice(0, 2000);
+  $('text').value = note.slice(0, 2900);
+  if (location.search) history.replaceState(null, '', location.pathname);
+
+  function say(message, field) {
+    $('note').className = message ? 'bad' : '';
+    $('note').textContent = message;
+    if (field) $(field).focus();
+  }
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var body = { link: $('link').value.trim(), note: $('text').value.trim(), email: $('email').value.trim(), language: en ? 'en' : 'fr' };
+    if (!body.link && !body.note) return say(words.needed, 'link');
+    if (body.link && !/^https?:\/\/[^\s\/]+/i.test(body.link)) return say(words.link, 'link');
+    if (body.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(body.email)) return say(words.email, 'email');
+    say('');
+    $('send').disabled = true;
+    fetch(location.pathname, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) {
+        if (r.status === 201) {
+          $('form').hidden = true;
+          $('done').hidden = false;
+          $('thanks').focus();
+          return;
+        }
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          say(j.code === 'too_soon' ? words.soon : j.code === 'inbox_full' ? words.full : words.failed);
+          $('send').disabled = false;
+        });
+      })
+      .catch(function () { say(words.failed); $('send').disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>
