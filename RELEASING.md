@@ -36,6 +36,10 @@ The site head loads `/pwa/native/native.js`, `print.css`, `contrast.css` and the
 
 In the manifests, Android takes the smallest maskable icon that is large enough. The launcher asks for 332 pixels at most and gets the letters; on a sharp screen the opening screen asks for more and gets `opening-star`. Add no maskable size above 332 with letters.
 
+Safari wants the opposite: a Mac puts the largest maskable icon in the Dock. The worker sends it `manifest.<language>.safari.webmanifest`, the same file with other icons. Change both files of a language together; `node --test pwa/manifest.test.js` compares them.
+
+What an iPhone or a Mac copies when the site is installed (icon, name, opening screen, shortcuts) stays as it was that day. Shortcuts open `/pwa/go/<name>`, which the worker redirects, so a page can move without breaking them. `pwa/icons/open-<width>x<height>.png` are the iPhone and iPad opening screens, one per screen size in pixels; a new screen size needs a new pair.
+
 ## Release a change
 
 1. Merge the change to `main` and take the full SHA of the commit on `main`:

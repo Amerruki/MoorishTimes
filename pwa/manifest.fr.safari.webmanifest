@@ -1,0 +1,126 @@
+{
+  "id": "/",
+  "name": "The Moorish Times",
+  "short_name": "Moorish Times",
+  "description": "Le patrimoine marocain revisité — histoire, culture et société.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/?utm_source=pwa&utm_medium=app",
+  "scope": "/",
+  "display": "standalone",
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+  "background_color": "#151515",
+  "theme_color": "#151515",
+  "categories": [
+    "news",
+    "magazines",
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "/pwa/icons/mac-1024-v4.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/pwa/icons/icon-512-v3.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Actualités",
+      "url": "/pwa/go/news",
+      "icons": [
+        {
+          "src": "/pwa/icons/icon-192-v3.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Articles",
+      "url": "/pwa/go/articles",
+      "icons": [
+        {
+          "src": "/pwa/icons/icon-192-v3.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Mes signets",
+      "url": "/pwa/go/saved",
+      "icons": [
+        {
+          "src": "/pwa/icons/icon-192-v3.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Reprendre ma lecture",
+      "url": "/pwa/go/resume",
+      "icons": [
+        {
+          "src": "/pwa/icons/icon-192-v3.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Un article au hasard",
+      "url": "/pwa/go/surprise",
+      "icons": [
+        {
+          "src": "/pwa/icons/icon-192-v3.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Recherche",
+      "url": "/pwa/go/search",
+      "icons": [
+        {
+          "src": "/pwa/icons/icon-192-v3.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/pwa/screenshots/fr-home-wide-v3.jpg",
+      "sizes": "2560x1600",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "La une de The Moorish Times"
+    },
+    {
+      "src": "/pwa/screenshots/fr-home-narrow-v3.jpg",
+      "sizes": "1560x3376",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "La une sur mobile"
+    },
+    {
+      "src": "/pwa/screenshots/fr-article-narrow-v3.jpg",
+      "sizes": "1560x3376",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Un article sur mobile"
+    }
+  ]
+}

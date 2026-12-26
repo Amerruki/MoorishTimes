@@ -34,10 +34,29 @@ function page(url, options = {}) {
   return { status: window.mtNative, listeners };
 }
 
-test('a browser with none of it gets an untouched page', () => {
+test('a browser with none of it gets only the icon and the name', () => {
   const { status } = page('https://moorishtimes.com/articles/zellige', { article: true });
-  assert.equal(status.on.length, 0);
+  assert.deepEqual([...status.on], ['face']);
   assert.deepEqual(Object.keys(status.broken), []);
+});
+
+test('an iPhone gets the opening screen of its exact size, and the clock pill only once installed', () => {
+  const tags = [];
+  const element = () => ({ content: '', textContent: '', attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, appendChild() {}, classList: { add() {} } });
+  const run = (standalone) => {
+    tags.length = 0;
+    return page('https://moorishtimes.com/', {
+      navigator: { standalone, maxTouchPoints: 5 },
+      window: { screen: { width: 402, height: 874 }, devicePixelRatio: 3 },
+      document: { createElement: element, head: { appendChild(tag) { tags.push(tag); return tag; } } },
+    }).status;
+  };
+  const inSafari = run(false);
+  const pictures = tags.filter((t) => t.attributes.rel === 'apple-touch-startup-image').map((t) => t.attributes.href);
+  assert.deepEqual(pictures, ['/pwa/icons/open-1206x2622.png', '/pwa/icons/open-2622x1206.png']);
+  pictures.forEach((href) => assert.ok(fs.existsSync(path.join(__dirname, '..', '..', href)), href));
+  assert.ok(inSafari.on.includes('opening') && !inSafari.on.includes('clock'));
+  assert.ok(run(true).on.includes('clock'));
 });
 
 test('the screen lock is asked for on articles and briefs only', () => {

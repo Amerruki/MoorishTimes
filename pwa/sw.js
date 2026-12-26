@@ -1,4 +1,4 @@
-/* MoorishSW v4.6: The Moorish Times service worker.
+/* MoorishSW v4.7: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
  * is shown only when the network fails, or takes too long to answer.
@@ -470,11 +470,11 @@ async function offlinePage(url) {
   var t = en
     ? {
         lang: 'en', title: 'You are offline', body: 'This page will be waiting once the network returns.', retry: 'Try again',
-        saved: 'My saved articles', ahead: 'Ready to read offline',
+        saved: 'My bookmarks', ahead: 'Ready to read offline',
       }
     : {
         lang: 'fr', title: 'Vous êtes hors ligne', body: 'Cette page vous attendra dès que le réseau reviendra.', retry: 'Réessayer',
-        saved: 'Mes articles gardés', ahead: 'À lire sans connexion',
+        saved: 'Mes signets', ahead: 'À lire sans connexion',
       };
   var lists = await readableOffline(t.lang);
   function list(heading, items) {
