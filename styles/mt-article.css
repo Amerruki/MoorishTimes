@@ -732,12 +732,10 @@ button.mt-chapter { cursor: pointer; }
 button.mt-chapter::after {
   content: "";
   flex: none;
-  width: 7px;
-  height: 7px;
-  margin: -4px 2px 0 1px;
-  border: solid #b9b9b9;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
+  width: 22px;
+  height: 22px;
+  margin: 0 -4px 0 -5px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 8.75 12 15.25l6.5-6.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 /* Phones and tablets: the mark steps left and the name takes the room up to the language button */
@@ -745,6 +743,23 @@ button.mt-chapter::after {
   .nav-logo-link { transition: transform 0.4s cubic-bezier(0.215, 0.61, 0.355, 1); }
   .mt-in-chapter .nav-logo-link { transform: translateX(-36px); pointer-events: none; }
   .mt-chapter { left: calc(50% - 62px); right: 60px; width: auto; max-width: 260px; }
+}
+
+/* Installed site: the back arrow stands where the mark was, so the name starts beside it */
+@media (max-width: 991px) {
+  .navgoat:has(> .mt-app-back) .mt-chapter { left: calc(98px + env(safe-area-inset-left, 0px)); max-width: 300px; }
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  .navgoat:has(> .mt-app-back) .mt-chapter { left: calc(110px + env(safe-area-inset-left, 0px)); }
+}
+
+@media (min-width: 992px) {
+  .navgoat:has(> .mt-app-back) .mt-chapter { left: 124px; }
+}
+
+@media (min-width: 992px) and (max-width: 1060px) {
+  .navgoat:has(> .mt-app-back) .mt-chapter { width: 150px; }
 }
 
 @media (max-width: 479px) {
