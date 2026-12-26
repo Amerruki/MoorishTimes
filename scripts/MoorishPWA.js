@@ -47,7 +47,7 @@
         failed: 'Not possible right now. Try again later.',
         denied: 'Notifications are blocked in your browser settings.',
         noPush: 'Alerts are not supported in this browser.',
-        later: 'Read later', keep: 'Save', keeping: 'Saving\u2026', kept: 'Saved, readable offline', keptOnly: 'Saved', remove: 'Remove',
+        later: 'Read later', keep: 'Save', keeping: 'Saving\u2026', kept: 'Saved, readable offline', keptOnly: 'Saved', remove: 'Remove', removed: 'Removed',
         stopped: 'You stopped at \u201c', stoppedEnd: '\u201d', stoppedPlain: 'You left this article halfway', resume: 'Resume',
         install: 'Install The Moorish Times', saved: 'My saved articles', alerts: 'Alerts', close: 'Close',
         all: 'Everything', articles: 'Articles', news: 'News', featured: 'Front page',
@@ -62,7 +62,7 @@
         failed: 'Impossible pour le moment. R\u00e9essayez plus tard.',
         denied: 'Les notifications sont bloqu\u00e9es dans les r\u00e9glages du navigateur.',
         noPush: 'Les alertes ne sont pas prises en charge par ce navigateur.',
-        later: 'Lire plus tard', keep: 'Garder', keeping: 'Un instant\u2026', kept: 'Gard\u00e9, lisible hors ligne', keptOnly: 'Gard\u00e9', remove: 'Retirer',
+        later: 'Lire plus tard', keep: 'Garder', keeping: 'Un instant\u2026', kept: 'Gard\u00e9, lisible hors ligne', keptOnly: 'Gard\u00e9', remove: 'Retirer', removed: 'Retir\u00e9',
         stopped: 'Vous en \u00e9tiez \u00e0 \u00ab\u00a0', stoppedEnd: '\u00a0\u00bb', stoppedPlain: 'Vous aviez commenc\u00e9 cet article', resume: 'Reprendre',
         install: 'Installer The Moorish Times', saved: 'Mes articles gard\u00e9s', alerts: 'Alertes', close: 'Fermer',
         all: 'Tout', articles: 'Articles', news: 'Actualit\u00e9s', featured: '\u00c0 la une',
@@ -479,15 +479,23 @@
       var text = el('span', null, busy ? T.keeping : bookmark ? (bookmark.offlineAt ? T.kept : T.keptOnly) : T.later);
       text.setAttribute('role', 'status');
       line.appendChild(text);
-      line.appendChild(button(bookmark ? T.remove : T.keep, function () {
-        if (bookmark) return forget(path).then(function () { draw(null); });
+      var act = button(bookmark ? T.remove : T.keep, function () {
+        if (bookmark) return forget(path).then(function () { draw(null); tell(T.removed); });
         var fresh = { url: path, title: pageTitle(), locale: EN ? 'en' : 'fr', savedAt: Date.now() };
         putBookmark(fresh).then(function () {
           draw(fresh, true);
           return saveOffline(fresh);
-        }).then(function () { return getBookmark(path); }).then(function (b) { draw(b); });
-      }));
+        }).then(function () { return getBookmark(path); }).then(function (b) {
+          draw(b);
+          if (b) tell(b.offlineAt ? T.kept : T.keptOnly);
+        });
+      });
+      /* pwa/native/native.js presses it for the S key. */
+      act.setAttribute('data-mt-save', '');
+      act.disabled = !!busy;
+      line.appendChild(act);
     }
+    function tell(text) { document.dispatchEvent(new CustomEvent('mt-saved', { detail: text })); }
     getBookmark(path).then(function (bookmark) {
       draw(bookmark);
       if (bookmark && navigator.onLine !== false) saveOffline(bookmark).then(function (ok) { if (ok) draw(bookmark); });
@@ -878,6 +886,11 @@
       keepEdition();
     }
   }
-  if (document.readyState === 'complete') boot();
-  else window.addEventListener('load', boot);
+  function ready() {
+    if (document.readyState === 'complete') boot();
+    else window.addEventListener('load', boot);
+  }
+  /* A page the browser prepares ahead of the click may never be opened. */
+  if (document.prerendering) document.addEventListener('prerenderingchange', ready, { once: true });
+  else ready();
 })();

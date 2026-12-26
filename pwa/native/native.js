@@ -1,0 +1,983 @@
+/*!
+ * MoorishNative v1.0 — uses what each browser and system offers.
+ *
+ * Every feature has a test and a run. The test asks the browser for the exact
+ * thing the feature needs, never for the browser's name, so a feature turns on
+ * by itself the day a browser learns it. A feature that fails leaves the page
+ * and the other features alone.
+ *
+ * window.mtNative lists what is on, off and broken on the page being read.
+ */
+(function (w, d) {
+  'use strict';
+  if (w.mtNative) return;
+
+  var root = d.documentElement;
+  var EN = /^en/i.test(root.lang);
+  var PIECE = /^(\/en)?\/(articles|news)\/([^\/]+)\/?$/;
+  var here = PIECE.exec(location.pathname);
+  var article = here && d.querySelector('article.page-content');
+  var status = w.mtNative = { version: '1.0', on: [], off: [], broken: {} };
+
+  var T = EN ? {
+    share: 'Share this passage', copied: 'Copied', by: 'The Moorish Times',
+    keys: 'Keyboard shortcuts', search: 'Search', look: 'Day, night or automatic', list: 'This list',
+    keysOn: 'Shortcuts on', close: 'Close', again: 'opens this list, even when shortcuts are off',
+    sheet: 'Preparing the page…', save: 'Save or remove this piece', aside: 'Keep beside the text'
+  } : {
+    share: 'Partager ce passage', copied: 'Copié', by: 'The Moorish Times',
+    keys: 'Raccourcis clavier', search: 'Rechercher', look: 'Jour, nuit ou automatique', list: 'Cette liste',
+    keysOn: 'Raccourcis activés', close: 'Fermer', again: 'ouvre cette liste, même raccourcis coupés',
+    sheet: 'Mise en page…', save: 'Garder ou retirer ce texte', aside: 'Garder à côté du texte'
+  };
+
+  function media(query) { return !!w.matchMedia && w.matchMedia(query).matches; }
+  function still() { return media('(prefers-reduced-motion: reduce)'); }
+  function el(tag, className, text) {
+    var node = d.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function style(css) {
+    var node = el('style');
+    node.textContent = css;
+    d.head.appendChild(node);
+  }
+  function read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function write(key, value) {
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch (e) { /* the choice lasts for this page only */ }
+  }
+  function typing(node) {
+    if (!node) return false;
+    if (node.tagName === 'INPUT') return !/^(checkbox|radio|button|submit|reset)$/.test(node.type);
+    return node.isContentEditable || /^(TEXTAREA|SELECT|IFRAME)$/.test(node.tagName);
+  }
+
+  // The same flat surface under everything this file draws.
+  var SURFACE = 'background:#151515;color:#fff;border:0;font-family:var(--_tokens---font-news,system-ui,sans-serif);';
+
+  // ── The screen stays on while a piece is being read ──
+  // Five minutes without a scroll, a touch or a key means nobody is reading.
+  function awake() {
+    var IDLE = 5 * 60 * 1000;
+    var lock = null, asking = false, timer = 0;
+
+    function sleep() {
+      if (lock) lock.release().catch(function () {});
+      lock = null;
+    }
+    function hold() {
+      if (lock || asking || d.visibilityState !== 'visible') return;
+      asking = true;
+      navigator.wakeLock.request('screen').then(function (got) {
+        asking = false;
+        lock = got;
+        got.addEventListener('release', function () { if (lock === got) lock = null; });
+      }, function () { asking = false; });
+    }
+    var last = 0;
+    function active() {
+      var now = Date.now();
+      if (now - last < 5000) return;
+      last = now;
+      clearTimeout(timer);
+      timer = setTimeout(sleep, IDLE);
+      hold();
+    }
+    ['scroll', 'pointerdown', 'pointermove', 'keydown'].forEach(function (name) {
+      w.addEventListener(name, active, { passive: true });
+    });
+    d.addEventListener('visibilitychange', function () { if (d.visibilityState === 'visible') { last = 0; active(); } });
+    active();
+  }
+
+  // ── A selected passage becomes a link that opens on it ──
+  function clean(text) { return text.replace(/\s+/g, ' ').trim(); }
+  function encode(text) { return encodeURIComponent(text).replace(/-/g, '%2D'); }
+
+  var BLOCK = 'p,li,h2,h3,h4,h5,h6,blockquote,figcaption';
+  function leaves(scope) {
+    return [].filter.call(scope.querySelectorAll(BLOCK), function (node) {
+      return !node.querySelector(BLOCK) && node.textContent.trim() && !node.closest('.mt-contents,.passage');
+    });
+  }
+
+  // A block as one string, a line break as \n, with the way back to the page.
+  function flat(block) {
+    var walk = d.createTreeWalker(block, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    var runs = [], text = '', node;
+    while ((node = walk.nextNode())) {
+      if (node.nodeType === 3) {
+        runs.push({ node: node, at: text.length });
+        text += node.data;
+      } else if (node.tagName === 'BR') text += '\n';
+    }
+    return { block: block, runs: runs, text: text };
+  }
+  function indexIn(line, range, side) {
+    var node = side === 'start' ? range.startContainer : range.endContainer;
+    var offset = side === 'start' ? range.startOffset : range.endOffset;
+    var point = d.createRange(), at = 0;
+    point.setStart(node, offset);
+    for (var i = 0; i < line.runs.length; i++) {
+      var run = line.runs[i];
+      if (run.node === node) return run.at + offset;
+      if (point.comparePoint(run.node, run.node.length) > 0) break;
+      at = run.at + run.node.length;
+    }
+    return at;
+  }
+
+  // Browsers match whole words, and « l’histoire » is one word to them.
+  function wordsOf(text) {
+    var WORD = new RegExp('[\\p{L}\\p{N}\\p{M}\\u2060]+(?:[\'’\\u2060]+[\\p{L}\\p{N}\\p{M}]+)*', 'gu');
+    var out = [], hit;
+    while ((hit = WORD.exec(text))) out.push({ from: hit.index, to: hit.index + hit[0].length });
+    return out;
+  }
+  function plain(text) { return clean(text.replace(/\u2060/g, '')); }
+
+  // The selection, block by block, each end widened to its whole word.
+  function passage(range, scope) {
+    var parts = [];
+    leaves(scope).forEach(function (block) {
+      if (!range.intersectsNode(block)) return;
+      var line = flat(block), words = wordsOf(line.text);
+      var from = indexIn(line, range, 'start'), to = indexIn(line, range, 'end');
+      if (!line.text.slice(from, to).trim()) return;
+      words.forEach(function (word) {
+        if (word.from < from && word.to > from) from = word.from;
+        if (word.from < to && word.to > to) to = word.to;
+      });
+      line.from = from;
+      line.to = to;
+      line.words = words;
+      parts.push(line);
+    });
+    return parts;
+  }
+
+  // Browsers look through the whole page and ignore case and accents, headline included.
+  function fold(text) { return plain(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function times(text, piece) { return text.split(piece).length - 1; }
+
+  function directive(parts, scope) {
+    var first = parts[0], last = parts[parts.length - 1];
+    if (!first) return '';
+    var from = first.from;
+    // The large first letter is cut from its word on the page, so that word cannot be matched.
+    var cut = first.block.classList.contains('mt-lettrine') && first.words[1] ? first.words[1].from : 0;
+    if (from < cut) from = cut;
+    if (first === last && from >= last.to) return '';
+
+    var head = first.text.slice(from, first === last ? last.to : first.text.length).replace(/^\s+/, '').split('\n')[0];
+    var tail = last.text.slice(first === last ? from : last.from, last.to).replace(/\s+$/, '').split('\n').pop();
+    var whole = first === last && last.text.slice(from, last.to).trim().indexOf('\n') < 0;
+    var start, end = '';
+    if (whole && plain(head).length <= 120) {
+      start = plain(head);
+    } else {
+      var a = plain(head).split(' '), z = plain(tail).split(' ');
+      var most = whole ? Math.min(5, Math.floor(a.length / 2)) : 5;
+      start = a.slice(0, most).join(' ');
+      end = z.slice(-most).join(' ');
+    }
+    if (!start) return '';
+
+    var blocks = leaves(scope), page = fold(d.body.innerText);
+    function neighbour(block, step) {
+      var other = blocks[blocks.indexOf(block) + step];
+      if (!other) return [];
+      var line = flat(other), skip = other.classList.contains('mt-lettrine') && wordsOf(line.text)[1];
+      return plain(line.text.slice(skip ? skip.from : 0)).split(' ');
+    }
+    var lead = '', trail = '';
+    if (times(page, fold(start)) > 1) {
+      var before = plain(first.text.slice(cut, from).split('\n').pop()).split(' ').filter(Boolean);
+      lead = (before.length ? before : from > cut ? [] : neighbour(first.block, -1)).slice(-3).join(' ');
+    }
+    var inside = fold(parts.map(function (line) { return line.text.slice(line.from, line.to); }).join(' '));
+    if (end ? times(inside, fold(end)) > 1 : times(page, fold(start)) > 1) {
+      var after = plain(last.text.slice(last.to).split('\n')[0]).split(' ').filter(Boolean);
+      trail = (after.length ? after : neighbour(last.block, 1)).slice(0, 3).join(' ');
+    }
+    return (lead ? encode(lead) + '-,' : '') + encode(start) + (end ? ',' + encode(end) : '') + (trail ? ',-' + encode(trail) : '');
+  }
+
+  // ── A link to a passage keeps it in view while the page above it settles ──
+  // The browser scrolls to the passage first; the galleries and the contents list then push it away.
+  var MARK = '#passage';
+  function asked() {
+    var entry = w.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    var found = entry && entry.type === 'navigate' && /:~:.*?text=([^&]+)/.exec(entry.name);
+    // Safari hides the passage from the page and leaves the mark our links carry: the first scroll
+    // nobody made then shows where the passage is.
+    if (!found) return entry && entry.type === 'navigate' && location.hash === MARK ? { blind: true } : null;
+    var bits = found[1].split(','), want = { lead: '', start: '' };
+    try {
+      if (/-$/.test(bits[0])) want.lead = fold(decodeURIComponent(bits.shift().slice(0, -1)));
+      want.start = fold(decodeURIComponent(bits[0] || ''));
+    } catch (e) { return null; }
+    return want.start ? want : null;
+  }
+  function find(want) {
+    var spare = null;
+    var hit = leaves(article).some(function (block) {
+      var line = flat(block), map = [], text = '';
+      for (var i = 0; i < line.text.length; i++) {
+        var c = line.text.charAt(i);
+        c = /\s/.test(c) ? (/ $/.test(text) || !text ? '' : ' ') : c.normalize('NFD').replace(/[\u0300-\u036f\u2060]/g, '').toLowerCase();
+        for (var k = 0; k < c.length; k++) map.push(i);
+        text += c;
+      }
+      var at = text.indexOf(want.lead ? want.lead + ' ' + want.start : want.start);
+      var sure = at >= 0;
+      if (sure && want.lead) at += want.lead.length + 1;
+      if (!sure) at = text.indexOf(want.start);
+      if (at < 0 || (!sure && spare)) return false;
+      var run = line.runs.filter(function (r) { return r.at <= map[at]; }).pop();
+      if (!run) return false;
+      spare = d.createRange();
+      spare.setStart(run.node, map[at] - run.at);
+      spare.setEnd(run.node, Math.min(run.node.length, map[at] - run.at + 1));
+      return sure;
+    });
+    return hit || spare ? spare : null;
+  }
+  function hold(want) {
+    var spot = null, watch = null, done = false, at = 0, deep = 0;
+    var INPUT = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    function stop() {
+      done = true;
+      if (watch) watch.disconnect();
+      w.removeEventListener('scroll', moved);
+      INPUT.forEach(function (name) { w.removeEventListener(name, stop); });
+    }
+    function top() { return spot.getBoundingClientRect().top; }
+    function note() { at = top(); deep = at + w.pageYOffset; }
+    // A scroll that leaves the passage where it was in the page is the reader's: it is followed.
+    function moved() {
+      if (spot && Math.abs(top() + w.pageYOffset - deep) < 2) at = top();
+    }
+    function settle() {
+      if (done || !spot) return;
+      if (!spot.startContainer.isConnected) return stop();
+      if (Math.abs(top() + w.pageYOffset - deep) < 2) return;
+      if (Math.abs(top() - at) > 2) w.scrollTo({ top: w.pageYOffset + top() - at, behavior: 'instant' });
+      note();
+    }
+    function begin() {
+      if (done) return;
+      if (!want.blind) {
+        spot = find(want);
+        if (!spot || !spot.getBoundingClientRect().height) return stop();
+        w.scrollTo({ top: w.pageYOffset + top() - w.innerHeight * 0.4, behavior: 'instant' });
+        note();
+      }
+      w.addEventListener('scroll', moved, { passive: true });
+      watch = new ResizeObserver(settle);
+      watch.observe(article);
+      setTimeout(stop, 12000);
+    }
+    INPUT.forEach(function (name) { w.addEventListener(name, stop, { passive: true }); });
+    if (want.blind) {
+      var landed = function () {
+        if (done || spot || w.pageYOffset < 200) return;
+        w.removeEventListener('scroll', landed);
+        var node = d.elementFromPoint(w.innerWidth / 2, w.innerHeight / 2);
+        node = node && node.closest('.post-text ' + BLOCK.split(',').join(',.post-text '));
+        if (!node) return;
+        spot = d.createRange();
+        spot.selectNode(node);
+        note();
+      };
+      w.addEventListener('scroll', landed);
+      landed();
+      setTimeout(function () { if (!spot) stop(); }, 4000);
+    }
+    if (d.readyState === 'complete') setTimeout(begin, 60);
+    else w.addEventListener('load', function () { setTimeout(begin, 60); });
+  }
+
+  function pageTitle() {
+    var h1 = d.querySelector('h1');
+    return clean(h1 ? h1.textContent : d.title);
+  }
+
+  function quote() {
+    var touch = media('(pointer: coarse)') && !!navigator.share;
+    var pill = el('button', 'mt-quote', T.share);
+    var chosen = null, timer = 0;
+    pill.type = 'button';
+    pill.hidden = true;
+    style('::target-text{background:#f8db5a;color:#151515}' +
+      '.mt-quote{' + SURFACE + 'position:absolute;z-index:40;padding:9px 14px;border-radius:3px;font-size:14px;line-height:1.2;font-weight:600;cursor:pointer;white-space:nowrap}' +
+      '.mt-quote[hidden]{display:none}' +
+      '.mt-quote.low{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));padding:13px 18px;font-size:16px}' +
+      'html[data-theme=dark] .mt-quote{background:#ebe5db;color:#151515}' +
+      '@media print{.mt-quote{display:none}}');
+    d.body.appendChild(pill);
+
+    function hide() { pill.hidden = true; chosen = null; }
+    function look() {
+      var selection = w.getSelection();
+      if (!selection || selection.isCollapsed || !selection.rangeCount) return hide();
+      var range = selection.getRangeAt(0);
+      var holder = range.commonAncestorContainer;
+      holder = holder.nodeType === 1 ? holder : holder.parentElement;
+      if (!article.contains(holder)) return hide();
+      var parts = passage(range, article);
+      if (parts.some(function (line) { return line.block.classList.contains('mt-tr-text'); })) return hide();
+      if (!parts.length || !parts[0].block.closest('.post-text') || parts[0].block.closest('.references')) return hide();
+      var text = plain(parts.map(function (line) { return line.text.slice(line.from, line.to); }).join(' '));
+      if (text.length < 12 || text.length > 1200) return hide();
+      var link = directive(parts, article);
+      if (!link) return hide();
+      chosen = {
+        text: text,
+        url: location.origin + location.pathname + MARK + ':~:text=' + link
+      };
+      pill.textContent = T.share;
+      pill.hidden = false;
+      if (touch) { pill.classList.add('low'); return; }
+      var rects = range.getClientRects();
+      var box = rects[rects.length - 1] || range.getBoundingClientRect();
+      var left = Math.min(Math.max(8, box.right - pill.offsetWidth / 2), root.clientWidth - pill.offsetWidth - 8);
+      pill.style.left = left + w.pageXOffset + 'px';
+      pill.style.top = box.bottom + w.pageYOffset + 10 + 'px';
+    }
+    function later() { clearTimeout(timer); timer = setTimeout(look, 250); }
+
+    d.addEventListener('selectionchange', later);
+    // A press on the button must not clear the selection it is about.
+    pill.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+    pill.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    pill.addEventListener('click', function () {
+      if (!chosen) return;
+      var words = EN ? '“' + chosen.text + '”' : '« ' + chosen.text + ' »';
+      if (touch) {
+        navigator.share({ title: pageTitle(), text: words, url: chosen.url }).then(hide, function () {});
+        return;
+      }
+      navigator.clipboard.writeText(words + '\n' + pageTitle() + ', ' + T.by + '\n' + chosen.url).then(function () {
+        clearTimeout(timer);
+        pill.textContent = T.copied;
+        timer = setTimeout(hide, 1600);
+      }, function () {});
+    });
+  }
+
+  // ── A link to one of our pieces shows its card before the click ──
+  function peek() {
+    var card = el('div', 'mt-peek');
+    var seen = {}, timer = 0, over = null, refused = null, byKey = false;
+    card.setAttribute('popover', 'manual');
+    card.setAttribute('aria-hidden', 'true');
+    style('.mt-peek{' + SURFACE + 'position:fixed;inset:auto;margin:0;padding:0;width:320px;overflow:hidden;border-radius:4px;pointer-events:none;box-shadow:0 10px 34px #0006;opacity:0;transition:opacity .16s}' +
+      '.mt-peek.in{opacity:1}' +
+      '.mt-peek img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#2a2927}' +
+      '.mt-peek b{display:block;padding:14px 16px 0;font:700 19px/1.25 var(--_tokens---font-title,serif)}' +
+      '.mt-peek span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;margin:8px 16px 16px;font-size:14px;line-height:1.45;color:#d4d4d4}' +
+      'html[data-theme=dark] .mt-peek{background:#2a2927}');
+    d.body.appendChild(card);
+
+    function target(e) {
+      var link = e.target.closest && e.target.closest('.post-text a[href]');
+      if (!link || !article.contains(link) || link.origin !== location.origin) return null;
+      var piece = PIECE.exec(link.pathname);
+      return piece && link.pathname !== location.pathname ? { link: link, piece: piece } : null;
+    }
+    function data(piece) {
+      var key = piece[0];
+      if (!seen[key]) {
+        seen[key] = fetch('/app-api/v1/item/' + piece[2] + '/' + piece[3] + '?locale=' + (piece[1] ? 'en' : 'fr'))
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+        seen[key].catch(function () { delete seen[key]; });
+      }
+      return seen[key];
+    }
+    function place(link) {
+      var box = link.getClientRects()[0];
+      if (!box) return;
+      var high = card.offsetHeight, room = w.innerHeight - box.bottom;
+      card.style.left = Math.max(8, Math.min(box.left, root.clientWidth - card.offsetWidth - 8)) + 'px';
+      card.style.top = (room < high + 16 && box.top > high + 16 ? box.top - high - 10 : box.bottom + 10) + 'px';
+    }
+    function hide() {
+      clearTimeout(timer);
+      over = null;
+      byKey = false;
+      card.classList.remove('in');
+      if (card.matches(':popover-open')) card.hidePopover();
+    }
+    function show(hit) {
+      if (over === hit.link) return;
+      hide();
+      over = hit.link;
+      timer = setTimeout(function () {
+        data(hit.piece).then(function (item) {
+          if (over !== hit.link || !item.title) return;
+          card.textContent = '';
+          if (item.hero && item.hero.url) {
+            var img = el('img');
+            img.alt = '';
+            // Older pictures have no small copy.
+            img.onerror = function () {
+              img.onerror = function () { img.remove(); };
+              img.src = item.hero.url;
+            };
+            img.src = '/media/800/' + item.hero.url.split('/').pop();
+            card.appendChild(img);
+          }
+          card.appendChild(el('b', '', item.title));
+          card.appendChild(el('span', '', item.summary || ''));
+          card.showPopover();
+          place(hit.link);
+          card.classList.add('in');
+        }).catch(function () {});
+      }, 320);
+    }
+    // Moves, not entries: a link scrolled under a resting pointer is entered only once.
+    article.addEventListener('mousemove', function (e) {
+      if (over || e.buttons) return;
+      var hit = target(e);
+      if (hit && hit.link !== refused) show(hit);
+    }, { passive: true });
+    article.addEventListener('mouseout', function (e) {
+      if (refused && !refused.contains(e.relatedTarget)) refused = null;
+      if (over && over.contains(e.target) && !over.contains(e.relatedTarget)) hide();
+    });
+    article.addEventListener('focusin', function (e) {
+      var hit = target(e);
+      if (!hit || !hit.link.matches(':focus-visible')) return;
+      show(hit);
+      byKey = true;
+    });
+    article.addEventListener('focusout', hide);
+    // Reaching a link with Tab scrolls the page to it: that card follows its link.
+    w.addEventListener('scroll', function () {
+      if (!byKey) hide();
+      else if (over && card.matches(':popover-open')) place(over);
+    }, { passive: true });
+    w.addEventListener('pagehide', hide);
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') { refused = over; hide(); } });
+  }
+
+  // ── Day and night open like a circle from the button ──
+  function reveal() {
+    var passing = false, current = null;
+    style('html.mt-reveal::view-transition-group(root){animation:none}' +
+      'html.mt-reveal::view-transition-old(root),html.mt-reveal::view-transition-new(root){animation:none;mix-blend-mode:normal}');
+    w.addEventListener('click', function (e) {
+      var button = e.target.closest && e.target.closest('.theme-button');
+      if (!button || passing || still()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      var box = button.getBoundingClientRect();
+      var x = box.width ? box.left + box.width / 2 : w.innerWidth / 2;
+      var y = box.width ? box.top + box.height / 2 : 0;
+      var far = Math.hypot(Math.max(x, w.innerWidth - x), Math.max(y, w.innerHeight - y));
+      function change() {
+        passing = true;
+        try { button.click(); } finally { passing = false; }
+      }
+      var was = root.getAttribute('data-theme'), same = false, move;
+      root.classList.add('mt-reveal');
+      try {
+        move = d.startViewTransition(function () {
+          change();
+          same = root.getAttribute('data-theme') === was;
+        });
+      } catch (x) {
+        root.classList.remove('mt-reveal');
+        change();
+        return;
+      }
+      current = move;
+      function end() { if (current === move) root.classList.remove('mt-reveal'); }
+      move.updateCallbackDone.then(function () { if (same) move.skipTransition(); }, function () {});
+      move.ready.then(function () {
+        if (same) return;
+        root.animate(
+          { clipPath: ['circle(0 at ' + x + 'px ' + y + 'px)', 'circle(' + far + 'px at ' + x + 'px ' + y + 'px)'] },
+          { duration: 620, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both', pseudoElement: '::view-transition-new(root)' }
+        );
+      }, function () {});
+      move.finished.then(end, end);
+    }, true);
+  }
+
+  // ── Keyboard shortcuts, with their list and their off switch ──
+  function keys() {
+    var KEY = 'mt-keys', off = read(KEY) === 'off', box = null;
+
+    function search() { return d.querySelector('.nav-tools .search-form-input') || d.querySelector('input[type=search]'); }
+    function seenBox(node) { return !!node && node.getClientRects().length > 0; }
+    function theme() { return d.querySelector('.theme-button'); }
+    function save() { return d.querySelector('[data-mt-save]'); }
+
+    var said = null, fade = 0, pressed = false;
+    function say(text) {
+      if (!said) {
+        said = el('div', 'mt-said');
+        said.setAttribute('role', 'status');
+        style('.mt-said{' + SURFACE + 'position:fixed;z-index:950;left:50%;bottom:32px;transform:translateX(-50%);padding:12px 18px;border-radius:3px;font-size:15px;line-height:1.3}.mt-said:empty,.mt-said[hidden]{display:none}@media print{.mt-said{display:none}}');
+        d.body.appendChild(said);
+      }
+      said.hidden = false;
+      said.textContent = text;
+      clearTimeout(fade);
+      fade = setTimeout(function () { said.hidden = true; }, 2500);
+    }
+    d.addEventListener('mt-saved', function (e) {
+      if (pressed) say(e.detail);
+      pressed = false;
+    });
+
+    function build() {
+      style('.mt-keys{' + SURFACE + 'width:min(420px,calc(100vw - 32px));padding:24px;border-radius:4px;font-size:16px;line-height:1.4}' +
+        '.mt-keys::backdrop{background:#0009}' +
+        '.mt-keys h2{margin:0 0 16px;text-transform:none;font:700 22px/1.2 var(--_tokens---font-title,serif);color:#fff}' +
+        '.mt-keys dl{display:grid;grid-template-columns:auto 1fr;gap:12px 16px;margin:0 0 18px;align-items:center}' +
+        '.mt-keys dt,.mt-keys dd{margin:0}' +
+        '.mt-keys kbd{display:inline-block;min-width:30px;padding:4px 8px;text-align:center;border:1px solid #6a6a6a;border-radius:3px;font-family:inherit;font-size:15px;font-weight:600;line-height:1.2}' +
+        '.mt-keys label{display:flex;gap:10px;align-items:center;margin:0 0 8px;font-family:inherit;font-size:16px;font-weight:600;line-height:1.3;letter-spacing:0;text-transform:none;color:#fff;cursor:pointer}' +
+        '.mt-keys input{width:20px;height:20px;margin:0;accent-color:#1d7bbc}' +
+        '.mt-keys p{margin:0 0 18px;font-size:14px;color:#d4d4d4}' +
+        '.mt-keys button{background:#fff;color:#151515;border:0;border-radius:3px;padding:10px 16px;font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;cursor:pointer}');
+      box = el('dialog', 'mt-keys');
+      var title = el('h2', '', T.keys);
+      title.id = 'mt-keys-title';
+      box.setAttribute('aria-labelledby', title.id);
+      box.appendChild(title);
+      var list = el('dl');
+      [['/', T.search, seenBox(search())], ['S', T.save, !!save()], ['T', T.look, seenBox(theme())], ['?', T.list, true]].forEach(function (row) {
+        if (!row[2]) return;
+        var dt = el('dt');
+        dt.appendChild(el('kbd', '', row[0]));
+        list.appendChild(dt);
+        list.appendChild(el('dd', '', row[1]));
+      });
+      box.appendChild(list);
+      var label = el('label'), check = el('input');
+      check.type = 'checkbox';
+      check.checked = !off;
+      check.addEventListener('change', function () {
+        off = !check.checked;
+        write(KEY, off ? 'off' : null);
+      });
+      label.appendChild(check);
+      label.appendChild(d.createTextNode(T.keysOn));
+      box.appendChild(label);
+      box.appendChild(el('p', '', 'Ctrl + / ' + T.again));
+      var close = el('button', '', T.close);
+      close.type = 'button';
+      close.addEventListener('click', function () { box.close(); });
+      box.appendChild(close);
+      box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+      box.addEventListener('close', function () { box.remove(); box = null; });
+      d.body.appendChild(box);
+      box.showModal();
+    }
+    function toggle() { if (box) box.close(); else build(); }
+
+    d.addEventListener('keydown', function (e) {
+      if (e.defaultPrevented || e.repeat || e.isComposing) return;
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === '/') {
+        if (d.querySelector('dialog[open]:not(.mt-keys)')) return;
+        e.preventDefault();
+        return toggle();
+      }
+      if (off || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+      if (e.key === '?' && box) { e.preventDefault(); return toggle(); }
+      if (d.querySelector('dialog[open],.mt-lightbox.active')) return;
+      if (e.key === '?') { e.preventDefault(); toggle(); }
+      else if (e.key === '/') {
+        var input = search();
+        if (!seenBox(input)) return;
+        e.preventDefault();
+        input.focus();
+      } else if (e.key === 's' || e.key === 'S') {
+        if (!save() || save().disabled) return;
+        e.preventDefault();
+        pressed = true;
+        setTimeout(function () { pressed = false; }, 20000);
+        save().click();
+      } else if (e.key === 't' || e.key === 'T') {
+        if (!seenBox(theme())) return;
+        e.preventDefault();
+        theme().click();
+      }
+    });
+  }
+
+  // ── The back gesture closes the photo viewer, not the piece ──
+  function back() {
+    var viewer, watcher = null;
+
+    function follow() {
+      var open = viewer.classList.contains('active');
+      if (open && !watcher) {
+        watcher = new w.CloseWatcher();
+        watcher.onclose = function () {
+          watcher = null;
+          if (viewer.classList.contains('active')) viewer.querySelector('.mt-lightbox__close').click();
+        };
+      } else if (!open && watcher) {
+        watcher.destroy();
+        watcher = null;
+      }
+    }
+    function find() {
+      viewer = d.querySelector('.mt-lightbox');
+      if (!viewer) return false;
+      new MutationObserver(follow).observe(viewer, { attributes: true, attributeFilter: ['class'] });
+      follow();
+      return true;
+    }
+    if (find()) return;
+    var wait = new MutationObserver(function () { if (find()) wait.disconnect(); });
+    wait.observe(d.body, { childList: true });
+  }
+
+  // ── The printed piece: masthead, cover, author, address, copyright ──
+  function sheet() {
+    var PICTURES = '.post-text img,.mt-gallery img,.news-lead-image';
+    var added = [], ready = false, waiting = false;
+    var logo = new Image(), cover = null;
+
+    function pictures() { return [].slice.call(article.querySelectorAll(PICTURES)); }
+    function here(img) { return img.complete && img.naturalWidth > 0; }
+    function add(node, parent, first) {
+      parent.insertBefore(node, first || null);
+      added.push(node);
+      return node;
+    }
+    // Both are small or already on the page, and must be decoded before the print dialog opens.
+    function prepare() {
+      if (ready) return;
+      ready = true;
+      if (d.fonts && d.fonts.load) ['400', '600'].forEach(function (weight) { d.fonts.load(weight + ' 12px "MT News"').catch(function () {}); });
+      logo.src = '/pwa/native/logo.svg';
+      logo.alt = 'The Moorish Times';
+      var hero = d.querySelector('.hero-image.article-photo');
+      var url = hero && /url\((["']?)(.+?)\1\)/.exec(w.getComputedStyle(hero).backgroundImage);
+      if (!url) return;
+      cover = new Image();
+      cover.alt = '';
+      cover.className = 'mt-print-cover';
+      cover.src = url[2];
+    }
+    if (d.readyState === 'complete') setTimeout(prepare, 1500);
+    else w.addEventListener('load', function () { setTimeout(prepare, 1500); });
+
+    function css(text) { return '"' + text.replace(/["\\]/g, '\\$&').replace(/\n/g, ' ') + '"'; }
+
+    function dress() {
+      if (added.length) return;
+      var title = pageTitle();
+      var author = d.querySelector('.hero-byline-row a:not(.w-condition-invisible) .post-hero-author');
+      var address = location.host + location.pathname;
+      var year = new Date().getFullYear();
+      var intro = d.querySelector('.hero-intro') || d.querySelector('.news-intro');
+
+      var head = el('div', 'mt-print-head');
+      if (here(logo)) head.appendChild(logo);
+      else head.appendChild(el('b', '', 'The Moorish Times'));
+      head.appendChild(el('span', '', location.host));
+      if (intro) {
+        add(head, intro, intro.firstChild);
+        var labels = [].map.call(d.querySelectorAll('.hero-meta-row > a, .hero-meta-row > .article-date'), function (a) { return a.offsetWidth ? clean(a.textContent) : ''; })
+          .filter(function (text, i, all) { return text && all.indexOf(text) === i; });
+        if (labels.length) add(el('div', 'mt-print-section', labels.join(', ')), intro, head.nextSibling);
+        var date = d.querySelector('.hero-byline-row .article-date');
+        if (author || date) {
+          var byline = el('div', 'mt-print-byline', author ? (EN ? 'By ' : 'Par ') + clean(author.textContent) : '');
+          if (date) byline.appendChild(el('span', '', (author ? ', ' : '') + (/\d{1,2}\/\d{1,2}\/\d{4}/.exec(date.textContent) || [''])[0]));
+          add(byline, intro);
+        }
+        if (cover && here(cover)) add(cover, intro);
+      }
+
+      var foot = el('div', 'mt-print-line');
+      foot.appendChild(el('b', '', title));
+      var place = el('p');
+      if (author) place.appendChild(d.createTextNode(clean(author.textContent) + ', '));
+      place.appendChild(el('i', '', 'The Moorish Times'));
+      place.appendChild(d.createTextNode('. '));
+      var link = el('a', '', address);
+      link.href = location.origin + location.pathname;
+      place.appendChild(link);
+      foot.appendChild(place);
+      foot.appendChild(el('p', '', '© ' + year + ' The Moorish Times. ' + (EN ? 'All rights reserved.' : 'Tous droits réservés.')));
+      add(foot, article);
+
+      var pages = el('style');
+      pages.media = 'print';
+      pages.textContent = '@page{@top-left{content:"The Moorish Times"}@top-right{content:' + css(title.length > 70 ? title.slice(0, 68).replace(/\s+\S*$/, '') + '…' : title) + '}' +
+        '@bottom-left{content:' + css('© ' + year + ' The Moorish Times') + '}@bottom-right{content:counter(page)" / "counter(pages)}}' +
+        '@page:first{@top-left{content:none}@top-right{content:none}}';
+      add(pages, d.head);
+
+      [].forEach.call(article.querySelectorAll('.mt-gallery__item img'), function (img) {
+        if (clean(img.alt)) add(el('figcaption', '', clean(img.alt)), img.closest('.mt-gallery__item'));
+      });
+      var landscapes = 0;
+      pictures().forEach(function (img) {
+        // A picture that has not arrived would leave a hole with a caption under it.
+        var box = img.closest('figure') || img;
+        if (!here(img)) box.classList.add('mt-print-skip');
+        // One landscape picture in three runs across the page, the others sit in their column.
+        else if (img.closest('.post-text') && img.naturalWidth > img.naturalHeight * 1.15 && landscapes++ % 3 === 0) box.classList.add('mt-print-wide');
+      });
+    }
+    function undress() {
+      added.forEach(function (node) { node.remove(); });
+      added = [];
+      ['mt-print-skip', 'mt-print-wide'].forEach(function (name) {
+        [].forEach.call(d.querySelectorAll('.' + name), function (node) { node.classList.remove(name); });
+      });
+    }
+    w.addEventListener('beforeprint', dress);
+    w.addEventListener('afterprint', undress);
+
+    // Browsers store a WebP picture unpacked in a PDF, a JPEG as it is: 37 MB against 6 on a long article.
+    var swapped = [];
+    var turn = 0;
+    function lighten(img, mine) {
+      var from = img.currentSrc || img.src;
+      if (!from || /^(blob|data):/.test(from) || /\.svg($|\?)/.test(from)) return Promise.resolve();
+      return fetch(from, { mode: 'cors' }).then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        return r.blob();
+      }).then(function (blob) { return createImageBitmap(blob); }).then(function (map) {
+        var scale = Math.min(1, 1500 / Math.max(map.width, map.height));
+        var canvas = el('canvas');
+        canvas.width = Math.round(map.width * scale);
+        canvas.height = Math.round(map.height * scale);
+        var pen = canvas.getContext('2d');
+        pen.fillStyle = '#fff';
+        pen.fillRect(0, 0, canvas.width, canvas.height);
+        pen.drawImage(map, 0, 0, canvas.width, canvas.height);
+        map.close();
+        return new Promise(function (done) { canvas.toBlob(done, 'image/jpeg', 0.86); });
+      }).then(function (jpeg) {
+        if (!jpeg || !waiting || mine !== turn || swapped.some(function (was) { return was.img === img; })) return;
+        var url = URL.createObjectURL(jpeg);
+        swapped.push({ img: img, src: img.getAttribute('src'), srcset: img.getAttribute('srcset'), url: url });
+        img.removeAttribute('srcset');
+        return new Promise(function (done) {
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+          img.src = url;
+        });
+      }).catch(function () {});
+    }
+    function restore() {
+      swapped.forEach(function (was) {
+        if (was.srcset !== null) was.img.setAttribute('srcset', was.srcset);
+        was.img.src = was.src;
+        URL.revokeObjectURL(was.url);
+      });
+      swapped = [];
+    }
+    w.addEventListener('afterprint', restore);
+
+    function arrive(img) {
+      if (img.complete) return Promise.resolve();
+      return new Promise(function (done) {
+        img.addEventListener('load', done, { once: true });
+        img.addEventListener('error', done, { once: true });
+        img.loading = 'eager';
+      });
+    }
+
+    // The shortcut leaves time to fetch every picture, eight seconds at most.
+    d.addEventListener('keydown', function (e) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || String(e.key).toLowerCase() !== 'p') return;
+      e.preventDefault();
+      if (waiting) return;
+      waiting = true;
+      var mine = ++turn;
+      prepare();
+      var note = el('div', 'mt-print-note', T.sheet);
+      note.setAttribute('role', 'status');
+      d.body.appendChild(note);
+      var all = pictures().concat(cover || []).map(function (img) {
+        return arrive(img).then(function () { return lighten(img, mine); });
+      });
+      Promise.race([Promise.all(all.concat(arrive(logo))), new Promise(function (done) { setTimeout(done, 8000); })]).then(function () {
+        waiting = false;
+        note.remove();
+        w.print();
+      });
+    });
+    style('.mt-print-note{' + SURFACE + 'position:fixed;z-index:950;left:50%;bottom:32px;transform:translateX(-50%);padding:12px 18px;border-radius:3px;font-size:15px;line-height:1.3}@media print{.mt-print-note{display:none}}');
+  }
+
+  // ── The text follows the size chosen in the phone's or the browser's settings ──
+  // The page is set in pixels, so each reading size is multiplied by the reader's own ratio.
+  function textRatio() {
+    var probe = el('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;font-size:medium;width:calc(1000px*env(preferred-text-scale,1))';
+    d.body.appendChild(probe);
+    var ratio = parseFloat(getComputedStyle(probe).fontSize) / 16 * (probe.offsetWidth / 1000 || 1);
+    // 17 px is the iPhone's and the iPad's own body size before anyone changes it.
+    if (navigator.maxTouchPoints > 1 && w.CSS && CSS.supports('font', '-apple-system-body')) {
+      probe.style.font = '-apple-system-body';
+      ratio = parseFloat(getComputedStyle(probe).fontSize) / 17;
+    }
+    probe.remove();
+    return Math.min(2, Math.max(0.85, ratio || 1));
+  }
+  function textSize() {
+    var SIZED = [
+      '.post-text:not(.references) p:not(.mt-quote-source)', '.post-text li', '.post-text h2', '.post-text h3', '.post-text h4',
+      '.post-text blockquote', '.post-text figcaption', '.post-text .mt-quote-source', '.references li', '.headline-paragraph.standfirst',
+      '.mt-contents li b', '.mt-contents li span', '.mt-app-line', '.passage-first', '.passage-rest'
+    ];
+    var sheet = el('style');
+    sheet.media = 'screen';
+    d.head.appendChild(sheet);
+    var width = 0, applied = 1, later = 0;
+    function fit(again) {
+      var ratio = textRatio();
+      if (again !== true && w.innerWidth === width && ratio === applied) return;
+      width = w.innerWidth;
+      applied = ratio;
+      sheet.textContent = '';
+      if (Math.abs(ratio - 1) < 0.03) return;
+      sheet.textContent = SIZED.map(function (selector) {
+        var node = article.querySelector(selector) || d.querySelector(selector);
+        if (!node) return '';
+        var now = getComputedStyle(node);
+        var size = parseFloat(now.fontSize), line = parseFloat(now.lineHeight) || size * 1.5;
+        return selector + '{font-size:' + (size * ratio).toFixed(2) + 'px!important;line-height:' + (line * ratio).toFixed(2) + 'px!important}';
+      }).join('') + (ratio > 1.25 ? '.post-text p,.post-text li{text-align:start!important;hyphens:auto}' : '');
+    }
+    fit();
+    w.addEventListener('resize', fit);
+    // The contents list, the quote sources and the lines at the end are added by other scripts.
+    if (applied !== 1 && 'MutationObserver' in w) {
+      new MutationObserver(function () {
+        clearTimeout(later);
+        later = setTimeout(fit, 120, true);
+      }).observe(article, { childList: true, subtree: true });
+    }
+    d.addEventListener('visibilitychange', function () { if (d.visibilityState === 'visible') fit(); });
+  }
+
+  // ── A map or a photo stays in its own window beside the text ──
+  function aside() {
+    var pip = w.documentPictureInPicture;
+    style('.mt-aside{' + SURFACE + 'position:absolute;top:10px;right:10px;display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border-radius:3px;opacity:0;cursor:pointer;transition:opacity .15s}' +
+      '.mt-aside svg{width:20px;height:20px}figure:hover>.mt-aside,.mt-aside:focus-visible{opacity:.92}.mt-aside:focus-visible{outline:2px solid #f8db5a;outline-offset:2px}@media print{.mt-aside{display:none}}');
+    var ICON = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 16H3V4h14v4"/><path d="M11 11h6v5h-6z" fill="currentColor"/></svg>';
+
+    function open(img, figure) {
+      var ratio = (img.naturalWidth / img.naturalHeight) || 1.5;
+      var width = Math.round(Math.min(560, Math.max(320, 420 * Math.sqrt(ratio))));
+      var words = figure.querySelector('figcaption');
+      pip.requestWindow({ width: width, height: Math.round(width / ratio) + (words ? 64 : 0) }).then(function (win) {
+        var page = win.document;
+        page.documentElement.lang = root.lang;
+        page.title = 'The Moorish Times';
+        var css = page.createElement('style');
+        css.textContent = 'html,body{height:100%;margin:0;background:#151515;color:#ebe5db}body{display:flex;flex-direction:column}img{flex:1;min-height:0;width:100%;object-fit:contain}p{margin:0;padding:9px 14px 11px;font:13px/1.45 system-ui,sans-serif;max-height:4.4em;overflow:auto}';
+        page.head.appendChild(css);
+        var copy = page.createElement('img');
+        copy.src = img.currentSrc || img.src;
+        copy.alt = img.alt;
+        page.body.appendChild(copy);
+        if (words) {
+          var line = page.createElement('p');
+          line.textContent = clean(words.textContent);
+          page.body.appendChild(line);
+        }
+      }).catch(function () { /* the browser refused the window: the page is unchanged */ });
+    }
+    [].forEach.call(article.querySelectorAll('.post-text figure'), function (figure) {
+      var img = figure.querySelector('img');
+      if (!img) return;
+      var go = el('button', 'mt-aside');
+      go.type = 'button';
+      go.title = T.aside;
+      go.setAttribute('aria-label', T.aside);
+      go.innerHTML = ICON;
+      go.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        open(img, figure);
+      });
+      if (getComputedStyle(figure).position === 'static') figure.style.position = 'relative';
+      figure.appendChild(go);
+    });
+  }
+
+  // ── The next piece is prepared while the pointer rests on its link ──
+  function ahead() {
+    var link = navigator.connection;
+    if (link && (link.saveData || /2g/.test(link.effectiveType || ''))) return;
+    var rules = el('script');
+    rules.type = 'speculationrules';
+    rules.textContent = JSON.stringify({
+      prerender: [{
+        where: { and: [
+          { href_matches: ['/articles/*', '/news/*', '/en/articles/*', '/en/news/*'] },
+          { not: { href_matches: '/*\\?(.+)' } },
+          { not: { selector_matches: '[target=_blank],[download],[rel~=nofollow]' } }
+        ] },
+        eagerness: 'moderate'
+      }]
+    });
+    d.head.appendChild(rules);
+  }
+
+  // Larger features live in their own file, fetched only by the browsers that can run them.
+  function part(name) {
+    return function () {
+      var script = el('script');
+      script.src = '/pwa/native/' + name + '.js';
+      script.setAttribute('data-cfasync', 'false');
+      d.head.appendChild(script);
+    };
+  }
+
+  var FEATURES = [
+    ['awake', function () { return article && 'wakeLock' in navigator; }, awake],
+    ['quote', function () {
+      return article && 'fragmentDirective' in d && ((media('(pointer: coarse)') && navigator.share) || navigator.clipboard);
+    }, quote],
+    ['peek', function () {
+      return article && media('(hover: hover) and (pointer: fine)') && 'popover' in HTMLElement.prototype;
+    }, peek],
+    ['reveal', function () { return 'startViewTransition' in d && 'animate' in root; }, reveal],
+    ['keys', function () { return media('(hover: hover) and (pointer: fine)') && 'HTMLDialogElement' in w; }, keys],
+    ['sheet', function () { return article && 'onbeforeprint' in w; }, sheet],
+    ['textSize', function () { return article && w.CSS && CSS.supports; }, textSize],
+    ['hold', function () { return article && 'ResizeObserver' in w && asked(); }, function () { hold(asked()); }],
+    ['aside', function () { return article && 'documentPictureInPicture' in w && media('(hover: hover) and (min-width: 992px)'); }, aside],
+    ['ahead', function () { return w.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'); }, ahead],
+    ['translate', function () { return article && 'Translator' in w; }, part('translate')],
+    ['back', function () { return article && 'CloseWatcher' in w; }, back]
+  ];
+
+  function start() {
+    FEATURES.forEach(function (feature) {
+      try {
+        if (!feature[1]()) { status.off.push(feature[0]); return; }
+        feature[2]();
+        status.on.push(feature[0]);
+      } catch (e) {
+        status.broken[feature[0]] = String(e);
+      }
+    });
+  }
+  // A page the browser prepares ahead of the click stays asleep until it is opened.
+  if (d.prerendering) d.addEventListener('prerenderingchange', start, { once: true });
+  else start();
+})(window, document);

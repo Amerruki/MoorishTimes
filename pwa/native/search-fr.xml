@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+  <ShortName>Moorish Times</ShortName>
+  <LongName>The Moorish Times</LongName>
+  <Description>Chercher dans The Moorish Times</Description>
+  <Language>fr</Language>
+  <InputEncoding>UTF-8</InputEncoding>
+  <OutputEncoding>UTF-8</OutputEncoding>
+  <Image width="192" height="192" type="image/png">https://moorishtimes.com/pwa/icons/icon-192-v3.png</Image>
+  <Url type="text/html" method="get" template="https://moorishtimes.com/search?query={searchTerms}"/>
+</OpenSearchDescription>

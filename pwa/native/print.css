@@ -1,0 +1,75 @@
+/* The printed sheet, A4: masthead, headline, cover, the piece in two columns, its references, then who wrote it and where it lives. */
+@page{size:A4;margin:21mm 17mm 19mm;
+@top-left{font:600 7.5pt "MT News",sans-serif;color:#1d7bbc;vertical-align:bottom;padding-bottom:5mm}
+@top-right{font:7.5pt "MT News",sans-serif;color:#6a6a6a;vertical-align:bottom;padding-bottom:5mm;text-align:right}
+@bottom-left{font:7.5pt "MT News",sans-serif;color:#6a6a6a;vertical-align:top;padding-top:5mm}
+@bottom-right{font:600 7.5pt "MT News",sans-serif;color:#151515;vertical-align:top;padding-top:5mm}}
+@page:first{margin-top:12mm}
+html:root{--dark:#000;--white:#fff;--mt-sheet:#fff;--mt-raised:#fff;--mt-text:#000;--mt-soft:#333;--mt-meta:#444;--dim-grey:#555;--pacha-blue:#1d7bbc;--mt-link:#000;--mt-accent:#1d7bbc;--grey-1:#000;--grey-2:#222;--grey-3:#444}
+html,body{background:#fff!important;color:#000!important;color-scheme:only light!important;overflow:visible!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.progress-bar,.navgoat,.footer-v2,.cookie-banner,.up-button,.grand-format,.hero-background,.side-social,.social-share-buttons,.mt-share-sheet,.mt-app-lines,.comment-section,.post-tags,.after-article,.passage,.article-aside,.sidebar-block,aside.section,.blog-side-posts,.mt-lightbox,.mt-quote,.mt-peek,.mt-keys,#mt-update-toast,#mt-app-panel,.mt-chapters,.mt-contents,.mt-cite,.mt-share,.mt-minutes,.mt-print-skip,.w-dyn-empty,iframe,video,audio{display:none!important}
+.section,.container,.page-wrapper,.page-content,.article-hero-container,.hero-intro,.news-hero-div,.news-intro,.news-article-hero{position:static!important;display:block!important;float:none!important;width:auto!important;max-width:none!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;transform:none!important;opacity:1!important;overflow:visible!important;container-type:normal!important;contain:none!important}
+
+.mt-print-head{text-shadow:none!important;display:flex;align-items:flex-end;justify-content:space-between;margin:0 0 9mm;padding:0 0 3.5mm;border-bottom:.75pt solid #151515}
+.mt-print-head img{width:50mm;height:auto;margin:0 0 -1mm -1mm}
+.mt-print-head b{font:700 16pt var(--_tokens---font-title,serif)}
+.mt-print-head span{font:600 8pt "MT News",sans-serif;color:#1d7bbc}
+:is(h1.headline,.headline-paragraph,.article-info,.article-info *,.article-date,.hero-byline-row,.hero-byline-row *,.hero-meta-row *){color:#000!important;text-shadow:none!important;opacity:1!important;transform:none!important;text-align:left!important}
+.hero-meta-row{display:none!important}
+.mt-print-section{margin:0 0 3mm;font:600 8pt/1.3 "MT News",sans-serif;color:#1d7bbc;text-shadow:none}
+.article-info{display:block!important;margin:0 0 3mm!important;padding:0!important;font-size:8pt!important}
+h1.headline{max-width:150mm!important;margin:0 0 5mm!important;padding:0!important;font-size:29pt!important;line-height:1.08!important;letter-spacing:-.01em;text-wrap:balance}
+h1.headline.news-mode{font-size:23pt!important;margin-bottom:3mm!important}
+.headline-paragraph{max-width:140mm!important;margin:0 0 5mm!important;padding:0!important;font-size:13pt!important;line-height:1.42!important;color:#333!important;text-wrap:pretty}
+.hero-byline-row{display:none!important}
+.mt-print-byline{text-shadow:none!important;color:#000!important;margin:0 0 7mm!important;font:600 9pt/1.3 "MT News",sans-serif}
+.mt-print-byline span{font-weight:400;color:#555}
+.news-intro .divider{display:none!important}
+.mt-print-cover,.news-lead-image{display:block!important;width:100%!important;height:92mm!important;max-width:none!important;max-height:none!important;object-fit:cover!important;margin:0 0 8mm!important;border-radius:0!important}
+.news-lead-image{height:62mm!important;object-position:50% 30%}
+
+.post-text{width:auto!important;max-width:none!important;margin:0!important;padding:0!important;color:#000!important}
+.post-text:not(.references),.post-text:not(.references) :is(p,li,blockquote){font-size:10pt!important;line-height:1.5!important;color:#000!important}
+.post-text p{margin:0 0 2.4mm!important;text-align:justify!important;hyphens:auto;orphans:3;widows:3}
+.post-text :is(h2,h3,h4){color:#000!important;break-after:avoid;break-inside:avoid;text-align:left!important;text-wrap:balance}
+.post-text h2{margin:7mm 0 3mm!important;padding:3mm 0 0!important;border-top:.75pt solid #151515;font-size:16pt!important;line-height:1.18!important}
+.post-text h3{margin:5mm 0 1.5mm!important;font-size:12pt!important;line-height:1.25!important}
+.post-text a{color:#000!important;text-decoration:underline;text-decoration-color:#1d7bbc;text-decoration-thickness:.6pt;text-underline-offset:1.5pt}
+.post-text blockquote{margin:4mm 0!important;padding:0 0 0 4mm!important;border-left:1.5pt solid #1d7bbc!important;break-inside:avoid}
+.post-text blockquote p,.post-text .mt-quote-source{text-align:left!important}
+.post-text:not(.references) .mt-quote-source{margin-top:1.5mm!important;font-size:8pt!important;line-height:1.35!important}
+.post-text p.mt-lettrine::first-letter{color:#1d7bbc!important;font-size:42pt!important;line-height:.8!important;margin:1mm 2mm 0 0!important}
+.post-text figure{float:none!important;position:static!important;display:block!important;width:auto!important;max-width:100%!important;margin:2mm 0!important;padding:2mm 0 4mm!important;break-inside:avoid;transform:none!important}
+.post-text figure>div{font-size:0!important;line-height:0!important;width:auto!important;max-width:100%!important;margin:0!important}
+.post-text figure img{position:static!important;display:block!important;width:100%!important;height:auto!important;max-width:100%!important;max-height:120mm!important;object-fit:contain!important;object-position:left top;margin:0!important;border-radius:0!important;transform:none!important;opacity:1!important;background:none!important}
+.post-text figcaption,.mt-gallery figcaption{position:static!important;display:block!important;width:auto!important;min-width:0!important;max-width:none!important;margin:1.6mm 0 0!important;padding:0!important;border:0!important;background:none!important;color:#444!important;font-size:7.8pt!important;line-height:1.38!important;text-align:left!important}
+.mt-gallery{display:grid!important;grid-template-columns:1fr 1fr!important;gap:5mm 4mm!important;width:auto!important;max-width:none!important;height:auto!important;margin:5mm 0!important}
+.mt-gallery__item{position:static!important;width:auto!important;margin:0!important;break-inside:avoid;grid-column:auto!important;grid-row:auto!important}
+.mt-gallery__zoom{all:unset;display:block;font-size:0;line-height:0;aspect-ratio:auto}
+.mt-gallery__item img{display:block;width:100%!important;height:62mm!important;object-fit:cover!important;border-radius:0!important}
+.mt-gallery[data-count="1"]{grid-template-columns:1fr!important}
+.mt-gallery[data-count="1"] img{height:auto!important;max-height:120mm!important;object-fit:contain!important;object-position:left top}
+.divider{display:none!important}
+
+.mt-sources:not(.mt-cite),.mt-sources:not(.mt-cite)>*{display:block!important;border:0!important;margin:0!important;padding:0!important}
+.references{margin:0!important;font-size:7.8pt!important;line-height:1.42!important}
+.references :is(p,li,a,em){font-size:7.8pt!important;line-height:1.42!important;text-align:left!important}
+.references li{break-inside:avoid;margin:0 0 1.2mm!important}
+.references :is(ol,ul){margin:0!important;padding:0 0 0 5mm!important}
+.references-label,.mt-sources>summary{margin:8mm 0 3mm!important;padding:3mm 0 0!important;border:0!important;border-top:.75pt solid #151515!important;color:#000!important;font:700 13pt/1.2 var(--_tokens---font-title,serif)!important;list-style:none;break-after:avoid}
+.mt-sources>summary::after,.mt-sources>summary::marker{content:none!important;display:none!important}
+
+.mt-print-line{margin:8mm 0 0!important;padding:4mm 0 0;border-top:2pt solid #1d7bbc;color:#000;font:8.5pt/1.5 "MT News",sans-serif;break-inside:avoid}
+.mt-print-line b{display:block;margin:0 0 1mm;font:700 11pt/1.3 var(--_tokens---font-title,serif)}
+.mt-print-line p{margin:0;font-size:8.5pt!important}
+.mt-print-line a{color:#1d7bbc!important;text-decoration:none}
+
+/* Two columns, the way a magazine sets a page. Safari breaks printed columns, so it keeps one, at a comfortable width. */
+@supports (not (font:-apple-system-body)){
+.page-content{columns:2;column-gap:7mm;column-fill:auto}
+.post-text figure.mt-print-wide,.mt-gallery,.references-label,.mt-sources>summary,.news-lead-image{column-span:all}
+}
+@supports (font:-apple-system-body){
+.post-text:not(.references),.post-text.references{margin-left:36mm!important}
+.post-text:not(.references),.post-text:not(.references) :is(p,li,blockquote){font-size:10.5pt!important}
+}
