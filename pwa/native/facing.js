@@ -17,17 +17,21 @@
 
   var css = d.createElement('style');
   css.textContent = '.mt-facing{display:none}@media screen and ' + BOOK + '{' +
-    'body>*:not(.mt-facing):not(dialog):not([popover]){max-width:' + LEFT + '}' +
+    'body>*:not(.mt-facing):not(.mt-lightbox):not(dialog):not([popover]){max-width:' + LEFT + '}' +
     '.navgoat{right:auto!important;width:' + LEFT + '!important}' +
     'main.page-wrapper{width:' + LEFT + ';overflow-x:clip}' +
     '.hero-background,.side-social{display:none!important}' +
     '.article-hero.section{background:#151515;height:auto;min-height:0;padding-top:110px}' +
     '.article-hero .hero-intro,.article-hero .headline{max-width:100%!important;width:100%}' +
-    'article.page-content .post-text figure:has(img),article.page-content .mt-gallery{display:none!important}' +
+    'article.page-content .post-text figure:has(img),article.page-content .mt-gallery,article.page-content .news-lead-image{display:none!important}' +
     '.mt-facing{display:block;position:fixed;z-index:3;top:0;bottom:0;left:env(viewport-segment-left 1 0);width:env(viewport-segment-width 1 0);background:#151515;color:#ebe5db;overflow:hidden}' +
     '.mt-plate{position:absolute;inset:0;display:flex;overflow:auto hidden;scroll-snap-type:x mandatory;scrollbar-width:none;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}' +
     '.mt-plate.on{opacity:1;visibility:visible;transition:opacity .35s}' +
     '.mt-plate figure{flex:0 0 100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:14px;margin:0;padding:24px;scroll-snap-align:center}' +
+    '.mt-plate:not(.on) button{visibility:hidden}.mt-plate.many figure{flex-basis:90%;padding:24px 10px}' +
+    '.mt-facing .mt-plate figcaption i{display:block;margin-bottom:4px;font-style:normal;font-weight:600;color:#ebe5db}' +
+    '.mt-quote.low,.mt-said,.mt-print-note{left:calc(' + LEFT + ' / 2)!important}' +
+    '.mt-keys,.mt-dates,#mt-app-panel{left:env(viewport-segment-left 1 0);right:0;max-width:calc(env(viewport-segment-width 1 0) - 24px)}' +
     '.mt-plate button{all:unset;display:flex;min-height:0;cursor:zoom-in}.mt-plate button:focus-visible{outline:2px solid #f8db5a;outline-offset:3px}' +
     '.mt-plate img{display:block;width:100%;height:auto;max-height:100%;object-fit:contain;border-radius:2px}' +
     '.mt-plate.cover figure{padding:0}.mt-plate.cover img{height:100vh;max-height:none;object-fit:cover;border-radius:0}' +
@@ -35,12 +39,10 @@
     'article.page-content .mt-contents,article.page-content .mt-tr{width:auto!important;margin-left:17px!important;margin-right:17px!important;max-width:none}' +
     '.up-button{right:calc(100vw - ' + LEFT + ' + 12px)!important}' +
     '}@media (prefers-reduced-motion:reduce){.mt-plate,.mt-plate.on{transition:none}}';
-  d.head.appendChild(css);
 
   var page = d.createElement('aside');
   page.className = 'mt-facing';
   page.setAttribute('aria-label', EN ? 'Pictures' : 'Images');
-  d.body.appendChild(page);
 
   function shown(node) {
     while (node && !node.getClientRects().length) node = node.previousElementSibling || node.parentElement;
@@ -50,6 +52,26 @@
   function placeOf(node) {
     var before = shown(node.previousElementSibling || node.parentElement);
     return before ? before.getBoundingClientRect()[before.contains(node) ? 'top' : 'bottom'] : 0;
+  }
+  /* The last words before a picture. Pictures with none between them share one plate. */
+  var PICTURE = '.mt-gallery, figure';
+  function wordy(node) {
+    return !(node.matches(PICTURE) && node.querySelector('img')) &&
+      (/[^\s\u200b-\u200d\ufeff]/.test(node.textContent) || !!node.querySelector('iframe, video, img, hr'));
+  }
+  function lastWords(node) {
+    for (var child = node.lastElementChild; child; child = child.previousElementSibling) {
+      if (wordy(child)) return lastWords(child);
+    }
+    return node;
+  }
+  function wordsBefore(node) {
+    for (; node && node !== article; node = node.parentElement) {
+      for (var prev = node.previousElementSibling; prev; prev = prev.previousElementSibling) {
+        if (wordy(prev)) return lastWords(prev);
+      }
+    }
+    return article;
   }
   function picture(img, words, press) {
     var figure = d.createElement('figure');
@@ -62,6 +84,8 @@
       holder = d.createElement('button');
       holder.type = 'button';
       holder.addEventListener('click', function () { press.click(); });
+      /* The viewer gives the focus back to the picture in the text, which is hidden here. */
+      press.focus = function (how) { HTMLElement.prototype.focus.call(book.matches ? holder : press, how); };
       figure.appendChild(holder);
     }
     holder.appendChild(copy);
@@ -75,11 +99,17 @@
 
   var plates = [];
   function plate(place, figures) {
+    var last = plates[plates.length - 1];
+    var words = place && wordsBefore(place);
+    if (last && last.place && last.words === words) {
+      figures.forEach(function (figure) { last.node.appendChild(figure); });
+      return last.node;
+    }
     var node = d.createElement('div');
     node.className = 'mt-plate';
     figures.forEach(function (figure) { node.appendChild(figure); });
     page.appendChild(node);
-    plates.push({ place: place, node: node });
+    plates.push({ place: place, words: words, node: node });
     return node;
   }
   function load(at) {
@@ -92,7 +122,8 @@
 
   var hero = d.querySelector('.hero-image');
   var cover = hero && /url\("?([^")]+)"?\)/.exec(w.getComputedStyle(hero).backgroundImage);
-  if (cover) plate(null, [picture({ src: cover[1], alt: '' }, null, null)]).className += ' cover';
+  var lead = cover ? { src: cover[1], alt: '' } : article.querySelector('.news-lead-image');
+  if (lead) plate(null, [picture(lead, null, null)]).className += ' cover';
   [].forEach.call(article.querySelectorAll('.post-text figure, .mt-gallery'), function (node) {
     if (node.parentElement.closest('figure, .mt-gallery')) return;
     var all = node.matches('.mt-gallery') ? [].slice.call(node.querySelectorAll('figure')) : [node];
@@ -103,7 +134,29 @@
     if (figures.length) plate(node, figures);
   });
   if (!plates.length) return;
+  plates.forEach(function (one) {
+    var figures = one.node.children;
+    if (figures.length < 2) return;
+    one.node.className += ' many';
+    [].forEach.call(figures, function (figure, i) {
+      var line = figure.querySelector('figcaption') || figure.appendChild(d.createElement('figcaption'));
+      line.count = (i + 1) + ' / ' + figures.length;
+    });
+  });
+  d.head.appendChild(css);
+  d.body.appendChild(page);
 
+  /* Read again each time: a translation changes the words in the text. */
+  function caption(at) {
+    [].forEach.call(plates[at].node.querySelectorAll('figcaption'), function (line) {
+      var words = line.source ? line.source.textContent : '';
+      if (line.said === words) return;
+      line.said = words;
+      line.textContent = '';
+      if (line.count) line.appendChild(d.createElement('i')).textContent = line.count;
+      line.appendChild(d.createTextNode(words));
+    });
+  }
   var now = -1;
   var waiting = 0;
   function show() {
@@ -112,17 +165,18 @@
     var line = w.innerHeight * 0.55;
     var at = 0;
     for (var i = 1; i < plates.length && placeOf(plates[i].place) < line; i++) at = i;
-    if (at === now) return;
+    if (at === now) { caption(at); return; }
     if (now >= 0) plates[now].node.classList.remove('on');
     now = at;
     load(at);
     load(at + 1);
-    [].forEach.call(plates[at].node.querySelectorAll('figcaption'), function (words) { words.textContent = words.source.textContent; });
+    caption(at);
     plates[at].node.classList.add('on');
   }
   function soon() { if (!waiting) waiting = w.requestAnimationFrame(show); }
   w.addEventListener('scroll', soon, { passive: true });
   w.addEventListener('resize', soon);
   if (book.addEventListener) book.addEventListener('change', soon);
+  new MutationObserver(soon).observe(article, { childList: true, characterData: true, subtree: true });
   show();
 })(window, document);
