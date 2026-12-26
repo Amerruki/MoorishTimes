@@ -885,7 +885,11 @@
     tabs.appendChild(close);
     panel.appendChild(tabs);
     panel.appendChild(body);
-    panel.addEventListener('click', function (e) { if (e.target === panel) panel.close(); });
+    /* The menu behind closes on any click outside it: clicks in the panel stay in the panel. */
+    panel.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (e.target === panel) panel.close();
+    });
     panel.addEventListener('close', renderLines);
     document.body.appendChild(panel);
     select(which);
