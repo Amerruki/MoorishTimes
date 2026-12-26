@@ -1085,6 +1085,15 @@
     };
   }
 
+  // ── A screen that folds like a book: the text on one side, its pictures on the other ──
+  // The file is fetched the first time the screen is held half open.
+  function facing() {
+    var book = w.matchMedia('(horizontal-viewport-segments: 2)');
+    var bring = part('facing');
+    if (book.matches) return bring();
+    book.addEventListener('change', bring, { once: true });
+  }
+
   // ── The dates of Moroccan history, in the reader's own calendar ──
   function days() {
     var passage = d.querySelector('.passage'), box = null;
@@ -1163,6 +1172,7 @@
     ['aside', function () { return article && 'documentPictureInPicture' in w && media('(hover: hover) and (min-width: 992px)'); }, aside],
     ['ahead', function () { return w.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'); }, ahead],
     ['translate', function () { return article && 'Translator' in w; }, part('translate')],
+    ['facing', function () { return article && w.matchMedia && w.matchMedia('(horizontal-viewport-segments: 2)').media !== 'not all'; }, facing],
     ['back', function () { return article && 'CloseWatcher' in w; }, back],
     ['days', function () { return d.querySelector('.passage') && !/\/passages\//.test(location.pathname) && 'HTMLDialogElement' in w; }, days]
   ];
