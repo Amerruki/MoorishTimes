@@ -147,7 +147,7 @@
     '.mt-star div{position:relative;aspect-ratio:1}.mt-star div>*{position:absolute;inset:0;width:100%;height:100%}' +
     '.mt-star img.still{object-fit:contain}.mt-star canvas{opacity:0;cursor:grab;touch-action:pan-y;border-radius:4px}.mt-star canvas:active{cursor:grabbing}' +
     '.mt-star canvas:focus-visible{outline:2px solid #1d7bbc;outline-offset:2px}.mt-star .on canvas{opacity:1}.mt-star .on .still{visibility:hidden}' +
-    '.mt-star a{display:inline-block;margin-top:8px}.mt-star a img{display:block;width:190px;height:44px}@media print{.mt-star canvas,.mt-star a{display:none}}';
+    '.mt-star a{display:inline-block;margin-top:8px}.mt-star a img{display:block;width:204px;height:44px}@media print{.mt-star canvas,.mt-star a{display:none}}';
   d.head.appendChild(css);
 
   var figure = d.createElement('figure');
@@ -173,7 +173,7 @@
     link.href = '/pwa/native/star.usdz';
     var label = d.createElement('img');
     label.alt = words;
-    label.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="190" height="44" viewBox="0 0 190 44"><rect width="190" height="44" rx="3" fill="#1d7bbc"/><g fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><path d="M27 13l8 4.500v9L27 31l-8-4.500v-9z"/><path d="M19 17.500l8 4.500 8-4.500M27 22v9"/></g><text x="46" y="27.500" fill="#fff" font-family="-apple-system,system-ui,sans-serif" font-size="15" font-weight="600">' + words + '</text></svg>');
+    label.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="204" height="44" viewBox="0 0 204 44"><rect width="204" height="44" rx="3" fill="#1d7bbc"/><g fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><path d="M27 13l8 4.500v9L27 31l-8-4.500v-9z"/><path d="M19 17.500l8 4.500 8-4.500M27 22v9"/></g><text x="46" y="27.500" fill="#fff" font-family="-apple-system,system-ui,sans-serif" font-size="15" font-weight="600">' + words + '</text></svg>');
     link.appendChild(label);
     figure.appendChild(link);
   }
