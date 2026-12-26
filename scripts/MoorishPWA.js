@@ -1,4 +1,4 @@
-// MoorishPWA v2.2: alerts, resume reading, and the installed site's own controls.
+// MoorishPWA v3.0: alerts, resume reading, and the installed site's own controls.
 //
 //   Every browser    one line at the top of an article left halfway takes the
 //                    reader back to it. The place stays on the device.
@@ -12,7 +12,9 @@
 //                    in the menu, a way back beside it, a front page that renews
 //                    itself after half an hour away. Except on iPhone and iPad, the
 //                    latest articles are kept for offline and the icon counts the
-//                    pieces announced since the last visit.
+//                    pieces announced since the last visit. A subject or section page
+//                    can be kept whole. On a computer the header runs to the top edge,
+//                    window buttons included.
 //
 // The app icon's shortcuts open /pwa/go/<name>, which the mt-pwa worker answers. Two of
 // them come back here, as #mes-signets and #reprendre on the front page.
@@ -26,7 +28,7 @@
 
   if (!/(^|\.)moorishtimes\.com$/.test(location.hostname)) return;
   var standalone =
-    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone), (display-mode: window-controls-overlay)').matches) ||
     window.navigator.standalone === true;
   var ua = navigator.userAgent || '';
   var isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
@@ -37,6 +39,8 @@
 
   var EN = location.pathname === '/en' || location.pathname.indexOf('/en/') === 0;
   var PIECE = /^(?:\/en)?\/(articles|news)\/[^/]+$/.exec(location.pathname);
+  var SUBJECT = /^(?:\/en)?\/(?:tags|cat)\/[^/]+$/.test(location.pathname);
+  var SUBJECT_SIZE = 20;
   var API = location.origin + '/app-api/v1';
   var LS_ALERTS = 'mt-alerts';
   var LS_SYNCED = 'mt-push-synced-at';
@@ -55,6 +59,7 @@
         denied: 'Notifications are blocked in your browser settings.',
         noPush: 'Alerts are not supported in this browser.',
         later: 'Read later', keep: 'Save', keeping: 'Saving\u2026', kept: 'Saved, readable offline', keptOnly: 'Saved', remove: 'Remove', removed: 'Removed',
+        whole: 'Keep these articles for offline', wholeOn: 'Articles saved, readable offline', coming: 'Downloading\u2026', cancel: 'Cancel',
         stopped: 'You stopped at \u201c', stoppedEnd: '\u201d', stoppedPlain: 'You left this article halfway', resume: 'Resume',
         install: 'Install The Moorish Times', dock: 'On your Mac: File \u203a Add to Dock', back: 'Back', saved: 'My bookmarks', alerts: 'Alerts', close: 'Close',
         all: 'Everything', articles: 'Articles', news: 'News', featured: 'Front page',
@@ -70,6 +75,7 @@
         denied: 'Les notifications sont bloqu\u00e9es dans les r\u00e9glages du navigateur.',
         noPush: 'Les alertes ne sont pas prises en charge par ce navigateur.',
         later: 'Lire plus tard', keep: 'Garder', keeping: 'Un instant\u2026', kept: 'Gard\u00e9, lisible hors ligne', keptOnly: 'Gard\u00e9', remove: 'Retirer', removed: 'Retir\u00e9',
+        whole: 'Garder ces articles hors ligne', wholeOn: 'Articles gard\u00e9s, lisibles hors ligne', coming: 'T\u00e9l\u00e9chargement\u2026', cancel: 'Annuler',
         stopped: 'Vous en \u00e9tiez \u00e0 \u00ab\u00a0', stoppedEnd: '\u00a0\u00bb', stoppedPlain: 'Vous aviez commenc\u00e9 cet article', resume: 'Reprendre',
         install: 'Installer The Moorish Times', dock: 'Sur votre Mac: Fichier \u203a Ajouter au Dock', back: 'Retour', saved: 'Mes signets', alerts: 'Alertes', close: 'Fermer',
         all: 'Tout', articles: 'Articles', news: 'Actualit\u00e9s', featured: '\u00c0 la une',
@@ -112,6 +118,8 @@
     '.mt-app-line button.mt-go{padding:0 22px;border-radius:3px;margin:2px 0 8px}' +
     '.mt-app-line button:focus-visible,.mt-app-row:focus-visible,#mt-app-panel :focus-visible{outline:2px solid var(--pacha-blue,#1d7bbc);outline-offset:2px}' +
     '@media (max-width:624px){article.page-content .mt-app-lines{margin-right:var(--mt-app-side,17px);margin-left:var(--mt-app-side,17px)}article.news-article .mt-app-lines{--mt-app-side:9px}}' +
+    '.mt-app-lines.mt-app-subject{width:100%;max-width:1344px;margin:8px auto 36px;padding:0 32px;--mt-line:rgba(255,255,255,.18);--mt-link:#6cb6ea}.mt-app-subject .mt-app-line{color:#ebe5db}.mt-app-subject svg{color:#a79b8e}' +
+    '@media (max-width:767px){.mt-app-lines.mt-app-subject{padding:0 16px}}@media (min-width:992px){.has-years+.mt-app-lines.mt-app-subject{padding-left:164px}}' +
     '.mt-app-rows{display:flex;flex-direction:column;align-items:flex-start;clear:both}' +
     '.nav-menu .mt-app-rows{border-top:1px solid rgba(255,255,255,.18);margin:14px 0 0;padding:8px 0}' +
     '.mt-app-rows:empty{display:none}' +
@@ -144,6 +152,14 @@
     '#mt-app-panel .mt-saved a{flex:1;color:#ebe5db;font-weight:600;line-height:20px;text-decoration:none}' +
     '#mt-app-panel .mt-saved small{display:block;color:#a79b8e;font-size:13px;font-weight:400}' +
     '#mt-app-panel .mt-saved button{min-width:44px;min-height:44px;border:0;background:none;color:#bdb6ab;font:600 13px/20px var(--_tokens---font-reading,sans-serif);cursor:pointer}' +
+    '@media (display-mode:window-controls-overlay){' +
+    '.navgoat{-webkit-app-region:drag;app-region:drag}' +
+    '.navgoat :is(a,button,input,form,.w-nav-menu,.w-nav-button,.w-dropdown-toggle,.w-dropdown-list){-webkit-app-region:no-drag;app-region:no-drag}' +
+    '.navgoat .nav-container{box-sizing:border-box;max-width:none;width:auto;margin-left:max(0px,env(titlebar-area-x,0px) - 20px);' +
+    'margin-right:max(0px,100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,100vw) - 20px)}' +
+    '.navgoat>.mt-app-back{margin-left:max(0px,env(titlebar-area-x,0px) - 20px)}' +
+    '.mt-lightbox.active,dialog[open],[popover]:popover-open,.cookie-banner,#mt-update-toast{-webkit-app-region:no-drag;app-region:no-drag}' +
+    '.mt-lightbox .mt-lightbox__close{top:calc(env(titlebar-area-height,0px) + 12px)}}' +
     '#mt-update-toast{position:fixed;z-index:1001;left:50%;transform:translateX(-50%);bottom:74px;' +
     ' display:flex;align-items:center;gap:14px;background:#151515;color:#fff;border:1px solid rgba(255,255,255,.22);' +
     ' border-radius:3px;box-shadow:0 8px 32px rgba(0,0,0,.5);padding:12px 14px 12px 18px;font-size:14px;' +
@@ -518,6 +534,141 @@
     return line;
   }
 
+  // ---- a whole subject, on its page ---------------------------------------------
+  function piecesIn(root) {
+    var out = [];
+    Array.prototype.forEach.call(root.querySelectorAll('.list-front.list-articles a[href]'), function (a) {
+      var url = new URL(a.getAttribute('href'), location.href);
+      var path = url.pathname.replace(/\/+$/, '');
+      if (url.origin === location.origin && /^(?:\/en)?\/articles\/[^/]+$/.test(path) && out.indexOf(path) === -1) out.push(path);
+    });
+    return out;
+  }
+  function nextPage(root) {
+    var next = root.querySelector('.list-front.list-articles .w-pagination-next[href]');
+    return next && next.getAttribute('href');
+  }
+  function subjectPieces() {
+    function more(root, found) {
+      piecesIn(root).forEach(function (path) { if (found.indexOf(path) === -1) found.push(path); });
+      var next = found.length < SUBJECT_SIZE && nextPage(root);
+      if (!next) return Promise.resolve(found.slice(0, SUBJECT_SIZE));
+      return fetch(new URL(next, location.href)).then(function (r) {
+        if (!r.ok) throw new Error('page ' + r.status);
+        return r.text();
+      }).then(function (html) { return more(new DOMParser().parseFromString(html, 'text/html'), found); });
+    }
+    return more(document, []);
+  }
+
+  function mountSubject() {
+    var list = SUBJECT && document.querySelector('.list-front.list-articles');
+    if (!list || !hasWorker || !('indexedDB' in window)) return;
+    var here = piecesIn(document);
+    if (here.length < 2 || document.querySelector('.list-front.list-articles .w-pagination-previous[href]')) return;
+    var path = location.pathname;
+    var host = el('div', 'mt-app-lines mt-app-subject');
+    var line = el('div', 'mt-app-line');
+    host.appendChild(line);
+    list.parentNode.insertBefore(host, list.nextSibling);
+    var id = 'mt-subject:' + path;
+
+    var ours = false;
+    var job = null;
+    var focused = false;
+    function draw(state, note) {
+      var focus = line.contains(document.activeElement) || (focused && document.activeElement === document.body);
+      clearChildren(line);
+      line.classList.toggle('mt-is-on', state === 'on');
+      line.appendChild(bookmarkIcon());
+      var words = note || (state === 'on' ? T.wholeOn : state === 'coming' ? T.coming : T.whole);
+      var text = el('span', null, words);
+      text.setAttribute('role', 'status');
+      line.appendChild(text);
+      if (!state && !note && !nextPage(document)) text.textContent = words + ' (' + here.length + ')';
+      var act = state === 'coming' && job ? button(T.cancel, function () { job.abort(); }) : button(state === 'on' ? T.remove : T.keep, state === 'on' ? drop : keep);
+      act.disabled = state === 'coming' && !job;
+      /* Kept one by one by hand: this line did not keep them, so it does not take them away. */
+      if (state !== 'on' || ours) line.appendChild(act);
+      if (!state && ours) line.appendChild(button(T.remove, drop));
+      focused = focus && act.disabled;
+      if (focus) act.focus({ preventScroll: true });
+    }
+    function downloading() {
+      return navigator.serviceWorker.getRegistration().then(function (reg) {
+        return reg && reg.backgroundFetch ? reg.backgroundFetch.get(id) : null;
+      }).then(function (found) { job = found && !found.result ? found : null; }).catch(function () { job = null; });
+    }
+    function refresh() {
+      return Promise.all([allBookmarks(), downloading()]).then(function (both) {
+        var kept = both[0].filter(function (b) { return b.offlineAt; }).map(function (b) { return b.url; });
+        ours = both[0].some(function (b) { return b.subject === path; });
+        draw(job ? 'coming' : here.every(function (p) { return kept.indexOf(p) !== -1; }) ? 'on' : '');
+      });
+    }
+    function keep() {
+      draw('coming');
+      navigator.serviceWorker.ready.then(function (reg) {
+        var paths = [];
+        return subjectPieces().then(function (found) {
+          paths = found;
+          return askWorker({ type: 'MT_SUBJECT', subject: path, paths: paths, background: !!reg.backgroundFetch }, reg.backgroundFetch ? 60000 : 600000);
+        }).then(function (answer) {
+          if (!answer || !answer.ok) throw new Error('refused');
+          if (!answer.files) return settle();
+          var requests = answer.files.map(function (u) { return new Request(u, { mode: 'cors', credentials: 'omit' }); });
+          var started = reg.backgroundFetch.fetch(id, requests, {
+            title: (document.querySelector('h1') || {}).textContent || 'The Moorish Times',
+            icons: [{ src: '/pwa/icons/icon-192-v3.png', sizes: '192x192', type: 'image/png' }],
+          });
+          var silent = new Promise(function (resolve, reject) { setTimeout(reject, 8000, new Error('silent')); });
+          return Promise.race([started, silent]).then(refresh, function () {
+            var found = downloading().then(function () { return job; });
+            return Promise.race([found, new Promise(function (resolve) { setTimeout(resolve, 2000, null); })]).then(function (running) {
+              /* Already on its way, from another window. */
+              if (running) return refresh();
+              /* The system refused the background download, or never answered: keep them from here. */
+              return askWorker({ type: 'MT_SUBJECT', subject: path, paths: paths, background: false }, 600000).then(settle);
+            });
+          });
+        });
+        /* The twenty latest: what an earlier visit kept and is no longer among them makes room. */
+        function settle() {
+          return allBookmarks().then(function (all) {
+            return Promise.all(all.filter(function (b) { return b.subject === path && paths.indexOf(b.url) === -1; }).map(function (b) { return forget(b.url); }));
+          }).then(refresh);
+        }
+      }).catch(function () { draw('', T.failed); });
+    }
+    function drop() {
+      allBookmarks().then(function (all) {
+        return Promise.all(all.filter(function (b) { return b.subject === path; }).map(function (b) { return forget(b.url); }));
+      }).then(refresh);
+    }
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'MT_KEPT') refresh();
+    });
+    refresh();
+  }
+
+  // ---- the title bar, on a computer -----------------------------------------------
+  /* The window buttons sit on a patch the system paints in the page's theme colour: it takes the
+     header's. */
+  function matchTitleBar() {
+    var overlay = window.matchMedia && window.matchMedia('(display-mode: window-controls-overlay)');
+    var meta = document.querySelector('meta[name="theme-color"]');
+    var nav = document.querySelector('.navgoat');
+    if (!overlay || !meta || !nav) return;
+    var usual = meta.content;
+    function paint() {
+      var c = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(getComputedStyle(nav).backgroundColor);
+      meta.content = overlay.matches && c && (c[4] === undefined || +c[4] > 0) ? 'rgb(' + [c[1], c[2], c[3]].join(',') + ')' : usual;
+    }
+    overlay.addEventListener('change', paint);
+    new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    paint();
+  }
+
   // ---- resume reading -------------------------------------------------------
   function readingBlocks() {
     var out = [];
@@ -722,12 +873,25 @@
     }
     clearChildren(lines);
     if (canPush && Notification.permission !== 'denied') lines.appendChild(alertLine(PIECE[1] === 'articles'));
-    if (installed && 'indexedDB' in window) lines.appendChild(laterLine());
+    if ((installed || keeps) && 'indexedDB' in window) lines.appendChild(laterLine());
   }
 
   /* A choice being made stays on the screen. */
   function redrawLines() {
     if (lines && !lines.querySelector('.mt-chips')) renderLines();
+  }
+
+  /* An alert's own button can keep a piece in a browser where the site is not installed: that
+     reader gets the list and the button too. */
+  var keeps = false;
+  function checkKeeps() {
+    if (installed || !canPush || Notification.permission !== 'granted' || !('indexedDB' in window)) return;
+    allBookmarks().then(function (all) {
+      if (!all.length === !keeps) return;
+      keeps = all.length > 0;
+      renderRows();
+      redrawLines();
+    }).catch(function () { /* private window */ });
   }
 
   var rowHosts = [];
@@ -755,8 +919,8 @@
         }, 'mt-app-row'));
       }
       if (inDockMenu && host.parentNode.tagName === 'FOOTER') host.appendChild(el('p', 'mt-app-note', T.dock));
+      if (installed || keeps) host.appendChild(button(T.saved, function () { openPanel('saved'); }, 'mt-app-row'));
       if (installed) {
-        host.appendChild(button(T.saved, function () { openPanel('saved'); }, 'mt-app-row'));
         if (canPush) host.appendChild(button(T.alerts, function () { openPanel('alerts'); }, 'mt-app-row'));
       }
     });
@@ -947,6 +1111,13 @@
     renderRows();
     renderLines();
     syncAlerts();
+    checkKeeps();
+    if (hasWorker) {
+      navigator.serviceWorker.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'MT_KEPT') { checkKeeps(); redrawLines(); }
+      });
+      navigator.serviceWorker.startMessages();
+    }
     window.addEventListener('storage', function (e) { if (e.key === LS_ALERTS) redrawLines(); });
     window.addEventListener('pageshow', function (e) { if (e.persisted) redrawLines(); });
     if (!installed) return;
@@ -959,7 +1130,9 @@
       navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(function () {});
       /* An iPhone does not say whether it is on mobile data, and four articles weigh 10 MB. */
       if (!isIOS) keepEdition();
+      mountSubject();
     }
+    matchTitleBar();
   }
   function ready() {
     if (document.readyState === 'complete') boot();

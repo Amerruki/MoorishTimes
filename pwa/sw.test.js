@@ -329,3 +329,163 @@ test('an alert still shows where the icon cannot carry a number', async function
   await sw.fire('push', { data: null });
   assert.equal(alerts, 2);
 });
+
+test('an alert carries the cover and its two buttons, and only for a piece', async function () {
+  var sw = boot(async function () {});
+  var shown = [];
+  sw.context.self.registration = { showNotification: async function (title, options) { shown.push(options); } };
+  var push = function (data) { return sw.fire('push', { data: { json: function () { return data; } } }); };
+  await push({ title: 'x', url: ORIGIN + '/en/articles/un', locale: 'en', image: CDN + 'c.webp' });
+  await push({ title: 'x', url: '/', image: 'javascript:1' });
+  assert.equal(shown[0].image, CDN + 'c.webp');
+  assert.deepEqual([...shown[0].actions].map(function (a) { return a.title; }), ['Read', 'Save']);
+  assert.equal(shown[1].image, undefined);
+  assert.equal(shown[1].actions, undefined);
+});
+
+test('a piece kept from an alert is listed by the system, and leaves with it', async function () {
+  var sw = boot(site({}));
+  sw.context.indexedDB = store();
+  var shown = [];
+  var listed = {};
+  sw.context.self.registration = {
+    showNotification: async function (title, options) { shown.push(options.body); },
+    index: { add: async function (item) { listed[item.id] = item; }, delete: async function (id) { delete listed[id]; } },
+  };
+  var keep = function (url) {
+    return sw.fire('notificationclick', { action: 'keep', notification: { title: 'x', tag: 't', data: { url: ORIGIN + url, locale: 'fr' }, close: function () {} } });
+  };
+  await keep('/articles/un');
+  await keep('/articles/absent');
+  assert.match(shown[0], /^Gard/);
+  assert.match(shown[1], /^Impossible/);
+  assert.deepEqual(sw.opened, []);
+  assert.deepEqual(Object.keys(listed), ['/articles/un']);
+  assert.deepEqual(Object.keys(sw.context.indexedDB.rows), ['/articles/un']);
+  await sw.fire('contentdelete', { id: '/articles/un' });
+  assert.equal((await sw.caches.keys()).indexOf('moorish-saved:/articles/un'), -1);
+  assert.deepEqual(Object.keys(sw.context.indexedDB.rows), []);
+});
+
+function store() {
+  var rows = {};
+  return {
+    rows: rows,
+    open: function () {
+      var request = {};
+      setImmediate(function () {
+        request.result = {
+          close: function () {},
+          transaction: function () {
+            var work = {
+              objectStore: function () {
+                return {
+                  put: function (row) { rows[row.url] = JSON.parse(JSON.stringify(row)); },
+                  delete: function (url) { delete rows[url]; },
+                  getAll: function () { var q = {}; setImmediate(function () { q.result = Object.keys(rows).map(function (k) { return rows[k]; }); q.onsuccess(); }); return q; },
+                  get: function (url) { var q = {}; setImmediate(function () { q.result = rows[url]; q.onsuccess(); }); return q; },
+                };
+              },
+            };
+            setTimeout(function () { if (work.oncomplete) work.oncomplete(); }, 5);
+            return work;
+          },
+        };
+        request.onsuccess();
+      });
+      return request;
+    },
+  };
+}
+
+test('a subject downloads in the background and is put together at the end, by hand elsewhere', async function () {
+  var asked = [];
+  var answer = site({});
+  var sw = boot(async function (address) { asked.push(address); return answer(address); });
+  sw.context.indexedDB = store();
+  sw.context.indexedDB.rows['/articles/deux'] = { url: '/articles/deux', title: 'Deux', savedAt: 5 };
+  sw.context.indexedDB.rows['/articles/vieux'] = { url: '/articles/vieux', title: 'Vieux', savedAt: 1, subject: '/tags/x' };
+  await sw.caches.open('moorish-saved:/articles/vieux');
+  var plan = await sw.ask({ type: 'MT_SUBJECT', subject: '/tags/x', background: true, paths: ['/articles/un', '/articles/deux', '/articles/absent', 'https://evil.example/', 7] });
+  assert.equal(plan.id, 'mt-subject:/tags/x');
+  assert.equal(plan.files.length, 4);
+  assert.deepEqual((await sw.caches.keys()), ['moorish-saved:/articles/vieux', 'moorish-pending']);
+  asked.length = 0;
+  await sw.fire('backgroundfetchsuccess', { registration: { id: plan.id, match: async function (u) {
+    return u.indexOf('one.webp') === -1 ? { responseReady: Promise.resolve(new Response('bg')) } : undefined;
+  } } });
+  assert.deepEqual(asked.filter(function (u) { return u.indexOf(CDN) === 0; }), [CDN + 'one.webp', CDN + 'one.webp']);
+  assert.equal(await (await sw.caches.match(CDN + 'site.css')).text(), 'bg');
+  assert.equal(sw.context.indexedDB.rows['/articles/un'].subject, '/tags/x');
+  assert.equal(sw.context.indexedDB.rows['/articles/deux'].subject, undefined);
+  assert.equal(sw.context.indexedDB.rows['/articles/deux'].savedAt, 5);
+  assert.equal(sw.context.indexedDB.rows['/articles/vieux'], undefined);
+  assert.equal((await sw.caches.keys()).indexOf('moorish-saved:/articles/vieux'), -1);
+  assert.equal(await sw.caches.match('/pwa/pending?id=mt-subject%3A%2Ftags%2Fx'), undefined);
+
+  var plain = boot(site({}));
+  plain.context.indexedDB = store();
+  assert.deepEqual({ ...(await plain.ask({ type: 'MT_SUBJECT', subject: '/tags/x', paths: ['/articles/un', '/articles/deux'] })) }, { ok: true });
+  assert.equal(Object.keys(plain.context.indexedDB.rows).length, 2);
+  assert.equal(await plain.ask({ type: 'MT_SUBJECT', subject: '/evil', paths: ['/articles/un'] }), undefined);
+});
+
+test('a subject that ran out of room leaves nothing behind, and the next try keeps it whole', async function () {
+  var sw = boot(site({}));
+  sw.context.indexedDB = store();
+  var full = true;
+  var open = sw.caches.open;
+  sw.caches.open = async function (name) {
+    var cache = await open(name);
+    var put = cache.put;
+    cache.put = async function (r, res) {
+      if (full && name.indexOf('moorish-saved:') === 0 && String(r).indexOf('/articles/') === 0) throw new Error('QuotaExceededError');
+      return put(r, res);
+    };
+    return cache;
+  };
+  var want = { type: 'MT_SUBJECT', subject: '/tags/x', paths: ['/articles/un', '/articles/deux'] };
+  assert.notEqual(((await sw.ask(want)) || {}).ok, true);
+  assert.deepEqual((await sw.caches.keys()).filter(function (k) { return k.indexOf('moorish-saved:') === 0; }), []);
+  full = false;
+  assert.equal((await sw.ask(want)).ok, true);
+  assert.equal(Object.keys(sw.context.indexedDB.rows).length, 2);
+  delete sw.context.indexedDB.rows['/articles/un'];
+  assert.equal((await sw.ask(want)).ok, true);
+  assert.ok(sw.context.indexedDB.rows['/articles/un']);
+});
+
+test('an update sweeps a saved piece whose page never arrived', async function () {
+  var sw = boot(site({}));
+  await (await sw.caches.open('moorish-saved:/articles/a')).put(CDN + 'one.webp', new Response('x'));
+  await (await sw.caches.open('moorish-saved:/articles/b')).put('/articles/b', new Response('x'));
+  await sw.fire('activate', {});
+  assert.deepEqual(await sw.caches.keys(), ['moorish-saved:/articles/b']);
+});
+
+test('an alert with a broken address, or options the system refuses, is still shown', async function () {
+  var sw = boot(site({}));
+  var seen = [];
+  sw.context.self.registration = { showNotification: async function (title, o) { seen.push(o); if (o.actions) throw new TypeError('no'); } };
+  await sw.fire('push', { data: { json: function () { return { title: 'a', url: 'https://' }; } } });
+  assert.equal(seen[0].data.url, '/');
+  await sw.fire('push', { data: { json: function () { return { title: 'b', url: '/articles/un' }; } } });
+  assert.equal(seen.length, 3);
+  assert.equal(seen[2].data.url, '/articles/un');
+});
+
+test('the Windows widget gets the card and the three latest articles of its edition', async function () {
+  var items = ['a', 'b', 'c', 'd'].map(function (s) { return { slug: s, slugEn: s === 'a' ? null : s + '-en', titleFr: s, titleEn: s + '!', summaryFr: 'r', thumb: CDN + s }; });
+  var sw = boot(async function (address) {
+    return address.endsWith('latest.json') ? new Response('{"type":"AdaptiveCard"}') : new Response(JSON.stringify({ items: items }));
+  });
+  var sent = {};
+  sw.context.self.widgets = {
+    getByTag: async function (tag) { return { definition: { tag: tag }, instances: tag === 'latest-en' ? [1] : [] }; },
+    updateByTag: async function (tag, payload) { sent[tag] = JSON.parse(payload.data); },
+  };
+  await sw.fire('widgetinstall', { widget: { definition: { tag: 'latest-fr' }, instances: [1] } });
+  assert.deepEqual(sent['latest-fr'].more.map(function (i) { return i.title; }), ['b', 'c']);
+  await sw.fire('periodicsync', { tag: 'latest-en' });
+  assert.equal(sent['latest-en'].lead.url, ORIGIN + '/en/articles/b-en?utm_source=pwa&utm_medium=widget');
+});

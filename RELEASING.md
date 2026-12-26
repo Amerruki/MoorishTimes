@@ -41,6 +41,8 @@ In the manifests, Android takes the smallest maskable icon that is large enough.
 
 Safari wants the opposite: a Mac puts the largest maskable icon in the Dock. The worker sends it `manifest.<language>.safari.webmanifest`, the same file with other icons. Change both files of a language together; `node --test pwa/manifest.test.js` compares them.
 
+The manifests also carry what only an installed copy uses. `share_target` opens `pwa/tip.html`, a short form whose answer the same worker hands to the newsroom's inbox. `display_override` puts the header in the title bar on a computer. `widgets` is the Windows 11 widget: its card is `pwa/widgets/latest.json`, its data comes from `widgetData` in `sw.js`, and `pwa/screenshots/widget-*.png` are its previews, 300 by 304 at twice the size.
+
 What an iPhone or a Mac copies when the site is installed (icon, name, opening screen, shortcuts) stays as it was that day. Shortcuts open `/pwa/go/<name>`, which the worker redirects, so a page can move without breaking them. `pwa/icons/open-<width>x<height>.png` are the iPhone and iPad opening screens, one per screen size in pixels; a new screen size needs a new pair.
 
 ## Release a change

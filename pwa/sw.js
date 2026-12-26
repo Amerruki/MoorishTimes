@@ -1,4 +1,4 @@
-/* MoorishSW v4.7: The Moorish Times service worker.
+/* MoorishSW v5.0: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
  * is shown only when the network fails, or takes too long to answer.
@@ -10,6 +10,10 @@
  *   moorish-edition           the list of those articles, per language
  *   moorish-count             the pieces announced since the reader last opened the
  *                             site, for the number on the installed site's icon
+ *   moorish-pending           what a subject still downloading is made of
+ *
+ * It also fills the Windows widget (pwa/widgets/latest.json), lists saved pieces in
+ * Android's own offline list, and answers the buttons of an alert.
  *
  * A kept page carries none of its scripts, only LOOK, which applies the reader's light or dark
  * choice to a style element named mt-night, on kept pages and on the offline page alike. Its pictures and styles are asked for at
@@ -27,6 +31,7 @@ var SHELL_CACHE = 'moorish-shell-v4';
 var EDITION_CACHE = 'moorish-edition';
 var COUNT_CACHE = 'moorish-count';
 var COUNT_KEY = '/pwa/count';
+var PENDING_CACHE = 'moorish-pending';
 var SAVED = 'moorish-saved:';
 var AHEAD = 'moorish-edition:';
 
@@ -55,6 +60,8 @@ var EDITION_SIZE = 4;
 var EDITION_PICTURES = 12;
 var EDITION_AGE_MS = 12 * 60 * 60 * 1000;
 var RETRY_MS = 60 * 60 * 1000;
+var SUBJECT_SIZE = 20;
+var WIDGET = /^latest-(fr|en)$/;
 
 function isShellAsset(url) {
   if (PRECACHE.indexOf(url.href) !== -1) return true;
@@ -80,15 +87,22 @@ self.addEventListener('activate', function (event) {
     var keys = await caches.keys();
     await Promise.all(keys
       .filter(function (k) {
-        return k.indexOf('moorish-') === 0 && k !== SHELL_CACHE && k !== EDITION_CACHE && k !== COUNT_CACHE &&
+        return k.indexOf('moorish-') === 0 && k !== SHELL_CACHE && k !== EDITION_CACHE && k !== COUNT_CACHE && k !== PENDING_CACHE &&
           k.indexOf(SAVED) !== 0 && k.indexOf(AHEAD) !== 0;
       })
       .map(function (k) { return caches.delete(k); }));
+    // A piece whose page never arrived, because the browser stopped halfway, only takes up room.
+    await Promise.all(keys.filter(function (k) { return k.indexOf(SAVED) === 0; }).map(async function (k) {
+      var files = await (await caches.open(k)).keys();
+      if (!files.some(function (file) { return file.url.indexOf(self.location.origin + '/') === 0; })) await caches.delete(k);
+    }));
     await self.clients.claim();
     // A nudge, not a command: pages confirm against /pwa/release.json before
     // showing the update toast (MoorishPWA.js), and never reload by themselves.
     var windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     windows.forEach(function (c) { c.postMessage({ type: 'MT_SW_ACTIVATED' }); });
+    // Pages wait for this event to end, so a slow line does not hold them for the widget.
+    await Promise.race([showWidgets(), new Promise(function (resolve) { setTimeout(resolve, 2000); })]);
   })());
 });
 
@@ -259,21 +273,52 @@ async function keepFonts() {
   }));
 }
 
-/* Keeps one piece in the cache `name`. Throws when the page or a style cannot be had, so a copy is
-   either readable or absent. A picture that fails is left out. */
-async function keepPage(path, name, most) {
+function metaIn(html, key) {
+  var tag = new RegExp('<meta\\b[^>]*\\b(?:name|property)="' + key + '"[^>]*>', 'i').exec(html);
+  var content = tag && /\bcontent="([^"]*)"/i.exec(tag[0]);
+  return content ? unescapeAttribute(content[1]).trim() : '';
+}
+
+async function hasPage(path) {
+  if ((await caches.keys()).indexOf(SAVED + path) === -1) return false;
+  return !!(await (await caches.open(SAVED + path)).match(path));
+}
+
+/* A new copy that fails at any point leaves nothing behind. */
+async function wholeOrNothing(path, work) {
+  var had = await hasPage(path);
+  try {
+    return await work();
+  } catch (e) {
+    if (!had) await caches.delete(SAVED + path);
+    throw e;
+  }
+}
+
+/* One piece as it will be kept. Throws when the page cannot be had. */
+async function readPage(path) {
   var res = await fetch(path);
   if (!res.ok || trimmed(new URL(res.url).pathname) !== path) throw new Error('page ' + res.status);
   if ((res.headers.get('content-type') || '').indexOf('text/html') === -1) throw new Error('not a page');
-  var copy = offlineCopy(await res.text(), res.url, path.indexOf('/en/') === 0);
+  var html = await res.text();
+  var copy = offlineCopy(html, res.url, path.indexOf('/en/') === 0);
   if (!copy) throw new Error('no article');
+  copy.title = metaIn(html, 'og:title').replace(/\s*[-—|]\s*The Moorish Times.*$/i, '').trim() || 'The Moorish Times';
+  copy.summary = metaIn(html, 'description');
+  return copy;
+}
+
+/* Keeps one piece in the cache `name`. Throws when a style cannot be had, so a copy is either
+   readable or absent. A picture that fails is left out. `downloaded` answers with a file already
+   fetched in the background, or nothing. */
+async function storePage(path, name, most, copy, downloaded) {
   var isNew = (await caches.keys()).indexOf(name) === -1;
   var cache = await caches.open(name);
   var pictures = copy.pictures.slice(0, most);
 
   async function add(address) {
     if (await cache.match(address)) return;
-    var file = await fetch(address, { mode: 'cors', credentials: 'omit' });
+    var file = (downloaded && await downloaded(address)) || await fetch(address, { mode: 'cors', credentials: 'omit' });
     if (!file.ok) throw new Error('file ' + file.status);
     await cache.put(address, file);
   }
@@ -293,6 +338,205 @@ async function keepPage(path, name, most) {
     .filter(function (request) { return wanted.indexOf(request.url) === -1; })
     .map(function (request) { return cache.delete(request); }));
 }
+
+async function keepPage(path, name, most) {
+  var copy = await readPage(path);
+  await storePage(path, name, most, copy);
+  return copy;
+}
+
+// ---- saved pieces -------------------------------------------------------------------
+/* Android lists these beside the reader's other downloads. */
+async function listInSystem(path, copy) {
+  if (!self.registration || !self.registration.index) return;
+  await self.registration.index.add({
+    id: path, url: path, title: copy.title, description: copy.summary || copy.title, category: 'article',
+    icons: [{ src: APP_ICON, sizes: '192x192', type: 'image/png' }],
+  });
+}
+
+async function savePiece(path) {
+  var copy = await wholeOrNothing(path, function () { return keepPage(path, SAVED + path, Infinity); });
+  await listInSystem(path, copy).catch(function () { /* the site's own list has it */ });
+  return copy;
+}
+
+async function forgetPiece(path) {
+  await caches.delete(SAVED + path);
+  if (self.registration && self.registration.index) await self.registration.index.delete(path).catch(function () {});
+}
+
+self.addEventListener('contentdelete', function (event) {
+  if (!PIECE.test(event.id)) return;
+  event.waitUntil(Promise.all([caches.delete(SAVED + event.id), changeBookmark(function (store) { store.delete(event.id); })])
+    .then(tellPages));
+});
+
+function bookmarkOf(path, copy, subject) {
+  var now = Date.now();
+  var mark = { url: path, title: copy.title, locale: path.indexOf('/en/') === 0 ? 'en' : 'fr', savedAt: now, offlineAt: now };
+  if (subject) mark.subject = subject;
+  return mark;
+}
+
+/* A piece the reader had already kept by hand stays theirs, not the subject's. */
+function bookmark(mark) {
+  return changeBookmark(function (store) {
+    var had = store.get(mark.url);
+    had.onsuccess = function () {
+      var old = had.result;
+      if (old) {
+        mark.savedAt = old.savedAt;
+        if (old.subject) mark.subject = old.subject;
+        else delete mark.subject;
+      }
+      store.put(mark);
+    };
+  });
+}
+
+async function tellPages() {
+  var windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  windows.forEach(function (c) { c.postMessage({ type: 'MT_KEPT' }); });
+}
+
+// ---- a whole subject ------------------------------------------------------------------
+/* Where the browser can download in the background, the page starts that download itself (the
+   browser wants a window behind it) with the files named here, and the pieces are put together
+   when it ends. Elsewhere they are kept one after the other. */
+async function keepSubject(paths, subject, background) {
+  var id = 'mt-subject:' + subject;
+  var marked = (await savedPieces()).filter(function (b) { return b.offlineAt; }).map(function (b) { return b.url; });
+  var missing = [];
+  await inTurns(paths.slice(), 4, async function (path) {
+    if (marked.indexOf(path) === -1 || !(await hasPage(path))) missing.push(path);
+  });
+  var items = [];
+  await inTurns(missing.slice(), 4, async function (path) {
+    try {
+      var copy = await readPage(path);
+      items.push({ path: path, copy: copy });
+    } catch (e) { /* the others are still worth having */ }
+  });
+  if (missing.length && !items.length) throw new Error('nothing');
+  if (!items.length) return { ok: true };
+  if (!background) {
+    await (await takePending(id)).drop();
+    var kept = 0;
+    await inTurns(items.slice(), 2, async function (item) {
+      if (await finishPiece(item, subject).then(function () { return true; }, function () { return false; })) kept++;
+    });
+    if (!kept) throw new Error('nothing');
+    await tellPages();
+    return { ok: true };
+  }
+  var files = [];
+  items.forEach(function (item) {
+    item.copy.styles.concat(item.copy.pictures).forEach(function (address) { if (files.indexOf(address) === -1) files.push(address); });
+  });
+  var cache = await caches.open(PENDING_CACHE);
+  await cache.put('/pwa/pending?id=' + encodeURIComponent(id), new Response(JSON.stringify({ subject: subject, paths: paths, items: items })));
+  return { ok: true, id: id, files: files };
+}
+
+async function finishPiece(item, subject, downloaded) {
+  await wholeOrNothing(item.path, async function () {
+    await storePage(item.path, SAVED + item.path, Infinity, item.copy, downloaded);
+    await bookmark(bookmarkOf(item.path, item.copy, subject));
+  });
+  await listInSystem(item.path, item.copy).catch(function () {});
+}
+
+async function takePending(id) {
+  var cache = await caches.open(PENDING_CACHE);
+  var key = '/pwa/pending?id=' + encodeURIComponent(id);
+  var res = await cache.match(key);
+  return { plan: res ? await res.json() : null, drop: function () { return cache.delete(key); } };
+}
+
+async function finishSubject(download) {
+  var pending = await takePending(download.id);
+  if (!pending.plan) return tellPages();
+  var plan = pending.plan;
+  var kept = 0;
+  await inTurns(plan.items.slice(), 2, function (item) {
+    return finishPiece(item, plan.subject, async function (address) {
+      var record = await download.match(address).catch(function () { return null; });
+      return record ? record.responseReady.then(function (res) { return res.ok ? res : null; }, function () { return null; }) : null;
+    }).then(function () { kept++; }, function () { /* the others are still worth having */ });
+  });
+  /* What an earlier download kept and is no longer among the latest makes room. */
+  var old = kept ? (await savedPieces()).filter(function (b) { return b.subject === plan.subject && plan.paths.indexOf(b.url) === -1; }) : [];
+  await Promise.all(old.map(function (b) {
+    return Promise.all([forgetPiece(b.url), changeBookmark(function (store) { store.delete(b.url); })]).catch(function () {});
+  }));
+  await pending.drop();
+  await tellPages();
+}
+
+['backgroundfetchsuccess', 'backgroundfetchfail'].forEach(function (type) {
+  self.addEventListener(type, function (event) {
+    if (event.registration.id.indexOf('mt-subject:') === 0) event.waitUntil(finishSubject(event.registration));
+  });
+});
+self.addEventListener('backgroundfetchabort', function (event) {
+  event.waitUntil(takePending(event.registration.id).then(function (pending) { return pending.drop(); }).then(tellPages));
+});
+self.addEventListener('backgroundfetchclick', function (event) {
+  var path = event.registration.id.replace('mt-subject:', '');
+  if (/^(?:\/en)?\/(?:tags|cat)\/[^/]+$/.test(path)) event.waitUntil(self.clients.openWindow(path));
+});
+
+// ---- the Windows widget -----------------------------------------------------------------
+/* The system draws nothing by itself: it waits for this file to send the card and its words. */
+async function widgetData(locale) {
+  var en = locale === 'en';
+  var res = await fetch('/app-api/v1/articles?limit=6');
+  if (!res.ok) throw new Error('list ' + res.status);
+  var items = ((await res.json()).items || [])
+    .filter(function (i) { return (en ? i.slugEn && i.titleEn : i.slug && i.titleFr) && i.thumb; })
+    .slice(0, 3)
+    .map(function (i) {
+      return {
+        url: self.location.origin + (en ? '/en/articles/' + i.slugEn : '/articles/' + i.slug) + '?utm_source=pwa&utm_medium=widget',
+        image: i.thumb, alt: en ? i.titleEn : i.titleFr, title: en ? i.titleEn : i.titleFr, summary: (en ? i.summaryEn : i.summaryFr) || '',
+      };
+    });
+  if (!items.length) throw new Error('empty');
+  return JSON.stringify({ lead: items[0], more: items.slice(1) });
+}
+
+async function showWidget(widget) {
+  var tag = WIDGET.exec(widget.definition.tag);
+  if (!tag) return;
+  var card = await fetch('/pwa/widgets/latest.json');
+  if (!card.ok) throw new Error('card ' + card.status);
+  await self.widgets.updateByTag(tag[0], { template: await card.text(), data: await widgetData(tag[1]) });
+}
+
+async function showWidgets() {
+  if (!self.widgets) return;
+  for (var tag of ['latest-fr', 'latest-en']) {
+    try {
+      var widget = await self.widgets.getByTag(tag);
+      if (widget && widget.instances && widget.instances.length) await showWidget(widget);
+    } catch (e) { /* the card keeps what it showed */ }
+  }
+}
+
+self.addEventListener('widgetinstall', function (event) {
+  event.waitUntil((async function () {
+    try {
+      await self.registration.periodicSync.register(event.widget.definition.tag, { minInterval: 4 * 60 * 60 * 1000 });
+    } catch (e) { /* it still changes with each alert and each opening of the board */ }
+    await showWidget(event.widget);
+  })());
+});
+self.addEventListener('widgetresume', function (event) { event.waitUntil(showWidgets()); });
+self.addEventListener('widgetuninstall', function (event) {
+  if (!event.widget || event.widget.instances.length > 1 || !self.registration.periodicSync) return;
+  event.waitUntil(self.registration.periodicSync.unregister(event.widget.definition.tag));
+});
 
 // ---- the latest articles, fetched ahead ------------------------------------------
 async function readEdition(locale) {
@@ -354,6 +598,7 @@ function refreshOnce(locale) {
 self.addEventListener('periodicsync', function (event) {
   var tag = /^mt-edition-(fr|en)$/.exec(event.tag);
   if (tag) event.waitUntil(refreshOnce(tag[1]));
+  else if (WIDGET.test(event.tag)) event.waitUntil(showWidgets());
 });
 
 self.addEventListener('message', function (event) {
@@ -367,9 +612,12 @@ self.addEventListener('message', function (event) {
   }
   var locale = m.locale === 'en' ? 'en' : 'fr';
   if (m.type === 'MT_SAVE' && PIECE.test(m.path)) {
-    answer(keepPage(m.path, SAVED + m.path, Infinity).then(function () { return { ok: true }; }));
+    answer(savePiece(m.path).then(function () { return { ok: true }; }));
   } else if (m.type === 'MT_FORGET' && PIECE.test(m.path)) {
-    answer(caches.delete(SAVED + m.path).then(function () { return { ok: true }; }));
+    answer(forgetPiece(m.path).then(function () { return { ok: true }; }));
+  } else if (m.type === 'MT_SUBJECT' && /^(?:\/en)?\/(?:tags|cat)\/[^/]+$/.test(m.subject) && Array.isArray(m.paths)) {
+    var paths = m.paths.filter(function (path) { return typeof path === 'string' && PIECE.test(path); }).slice(0, SUBJECT_SIZE);
+    answer(keepSubject(paths, m.subject, m.background === true));
   } else if (m.type === 'MT_EDITION') {
     answer(refreshOnce(locale).then(function () { return { ok: true }; }));
   } else if (m.type === 'MT_EDITION_LIST') {
@@ -405,8 +653,28 @@ function clearCount() {
   return counting;
 }
 
+var ALERT_WORDS = {
+  fr: { read: 'Lire', keep: 'Garder', kept: 'Gard\u00e9, lisible hors ligne', failed: 'Impossible pour le moment. R\u00e9essayez plus tard.' },
+  en: { read: 'Read', keep: 'Save', kept: 'Saved, readable offline', failed: 'Not possible right now. Try again later.' },
+};
+
+/* The alert says what became of it, and opens the piece when tapped. */
+async function keepFromAlert(shown, url) {
+  var path = trimmed(url.pathname);
+  var words = ALERT_WORDS[shown.data.locale === 'en' ? 'en' : 'fr'];
+  var body = words.failed;
+  try {
+    await wholeOrNothing(path, async function () { await bookmark(bookmarkOf(path, await savePiece(path))); });
+    body = words.kept;
+    await tellPages();
+  } catch (e) { /* the alert says so */ }
+  await self.registration.showNotification(shown.title, {
+    body: body, icon: APP_ICON, badge: '/pwa/icons/badge-96.png', tag: shown.tag, silent: true, data: shown.data,
+  });
+}
+
 self.addEventListener('push', function (event) {
-  // Payload: {title, body, url, tag, locale, section} — unknown fields ignored.
+  // Payload: {title, body, url, tag, locale, section, image} — unknown fields ignored.
   // Always show something: Safari revokes the subscription on silent pushes.
   var n = null;
   try {
@@ -420,17 +688,36 @@ self.addEventListener('push', function (event) {
     icon: '/pwa/icons/icon-192-v3.png',
     badge: '/pwa/icons/badge-96.png',
     tag: (n && n.tag) || 'mt-news',
-    data: { url: (n && n.url) || '/' },
+    data: { url: (n && n.url) || '/', locale: n && n.locale === 'en' ? 'en' : 'fr' },
   };
+  // The cover fills the alert on Android and Windows; the others leave it out.
+  if (n && typeof n.image === 'string' && /^https:/.test(n.image)) options.image = n.image;
+  var target = '/';
+  try {
+    target = new URL(options.data.url, self.location.origin).pathname;
+  } catch (e) {
+    options.data.url = '/';
+  }
+  if (PIECE.test(trimmed(target))) {
+    var words = ALERT_WORDS[options.data.locale];
+    options.actions = [{ action: 'read', title: words.read }, { action: 'keep', title: words.keep }];
+  }
   event.waitUntil((async function () {
-    await self.registration.showNotification(title, options);
-    await countPiece(new URL(options.data.url, self.location.origin).pathname);
+    await self.registration.showNotification(title, options).catch(function () {
+      return self.registration.showNotification(title, { body: options.body, icon: options.icon, tag: options.tag, data: options.data });
+    });
+    await countPiece(target);
+    await showWidgets();
   })());
 });
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
   var url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin);
+  if (event.action === 'keep' && PIECE.test(trimmed(url.pathname))) {
+    event.waitUntil(keepFromAlert(event.notification, url));
+    return;
+  }
   event.waitUntil((async function () {
     await clearCount();
     // A tab that shows something else is the reader's: the piece opens beside it.
@@ -463,6 +750,21 @@ function savedPieces() {
         db.close();
         resolve([]);
       }
+    };
+  });
+}
+
+function changeBookmark(change) {
+  return new Promise(function (resolve, reject) {
+    var open = indexedDB.open('moorish-app', 1);
+    open.onupgradeneeded = function () { open.result.createObjectStore('bookmarks', { keyPath: 'url' }); };
+    open.onerror = open.onblocked = function () { reject(open.error); };
+    open.onsuccess = function () {
+      var db = open.result;
+      var work = db.transaction('bookmarks', 'readwrite');
+      work.oncomplete = function () { db.close(); resolve(); };
+      work.onerror = work.onabort = function () { db.close(); reject(work.error); };
+      change(work.objectStore('bookmarks'));
     };
   });
 }
