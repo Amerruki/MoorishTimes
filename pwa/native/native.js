@@ -502,7 +502,7 @@
     // Reaching a link with Tab scrolls the page to it: that card follows its link.
     w.addEventListener('scroll', function () {
       if (!byKey) hide();
-      else if (over && card.matches(':popover-open')) place(over);
+      else if (over && card.matches(':popover-open')) { above = null; place(over); }
     }, { passive: true });
     w.addEventListener('pagehide', hide);
     d.addEventListener('keydown', function (e) { if (e.key === 'Escape') { refused = over; hide(); } });
@@ -521,12 +521,23 @@
       'html.mt-reveal .progress-bar{view-transition-name:mt-line!important}html.mt-reveal .mt-cuts{view-transition-name:mt-cuts!important}' +
       'html.mt-reveal::view-transition-group(mt-line){z-index:2}html.mt-reveal::view-transition-group(mt-cuts){z-index:3}' +
       'html.mt-reveal::view-transition-old(mt-line),html.mt-reveal::view-transition-old(mt-cuts){display:none}');
+    function settle() {
+      root.classList.remove('mt-reveal');
+      root.style.removeProperty('--mt-nav-blur');
+      if (!root.getAttribute('style')) root.removeAttribute('style');
+    }
     function around(x, y, r) {
       return 'path(evenodd,"M-9999 -9999H9999V9999H-9999Z M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0Z")';
     }
     w.addEventListener('click', function (e) {
+      if (passing) return;
       var button = e.target.closest && e.target.closest('.theme-button');
-      if (!button || passing || still()) return;
+      // While the circle opens, a click lands on the picture of the page, not on the button.
+      if (!button && root.classList.contains('mt-reveal')) button = [].filter.call(d.querySelectorAll('.theme-button'), function (one) {
+        var at = one.getBoundingClientRect();
+        return at.width && e.clientX >= at.left && e.clientX <= at.right && e.clientY >= at.top && e.clientY <= at.bottom;
+      })[0];
+      if (!button || still()) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       var box = button.getBoundingClientRect();
@@ -547,12 +558,12 @@
           same = root.getAttribute('data-theme') === was;
         });
       } catch (x) {
-        root.classList.remove('mt-reveal');
+        settle();
         change();
         return;
       }
       current = move;
-      function end() { if (current === move) root.classList.remove('mt-reveal'); }
+      function end() { if (current === move) settle(); }
       move.updateCallbackDone.then(function () { if (same) move.skipTransition(); }, function () {});
       move.ready.then(function () {
         if (same) return;
@@ -565,8 +576,8 @@
         if (!bar) return;
         var at = bar.getBoundingClientRect();
         open('new(mt-nav)', circle(0, at.left, at.top), circle(far, at.left, at.top));
-        // Both headers are see-through: the old one leaves where the new one arrives.
-        open('old(mt-nav)', around(x - at.left, y - at.top, .01), around(x - at.left, y - at.top, far));
+        // Both headers are see-through: the old one leaves where the new one arrives, a pixel later so no gap shows.
+        open('old(mt-nav)', around(x - at.left, y - at.top, .01), around(x - at.left, y - at.top, far - 1));
       }, function () {});
       move.finished.then(end, end);
     }, true);
