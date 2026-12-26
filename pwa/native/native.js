@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.1.1 — uses what each browser and system offers.
+ * MoorishNative v1.2 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -17,7 +17,7 @@
   var PIECE = /^(\/en)?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.1.1', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.2', on: [], off: [], broken: {} };
 
   var T = EN ? {
     share: 'Share this passage', copied: 'Copied', by: 'The Moorish Times',
@@ -1180,6 +1180,7 @@
     ['ahead', function () { return w.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'); }, ahead],
     ['translate', function () { return article && 'Translator' in w; }, part('translate')],
     ['facing', function () { return article && w.matchMedia && w.matchMedia('(horizontal-viewport-segments: 2)').media !== 'not all'; }, facing],
+    ['star', function () { return /^(\/en)?\/about\/?$/.test(location.pathname); }, part('star')],
     ['back', function () { return article && 'CloseWatcher' in w; }, back],
     ['days', function () { return d.querySelector('.passage') && !/\/passages\//.test(location.pathname) && 'HTMLDialogElement' in w; }, days]
   ];
