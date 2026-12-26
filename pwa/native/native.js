@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.3.1 — uses what each browser and system offers.
+ * MoorishNative v1.3.2 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -17,7 +17,7 @@
   var PIECE = /^(\/en)?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.3.1', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.3.2', on: [], off: [], broken: {} };
 
   var T = EN ? {
     share: 'Share this passage', copied: 'Copied', keep: 'Keep', kept: 'Kept in your bookmarks', drop: 'Remove', full: 'Could not keep it', by: 'The Moorish Times',
@@ -750,7 +750,7 @@
 
   // ── Day and night open like a circle from the button ──
   function reveal() {
-    var passing = false, current = null;
+    var passing = false, current = null, pressed;
     // Safari, and Firefox before 161, leave backdrop blur out of the pictures a transition is made of.
     // The header gets its own, and the blur is drawn live behind it.
     style('html.mt-reveal::view-transition-group(*){animation:none}' +
@@ -769,6 +769,43 @@
     function around(x, y, r) {
       return 'path(evenodd,"M-9999 -9999H9999V9999H-9999Z M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0Z")';
     }
+    // The browser on an iPhone or iPad cuts a transition's pictures at its floating bars (WebKit bug 330927), so the
+    // article goes black behind them. The page itself changes colour there. The installed site has no bars.
+    var live = onApplePhone() && !navigator.standalone, fading = [];
+    var COLOURS = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'fill', 'stroke'];
+    if (live) style('html.mt-swap,html.mt-swap *{transition:none!important}');
+    function colours(el) {
+      var now = getComputedStyle(el);
+      return COLOURS.map(function (name) { return now[name]; });
+    }
+    function fade() {
+      var seen = [root].concat([].filter.call(d.body.querySelectorAll('*'), function (el) {
+        var at = el.getBoundingClientRect();
+        return at.width && at.height && at.bottom > -200 && at.top < w.innerHeight + 200;
+      }), d.body);
+      var was = seen.map(colours);
+      fading.forEach(function (one) { one.cancel(); });
+      fading = [];
+      root.classList.add('mt-swap');
+      change();
+      var is = seen.map(colours);
+      root.classList.remove('mt-swap');
+      seen.forEach(function (el, i) {
+        var from = {}, to = {}, moved = false;
+        COLOURS.forEach(function (name, j) {
+          if (was[i][j] === is[i][j]) return;
+          from[name] = was[i][j];
+          to[name] = is[i][j];
+          moved = true;
+        });
+        if (moved) fading.push(el.animate([from, to], { duration: 320, easing: 'ease' }));
+      });
+    }
+    function change() {
+      passing = true;
+      // Not click(): a key or VoiceOver press is itself a click() in progress, and a second one inside it is ignored.
+      try { pressed.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); } finally { passing = false; }
+    }
     w.addEventListener('click', function (e) {
       if (passing) return;
       var button = e.target.closest && e.target.closest('.theme-button');
@@ -780,14 +817,12 @@
       if (!button || still()) return;
       e.preventDefault();
       e.stopImmediatePropagation();
+      pressed = button;
+      if (live) { fade(); return; }
       var box = button.getBoundingClientRect();
       var x = box.width ? box.left + box.width / 2 : w.innerWidth / 2;
       var y = box.width ? box.top + box.height / 2 : 0;
       var far = Math.hypot(Math.max(x, w.innerWidth - x), Math.max(y, w.innerHeight - y));
-      function change() {
-        passing = true;
-        try { button.click(); } finally { passing = false; }
-      }
       var was = root.getAttribute('data-theme'), same = false, move;
       var bar = d.querySelector('.navgoat'), look = bar && getComputedStyle(bar);
       if (look) root.style.setProperty('--mt-nav-blur', look.backdropFilter || look.webkitBackdropFilter || 'none');
@@ -1505,7 +1540,7 @@
     ['peek', function () {
       return article && media('(hover: hover) and (pointer: fine)') && 'popover' in HTMLElement.prototype;
     }, peek],
-    ['reveal', function () { return 'startViewTransition' in d && 'animate' in root; }, reveal],
+    ['reveal', function () { return 'animate' in root && ('startViewTransition' in d || (onApplePhone() && !navigator.standalone)); }, reveal],
     ['keys', function () { return media('(hover: hover) and (pointer: fine)') && 'HTMLDialogElement' in w; }, keys],
     ['sheet', function () { return article && 'onbeforeprint' in w; }, sheet],
     ['textSize', function () { return article && w.CSS && CSS.supports; }, textSize],
