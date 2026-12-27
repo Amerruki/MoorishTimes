@@ -21,8 +21,8 @@
 
   if (nav) {
     var form = make('form', 'found-search');
-    var input = make('input');
-    var go = make('button', '', '→');
+    var input = make('input', 'found-input');
+    var go = make('button', 'found-button', '→');
     form.setAttribute('role', 'search');
     form.action = nav.getAttribute('action');
     input.type = 'search';
@@ -39,9 +39,9 @@
   }
 
   var head = make('div', 'found-head');
-  var all = make('a', '', word('see-all', en ? 'See all' : 'Tout voir'));
-  var out = make('div', 'blog-side-posts');
-  head.appendChild(make('h2', '', word('recent', en ? 'Recent' : 'Récents')));
+  var all = make('a', 'found-link', word('see-all', en ? 'See all' : 'Tout voir'));
+  var out = make('div', 'blog-side-posts not-found');
+  head.appendChild(make('h2', 'found-title', word('recent', en ? 'Recent' : 'Récents')));
   all.href = list;
   head.appendChild(all);
   out.setAttribute('aria-busy', 'true');
