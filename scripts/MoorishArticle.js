@@ -1,6 +1,10 @@
 /*!
- * MoorishArticle v1.3: contents, chapter bar, quote sources, picture credits,
+ * MoorishArticle v1.4: contents, chapter bar, quote sources, picture credits,
  * folded references, the citation and the share line for the article template.
+ *
+ * v1.4: what is built here wears the site's own classes, so its look is changed
+ * in the Designer (the Article Boxes component shows every part). The mt- names
+ * stay for the states and for the scripts that look for these parts.
  *
  * v1.3: beside a chapter's name the mark is the short logo (styles/mt-logo.svg,
  * from the same release as this file), and it opens the homepage.
@@ -35,8 +39,8 @@
   var base = ((doc.currentScript || {}).src || '').split('scripts/')[0];
   var EN = /^en/i.test(root.lang);
   var L = EN
-    ? { contents: 'Contents', chapters: 'Chapters', source: ' source', sources: ' sources', plain: 'Sources', top: 'Top', share: 'Share', link: 'Link', copied: 'Copied', cite: 'Cite this article', copy: 'Copy', open: '“', close: '”' }
-    : { contents: 'Sommaire', chapters: 'Chapitres', source: ' source', sources: ' sources', plain: 'Sources', top: 'Haut de page', share: 'Partager', link: 'Lien', copied: 'Copié', cite: 'Citer cet article', copy: 'Copier', open: '«\u00A0', close: '\u00A0»' };
+    ? { contents: 'Contents', chapters: 'Chapters', source: ' source', sources: ' sources', plain: 'Sources', top: 'Top', share: 'Share', link: 'Link', copied: 'Copied', cite: 'Cite this article', copy: 'Copy', updated: 'updated', open: '“', close: '”' }
+    : { contents: 'Sommaire', chapters: 'Chapitres', source: ' source', sources: ' sources', plain: 'Sources', top: 'Haut de page', share: 'Partager', link: 'Lien', copied: 'Copié', cite: 'Citer cet article', copy: 'Copier', updated: 'mis à jour le', open: '«\u00A0', close: '\u00A0»' };
 
   /* The words can be changed in the Designer: the site's footer holds one empty element
      per word, with the word in data-text, in each language. The list above is what shows when one is missing or empty. */
@@ -44,7 +48,7 @@
     var node = doc.querySelector('[data-mt-word="' + name + '"]');
     return (node && (node.getAttribute('data-text') || '').trim()) || fallback;
   }
-  ['contents', 'chapters', 'top', 'share', 'link', 'copied', 'cite', 'copy'].forEach(function (name) {
+  ['contents', 'chapters', 'top', 'share', 'link', 'copied', 'cite', 'copy', 'updated'].forEach(function (name) {
     L[name] = word(name, L[name]);
   });
   L.source = ' ' + word('source', L.source.trim());
@@ -126,7 +130,7 @@
       var parts = CREDIT.exec(caption.textContent.trim());
       if (!parts) return;
       caption.textContent = parts[1] + ' ';
-      caption.appendChild(el('span', 'mt-credit', parts[2]));
+      caption.appendChild(el('span', 'picture-credit mt-credit', parts[2]));
     });
   }
 
@@ -152,8 +156,9 @@
     if (!list || !list.textContent.trim()) return;
     var label = article.querySelector('.references-label');
     var count = list.querySelectorAll('li').length;
-    var box = el('details', 'mt-sources');
-    var line = el('summary', '', count ? count + (count > 1 ? L.sources : L.source) : L.plain);
+    var box = el('details', 'fold-box sources mt-sources');
+    var line = el('summary', 'fold-line', count ? count + (count > 1 ? L.sources : L.source) : L.plain);
+    list.classList.add('folded');
     list.parentNode.insertBefore(box, label || list);
     box.appendChild(line);
     box.appendChild(list);
@@ -209,16 +214,16 @@
     e.stopPropagation();
   }
 
-  function chapterList(chapters) {
-    var list = el('ol');
+  function chapterList(chapters, menu) {
+    var list = el('ol', 'contents-list' + menu);
     list.addEventListener('click', ownJump);
     each(chapters, function (chapter, i) {
       var item = el('li');
-      var link = el('a');
+      var link = el('a', 'contents-row' + menu);
       link.href = '#' + chapter.head.id;
-      link.appendChild(el('b', '', String(i + 1)));
-      link.appendChild(el('span', '', chapter.title));
-      link.appendChild(el('i', '', Math.max(1, Math.round(chapter.words / WORDS_A_MINUTE)) + ' min'));
+      link.appendChild(el('b', 'contents-number' + menu, String(i + 1)));
+      link.appendChild(el('span', 'contents-title', chapter.title));
+      link.appendChild(el('i', 'contents-minutes' + menu, Math.max(1, Math.round(chapter.words / WORDS_A_MINUTE)) + ' min'));
       item.appendChild(link);
       list.appendChild(item);
     });
@@ -226,12 +231,12 @@
   }
 
   function contents(chapters, minutes) {
-    var box = el('details', 'mt-contents');
-    var line = el('summary');
+    var box = el('details', 'fold-box contents mt-contents');
+    var line = el('summary', 'fold-line');
     line.appendChild(el('span', '', L.contents));
-    line.appendChild(el('i', '', minutes + ' min'));
+    line.appendChild(el('i', 'fold-count', minutes + ' min'));
     box.appendChild(line);
-    box.appendChild(chapterList(chapters));
+    box.appendChild(chapterList(chapters, ''));
     if (window.matchMedia && matchMedia('(min-width: 992px)').matches) box.open = true;
     article.insertBefore(box, article.firstChild);
   }
@@ -259,8 +264,8 @@
 
     var canPop = 'popover' in HTMLElement.prototype;
     var button = el(canPop ? 'button' : 'div', 'mt-chapter');
-    var number = el('b');
-    var name = el('span');
+    var number = el('b', 'chapter-number');
+    var name = el('span', 'chapter-label');
     button.appendChild(number);
     button.appendChild(name);
     nav.appendChild(button);
@@ -268,12 +273,12 @@
 
     var pop = null;
     if (canPop) {
-      pop = el('nav', 'mt-chapters');
+      pop = el('nav', 'chapter-menu mt-chapters');
       pop.id = 'mt-chapters';
       pop.setAttribute('popover', '');
       pop.setAttribute('aria-label', L.chapters);
-      pop.appendChild(chapterList(chapters));
-      var up = el('a', 'mt-chapters-top', L.top);
+      pop.appendChild(chapterList(chapters, ' menu'));
+      var up = el('a', 'chapter-menu-top mt-chapters-top', L.top);
       up.href = '#Hero';
       up.addEventListener('click', ownJump);
       pop.appendChild(up);
@@ -354,6 +359,7 @@
     var date = doc.querySelector('.hero-byline-row .updated-date:not(.w-dyn-bind-empty)');
     if (!date) return;
     var label = el('span', 'mt-revised', date.textContent);
+    label.setAttribute('data-label', L.updated);
     date.textContent = '';
     date.appendChild(label);
   }
@@ -363,8 +369,8 @@
     return (canonical && canonical.href) || location.origin + location.pathname;
   }
 
-  function copyButton(name, text) {
-    var button = el('button', '', name);
+  function copyButton(name, className, text) {
+    var button = el('button', className, name);
     button.type = 'button';
     button.setAttribute('aria-live', 'polite');
     button.addEventListener('click', function () {
@@ -395,10 +401,10 @@
     var text = (author ? author.textContent.trim() + ', ' : '') +
       L.open + title.textContent.trim() + L.close + ', The Moorish Times' +
       (date ? ', ' + date[3] + '/' + date[2] + '/' + date[1] : '') + '. ' + pageAddress();
-    var box = el('details', 'mt-sources mt-cite');
-    box.appendChild(el('summary', '', L.cite));
-    box.appendChild(el('p', '', text));
-    if (canCopy()) box.appendChild(copyButton(L.copy, text));
+    var box = el('details', 'fold-box sources ' + (after ? 'citation ' : '') + 'mt-sources mt-cite');
+    box.appendChild(el('summary', 'fold-line', L.cite));
+    box.appendChild(el('p', 'citation-text', text));
+    if (canCopy()) box.appendChild(copyButton(L.copy, 'citation-button', text));
     if (after) after.parentNode.insertBefore(box, after.nextSibling);
     else tags.parentNode.insertBefore(box, tags);
     box.addEventListener('toggle', function () { window.dispatchEvent(new Event('resize')); });
@@ -413,13 +419,13 @@
     var title = doc.querySelector('h1');
     title = title ? title.textContent.trim() : doc.title;
     var whatsapp = row.querySelector('a[href*="wa.me"]');
-    var line = el('div', 'mt-share');
+    var line = el('div', 'share-line mt-share');
     line.setAttribute('role', 'group');
     line.setAttribute('aria-label', L.share);
-    line.appendChild(el('span', '', L.share));
+    line.appendChild(el('span', 'share-label', L.share));
 
     function out(name, href) {
-      var link = el('a', '', name);
+      var link = el('a', 'share-link', name);
       link.href = href;
       link.target = '_blank';
       link.rel = 'noopener';
@@ -429,7 +435,7 @@
     out('WhatsApp', whatsapp ? whatsapp.href : 'https://wa.me/?text=' + encodeURIComponent(title + '\n' + url));
     out('X', 'https://x.com/intent/post?text=' + encodeURIComponent(title) + '&url=' + encodeURIComponent(url) + '&via=MoorishTimes');
     out('Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url));
-    if (canCopy()) line.appendChild(copyButton(L.link, url));
+    if (canCopy()) line.appendChild(copyButton(L.link, 'share-link', url));
     row.textContent = '';
     row.appendChild(line);
   }

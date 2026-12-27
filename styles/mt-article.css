@@ -6,15 +6,25 @@
    margins measured on the sheet, and the parts built by
    MoorishArticle.js (contents, chapters, sources).
    The gaps between blocks stay the site's own.
+   The look of those parts (sizes, spacing, colours) is in the site's
+   own classes: Fold, Contents, Citation, Share, Chapter. This file keeps
+   their states, their place on the page and what classes cannot hold.
    ============================================ */
 
 article.page-content {
   --mt-measure: var(--_tokens---reading-width, 590px);
   --mt-side: 17px;
   --mt-out: 0px;
-  --mt-soft: #4a4a4a;
-  --mt-line: #e4e4e4;
+  --mt-soft: var(--_tokens---article-soft, #4a4a4a);
+  --mt-line: var(--_tokens---article-line, #e4e4e4);
   container-type: inline-size;
+}
+
+/* The classes read these variables; at night and in the evening they follow the sheet */
+article.page-content > * {
+  --_tokens---article-soft: var(--mt-soft);
+  --_tokens---article-line: var(--mt-line);
+  --_tokens---reading-width: var(--mt-measure);
 }
 
 /* --- Text: justified, words may break, spaces a hair tighter on phones --- */
@@ -117,8 +127,6 @@ article.page-content > .post-first-letter {
 
 .post-text figure:not(.w-richtext-align-floatright, .w-richtext-align-floatleft) { margin-top: 18px; margin-bottom: 26px; }
 .post-text figure:last-child { margin-bottom: 10px; }
-
-.mt-credit { color: var(--dim-grey); }
 
 .post-text figure > div > img[role="button"] { cursor: zoom-in; }
 
@@ -245,48 +253,14 @@ article.page-content .mt-gallery {
 
 /* --- Contents and sources: one line each, opened by a tap --- */
 
-.mt-contents,
-.mt-sources {
-  max-width: var(--mt-measure);
-  margin: 0 auto;
-  border-top: 1px solid var(--mt-line);
-  border-bottom: 1px solid var(--mt-line);
-}
-
-.mt-contents { margin-top: 30px; }
 .mt-contents + * { clear: both; }
 .mt-contents ~ .post-text.section-1 { padding-top: 30px; }
-.mt-sources { margin-top: 20px; margin-bottom: 20px; }
-
-@media (max-width: 624px) {
-  .mt-contents,
-  .mt-sources { margin-right: 17px; margin-left: 17px; }
-}
 
 .mt-contents summary,
-.mt-sources summary {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  font-family: var(--_tokens---font-brand);
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  list-style: none;
-}
+.mt-sources summary { list-style: none; }
 
 .mt-contents summary::-webkit-details-marker,
 .mt-sources summary::-webkit-details-marker { display: none; }
-
-.mt-contents summary i {
-  margin-left: auto;
-  color: var(--dim-grey);
-  font-family: var(--_tokens---font-reading);
-  font-size: 13px;
-  font-style: normal;
-  font-weight: 400;
-}
 
 .mt-contents summary::after,
 .mt-sources summary::after {
@@ -311,174 +285,37 @@ article.page-content .mt-gallery {
 
 .mt-contents summary:focus-visible,
 .mt-sources summary:focus-visible,
-.mt-contents a:focus-visible {
+.mt-contents a:focus-visible,
+.mt-cite button:focus-visible,
+.mt-share a:focus-visible,
+.mt-share button:focus-visible {
   outline: 2px solid var(--pacha-blue);
   outline-offset: 2px;
 }
 
 .mt-contents ol,
-.mt-chapters ol {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+.mt-chapters ol { list-style: none; }
 
-.mt-contents ol { padding-bottom: 8px; }
-
-.mt-contents li a,
-.mt-chapters li a {
-  display: grid;
-  grid-template-columns: 1.6em 1fr auto;
-  gap: 0 8px;
-  align-items: baseline;
-  min-height: 44px;
-  padding: 11px 0;
-  border-top: 1px solid var(--mt-line);
-  color: inherit;
-  text-decoration: none;
-}
-
-.mt-contents li b,
-.mt-chapters li b {
-  font-family: var(--_tokens---font-brand);
-  font-size: 14px;
-  line-height: 21px;
-}
-
-.mt-contents li b,
-.mt-contents li i { color: var(--dim-grey); }
-
-.mt-contents li span,
-.mt-chapters li span {
-  font-size: 15px;
-  line-height: 21px;
-}
-
-.mt-contents li i,
-.mt-chapters li i {
-  font-size: 12.5px;
-  font-style: normal;
-  line-height: 21px;
-  white-space: nowrap;
-}
-
-@media (min-width: 768px) {
-  .mt-contents ol { columns: 2; column-gap: 44px; }
-  .mt-contents li { break-inside: avoid; }
-}
+.mt-contents li { break-inside: avoid; }
 
 @media (hover: hover) {
   .mt-contents li a:hover span { text-decoration: underline; text-underline-offset: 3px; }
 }
 
-.mt-sources .references {
-  margin: 0 0 18px;
-  padding: 0;
-  color: var(--mt-soft);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 20px;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
+.mt-sources .references,
+.mt-cite p { overflow-wrap: anywhere; }
 
-.mt-sources + .mt-cite {
-  margin-top: -20px;
-  border-top: 0;
-}
-
-.mt-cite p {
-  margin: 0 0 6px;
-  color: var(--mt-soft);
-  font-size: 14px;
-  line-height: 22px;
-  text-align: left;
-  overflow-wrap: anywhere;
-  user-select: all;
-}
-
-.mt-cite button {
-  min-height: 44px;
-  margin-bottom: 8px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--mt-link);
-  font-family: var(--_tokens---font-brand);
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.mt-cite button:focus-visible {
-  outline: 2px solid var(--pacha-blue);
-  outline-offset: 2px;
-}
-
-/* --- End of the sheet: tags, one line of share links, comments, all on the column --- */
-
-article.page-content .post-tags {
-  max-width: var(--mt-measure);
-  margin: 14px auto 0;
-  justify-content: flex-start;
-}
-
-article.page-content .post-tags-list { justify-content: flex-start; }
-
-article.page-content .social-share-buttons {
-  width: auto;
-  max-width: var(--mt-measure);
-  margin: 4px auto 14px;
-  justify-content: flex-start;
-}
-
-article.page-content .comment-section {
-  width: auto;
-  max-width: var(--mt-measure);
-}
-
-@media (max-width: 624px) {
-  article.page-content .post-tags,
-  article.page-content .social-share-buttons,
-  article.page-content .comment-section { margin-right: 17px; margin-left: 17px; }
-}
-
-.mt-share {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 20px;
-}
-
-.mt-share span {
-  color: var(--dim-grey);
-  font-family: var(--_tokens---font-brand);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
+.mt-cite p { user-select: all; }
 
 .mt-share a,
 .mt-share button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--dark);
-  font: 400 14px/20px var(--_tokens---font-reading);
-  text-decoration: underline;
   text-decoration-color: #c9c4be;
   text-underline-offset: 4px;
-  cursor: pointer;
 }
 
-.mt-share a:focus-visible,
-.mt-share button:focus-visible {
-  outline: 2px solid var(--pacha-blue);
-  outline-offset: 2px;
+@media (prefers-contrast: more) and (forced-colors: none) {
+  .mt-contents li a,
+  .mt-share a { text-decoration: underline 2px; text-underline-offset: 3px; }
 }
 
 /* --- After the sheet: one large read, three smaller, then the wire --- */
@@ -721,20 +558,12 @@ article.page-content .comment-section {
 button.mt-chapter { cursor: pointer; }
 .mt-chapter:focus-visible { outline: 2px solid var(--pacha-blue); outline-offset: 2px; }
 
-.mt-chapter b {
-  flex: none;
-  color: var(--_tokens---gold, #f8db5a);
-  font-size: 21px;
-  line-height: 1;
-}
+.mt-chapter b { flex: none; }
 
 .mt-chapter span {
   display: -webkit-box;
   min-width: 0;
   overflow: hidden;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 16px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -783,12 +612,7 @@ button.mt-chapter::after {
   width: min(380px, calc(100vw - 24px));
   max-height: calc(100vh - 130px);
   margin: 0;
-  padding: 4px 18px;
   overflow: auto;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 15px;
-  background: #242424;
-  color: var(--white);
 }
 
 .mt-chapters:not(:popover-open) { display: none; }
@@ -802,22 +626,8 @@ button.mt-chapter::after {
 }
 
 .mt-chapters::backdrop { background: rgba(21, 21, 21, 0.4); }
-.mt-chapters li a { border-color: rgba(255, 255, 255, 0.1); }
-.mt-chapters li:first-child a { border-top: 0; }
-.mt-chapters li b,
-.mt-chapters li i { color: #b9b9b9; }
 .mt-chapters a[aria-current] b { color: var(--_tokens---gold, #f8db5a); }
 .mt-chapters a[aria-current] span { font-weight: 600; }
-
-.mt-chapters-top {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  color: #b9b9b9;
-  font-size: 13px;
-  text-decoration: none;
-}
 
 /* The scroll effect that fades and moves the old blurred header would hide the
    headline while it is being read; this header holds still */
@@ -872,8 +682,7 @@ html[lang^="en"] .hero-byline-row.article-photo > .updated-date:not(:has(.mt-rev
 
 .hero-byline-row.article-photo .updated-date { opacity: 1; }
 .hero-byline-row.article-photo .updated-date::after { content: none; }
-.mt-revised::before { content: "mis à jour le "; }
-html[lang^="en"] .mt-revised::before { content: "updated "; }
+.mt-revised::before { content: attr(data-label) " "; }
 
 /* --- Grand format: the article's switch shows an empty .grand-format block, and the
    page takes a cover picture, a larger text and quote sources in the margin. --- */
