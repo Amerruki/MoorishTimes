@@ -28,6 +28,16 @@
   function pct(n) { return +(n * 100).toFixed(3) + '%'; }
   function by(n) { return 'calc(var(--w)*' + n + ')'; }
 
+  // The outline as a clip, grown a little on screen so that it only bounds the clicks and the mask draws the edge.
+  function outline(cut, grow) {
+    var n = cut.split(' ').map(Number), xs = n.filter(function (v, i) { return i % 2 === 0; }), ys = n.filter(function (v, i) { return i % 2; });
+    function middle(list) { return (Math.min.apply(null, list) + Math.max.apply(null, list)) / 2; }
+    var cx = middle(xs), cy = middle(ys);
+    return 'clip-path:polygon(' + xs.map(function (x, i) {
+      return ((cx + (x - cx) * grow) / 10).toFixed(2) + '% ' + ((cy + (ys[i] - cy) * grow) / 10).toFixed(2) + '%';
+    }).join(',') + ')';
+  }
+
   function rules(p) {
     var left = p.side === 'left', me = '.post-text figure.mt-wrap.mt-wrap-' + p.mask;
     var out = left ? '0px' : 'var(--w)', into = left ? 'var(--w)' : '0px';
@@ -40,9 +50,9 @@
     return me + '{--w:clamp(130px,' + p.share + 'vw,' + p.most + 'px);float:' + p.side + '!important;margin:6px ' + (left ? 'var(--g) 10px 0' : '0 10px var(--g)') + '!important;shape-outside:polygon(' + line.join(',') + ') border-box}' +
       me + '>div{aspect-ratio:1/' + p.tall + '}' +
       me + '>div>img{left:' + pct(-b[0]) + '!important;top:' + pct(-b[1]) + '!important;width:' + pct(b[2]) + '!important;height:' + pct(b[3]) + '!important;' +
-      '-webkit-mask:' + mask + ';mask:' + mask + '}' +
+      '-webkit-mask:' + mask + ';mask:' + mask + ';' + outline(p.cut, 1.04) + '}' +
       // A mask leaves a hairline around its box in a PDF; a drawn outline does not.
-      '@media print{' + me + '>div>img{-webkit-mask:none;mask:none;clip-path:polygon(' + p.cut.replace(/(\d+) (\d+) ?/g, function (m, x, y) { return ',' + x / 10 + '% ' + y / 10 + '%'; }).slice(1) + ')}}';
+      '@media print{' + me + '>div>img{-webkit-mask:none;mask:none;' + outline(p.cut, 1) + '}}';
   }
 
   var all = '.post-text figure.mt-wrap';
@@ -71,7 +81,7 @@
   // The line being read stays where it is when a picture above it changes size.
   function steady(change) {
     var mark = w.scrollY > 0 && d.elementFromPoint(w.innerWidth / 2, w.innerHeight / 2);
-    var at = mark && article.contains(mark) ? mark.getBoundingClientRect().top : null;
+    var at = mark ? mark.getBoundingClientRect().top : null;
     change();
     if (at === null) return;
     var moved = mark.getBoundingClientRect().top - at;
@@ -80,17 +90,29 @@
   // A narrow column or large letters leave no room beside a picture: it goes back to its own line.
   function fit() {
     found.forEach(function (one) {
+      if (!one.ready) return;
       var room = one.text.clientWidth / parseFloat(w.getComputedStyle(one.text).fontSize) >= 18;
       if (one.figure.classList.contains('mt-wrap') === room) return;
       steady(function () {
         one.figure.classList.toggle('mt-wrap', room);
         one.text.classList.toggle('mt-wrapped', room);
         one.text.parentNode.classList.add('mt-wraps');
-        if (one.up) one.text.parentNode.insertBefore(one.figure, room ? one.text : one.text.nextSibling);
+        if (!one.up) return;
+        var held = d.activeElement;
+        one.text.parentNode.insertBefore(one.figure, room ? one.text : one.text.nextSibling);
+        if (held !== d.activeElement && one.figure.contains(held)) held.focus({ preventScroll: true });
       });
     });
   }
-  found.forEach(function (one) { one.figure.classList.add('mt-wrap-' + one.mask); });
-  fit();
+  // Without its mask a picture would vanish, so it keeps its own line until the mask is here.
+  found.forEach(function (one) {
+    var mask = new Image();
+    mask.onload = function () {
+      one.ready = true;
+      one.figure.classList.add('mt-wrap-' + one.mask);
+      fit();
+    };
+    mask.src = '/pwa/native/mask-' + one.mask + '.webp';
+  });
   w.addEventListener('resize', fit);
 })(window, document);
