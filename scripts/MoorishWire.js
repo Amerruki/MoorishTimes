@@ -17,6 +17,7 @@
     return (node && (node.getAttribute('data-text') || '').trim()) || fallback;
   }
 
+  /* The look of the headings and buttons is in the Designer: Day Heading, Filter Row, Filter Chip. */
   function label(text) {
     var m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(text);
     if (!m) return '';
@@ -36,7 +37,7 @@
       if (!text) return;
       if (text !== last) {
         var head = document.createElement('div');
-        head.className = 'mt-day';
+        head.className = 'day-heading mt-day';
         head.setAttribute('role', 'presentation');
         head.textContent = text;
         list.insertBefore(head, items[i]);
@@ -47,7 +48,7 @@
   }
 
   function chips(list, items) {
-    var old = document.querySelector('.mt-chips');
+    var old = document.querySelector('.filter-row:not([data-mt-sample])');
     if (old) old.parentNode.removeChild(old);
     var counts = {};
     var names = [];
@@ -63,7 +64,7 @@
     names.sort(function (a, b) { return counts[b] - counts[a]; });
     if (names.length < 2) return;
     var row = document.createElement('div');
-    row.className = 'mt-chips';
+    row.className = 'filter-row';
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', word('filter', lang === 'en' ? 'Filter by tag' : 'Filtrer par tag'));
     add('', word('all', lang === 'en' ? 'All' : 'Tout'), items.length);
@@ -73,10 +74,11 @@
     function add(value, text, count) {
       var chip = document.createElement('button');
       chip.type = 'button';
-      chip.className = 'mt-chip';
+      chip.className = value ? 'filter-chip' : 'filter-chip selected';
       chip.setAttribute('aria-pressed', value ? 'false' : 'true');
       chip.appendChild(document.createTextNode(text));
       var number = document.createElement('span');
+      number.className = 'filter-count';
       number.textContent = count;
       chip.appendChild(number);
       chip.addEventListener('click', function () { pick(value, chip); });
@@ -85,10 +87,13 @@
 
     function pick(value, chip) {
       var all = row.children;
-      for (var c = 0; c < all.length; c++) all[c].setAttribute('aria-pressed', all[c] === chip ? 'true' : 'false');
+      for (var c = 0; c < all.length; c++) {
+        all[c].setAttribute('aria-pressed', all[c] === chip ? 'true' : 'false');
+        all[c].className = all[c] === chip ? 'filter-chip selected' : 'filter-chip';
+      }
       var head = null;
       for (var n = list.firstElementChild; n; n = n.nextElementSibling) {
-        if (n.className === 'mt-day') {
+        if (n.classList.contains('mt-day')) {
           head = n;
           head.hidden = true;
         } else {
