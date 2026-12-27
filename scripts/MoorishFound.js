@@ -45,10 +45,18 @@
   all.href = list;
   head.appendChild(all);
   out.setAttribute('aria-busy', 'true');
-  out.appendChild(make('div', 'post-huge found-first'));
   for (var i = 0; i < 3; i++) out.appendChild(waiting());
   box.appendChild(head);
   box.appendChild(out);
+
+  /* The look of a row is the "Article Row" version of the card in the Designer. */
+  function asRow(row) {
+    row.classList.remove('first');
+    row.classList.add('row');
+    var parts = row.querySelectorAll('.post-v1, .post-v1 [class]');
+    for (var i = 0; i < parts.length; i++) parts[i].classList.add('w-variant-a2182093-cef5-a148-bc32-347998d3b4f8');
+    return row;
+  }
 
   function waiting() {
     var row = make('div', 'post-huge');
@@ -66,7 +74,7 @@
     post.appendChild(link);
     row.appendChild(post);
     row.setAttribute('aria-hidden', 'true');
-    return row;
+    return asRow(row);
   }
 
   fetch(list).then(function (r) {
@@ -74,12 +82,14 @@
     return r.text();
   }).then(function (html) {
     var page = new DOMParser().parseFromString(html, 'text/html');
-    var rows = Array.prototype.slice.call(page.querySelectorAll('.blog-side-posts .post-huge'), 0, 3);
+    var found = page.querySelectorAll('.blog-side-posts .post-huge.row');
+    if (!found.length) found = page.querySelectorAll('.blog-side-posts .post-huge');
+    var rows = Array.prototype.slice.call(found, 0, 3);
     if (!rows.length) throw new Error('empty');
-    while (out.childNodes.length > 1) out.removeChild(out.lastChild);
+    while (out.firstChild) out.removeChild(out.firstChild);
     out.removeAttribute('aria-busy');
     rows.forEach(function (row) {
-      out.appendChild(document.importNode(row, true));
+      out.appendChild(asRow(document.importNode(row, true)));
     });
   }).catch(function () {
     box.removeChild(head);
