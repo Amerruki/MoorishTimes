@@ -10,7 +10,7 @@ function page(url, options = {}) {
   const listeners = {};
   const node = () => ({
     style: {}, classList: { add() {}, remove() {}, contains: () => false }, setAttribute() {}, appendChild() {},
-    addEventListener() {}, getAttribute: () => null,
+    addEventListener() {}, getAttribute: () => null, querySelector: () => null, querySelectorAll: () => [],
   });
   const document = {
     documentElement: Object.assign(node(), { lang: 'fr', animate() {} }),
@@ -34,9 +34,9 @@ function page(url, options = {}) {
   return { status: window.mtNative, listeners };
 }
 
-test('a browser with none of it gets only the icon and the name', () => {
+test('a browser with none of it gets only the icon, the name and the closing star', () => {
   const { status } = page('https://moorishtimes.com/articles/zellige', { article: true });
-  assert.deepEqual([...status.on], ['face']);
+  assert.deepEqual([...status.on], ['face', 'seal']);
   assert.deepEqual(Object.keys(status.broken), []);
 });
 
@@ -171,4 +171,30 @@ test('opening the comments stops the zoom in Safari and keeps what the viewport 
   assert.equal(open('Version/27.0 Mobile/15E148 Safari/604.1', false), kept + ', maximum-scale=1');
   assert.equal(open('Mobile/15E148', true), kept + ', maximum-scale=1');
   assert.equal(open('Mobile/15E148 Instagram', false), kept);
+});
+
+test('both editions of an article close on the same star, and two articles on different ones', () => {
+  const star = (address, french) => {
+    let drawn = '';
+    const text = { offsetParent: {}, textContent: 'Text', nextSibling: null, parentNode: { insertBefore(box) { drawn = box.innerHTML; } } };
+    const article = { querySelector: () => null, querySelectorAll: (query) => (/references/.test(query) ? [text] : []) };
+    const { status } = page('https://moorishtimes.com' + address, {
+      document: { querySelector: (query) => (query === 'article.page-content' ? article : /language-button/.test(query) ? { pathname: french } : null) },
+    });
+    assert.equal(status.broken.seal, undefined);
+    return drawn;
+  };
+  const french = star('/articles/madrassa', '/articles/madrassa');
+  assert.match(french, /<polygon points="[-\d., ]+" fill="#[0-9a-f]{6}"/);
+  assert.doesNotMatch(french, /NaN|undefined/);
+  assert.equal(star('/en/articles/madrasa', '/articles/madrassa'), french);
+  assert.notEqual(star('/articles/zellige', '/articles/zellige'), french);
+  assert.equal(star('/news/some-brief', '/news/some-brief'), '');
+});
+
+test('every picture the text wraps around has its mask', () => {
+  const wrap = fs.readFileSync(path.join(__dirname, 'wrap.js'), 'utf8');
+  const masks = [...wrap.matchAll(/mask: '(\w+)'/g)].map((m) => m[1]);
+  assert.equal(masks.length, 3);
+  masks.forEach((name) => assert.ok(fs.existsSync(path.join(__dirname, `mask-${name}.webp`)), name));
 });
