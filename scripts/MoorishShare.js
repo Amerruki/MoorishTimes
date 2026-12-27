@@ -1,5 +1,7 @@
 /*!
- * MoorishShare v1.0: one Share button on phones and tablets.
+ * MoorishShare v1.1: one Share button on phones and tablets.
+ *
+ * v1.1: the button's look is in the site's own classes, Share Sheet and Share Sheet Button.
  *
  * Where the browser has the system's share sheet and the reader uses a finger,
  * the row of share links gives way to one button that opens the sheet with the
@@ -25,17 +27,14 @@
   var style = doc.createElement('style');
   style.textContent =
     '.mt-share-away{position:absolute!important;left:-9999px!important;visibility:hidden!important}' +
-    '.mt-share-sheet{margin:16px auto;text-align:center}' +
-    '.mt-share-sheet button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:180px;min-height:44px;padding:0 24px;' +
-    'border:1px solid currentColor;border-radius:15px;background:none;color:var(--mt-link,#1d7bbc);' +
-    'font:700 14px/20px var(--_tokens---font-brand);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+    '.mt-share-sheet button{-webkit-tap-highlight-color:transparent}' +
     '.mt-share-sheet button:active{opacity:.6}' +
     '.mt-share-sheet button:focus-visible{outline:2px solid currentColor;outline-offset:2px}';
   doc.head.appendChild(style);
 
   var box = doc.createElement('div');
-  box.className = 'mt-share-sheet';
-  box.innerHTML = '<button type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" ' +
+  box.className = 'share-sheet mt-share-sheet';
+  box.innerHTML = '<button type="button" class="share-sheet-button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" ' +
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg><span></span></button>';
   var shareWord = doc.querySelector('[data-mt-word="share"]');
   box.querySelector('span').textContent = (shareWord && (shareWord.getAttribute('data-text') || '').trim()) || (/^en/i.test(doc.documentElement.lang) ? 'Share' : 'Partager');
