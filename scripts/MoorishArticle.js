@@ -1,6 +1,9 @@
 /*!
- * MoorishArticle v1.4: contents, chapter bar, quote sources, picture credits,
+ * MoorishArticle v1.5: contents, chapter bar, quote sources, picture credits,
  * folded references, the citation and the share line for the article template.
+ *
+ * v1.5: the cards after the article come from two lists drawn at random, so the
+ * second list drops the article the first one shows, and the one being read.
  *
  * v1.4: what is built here wears the site's own classes, so its look is changed
  * in the Designer (the Article Boxes component shows every part). The mt- names
@@ -440,6 +443,20 @@
     row.appendChild(line);
   }
 
+  function pathOf(link) {
+    return link.pathname.replace(/\/$/, '');
+  }
+
+  function dropRepeats() {
+    var lead = doc.querySelector('.after-lead a[href]');
+    if (!lead) return;
+    var shown = [location.pathname.replace(/\/$/, ''), pathOf(lead)];
+    each(doc.querySelectorAll('.after-rows .w-dyn-item'), function (item) {
+      var link = item.querySelector('a[href]');
+      if (link && shown.indexOf(pathOf(link)) > -1) item.parentNode.removeChild(item);
+    });
+  }
+
   quoteSources();
   credits();
   shapes();
@@ -453,6 +470,7 @@
   var minutes = Math.max(1, Math.ceil(countWords(chapters) / WORDS_A_MINUTE));
   readingTime(minutes);
   revisionDate();
+  dropRepeats();
   if (chapters.length >= 3) {
     contents(chapters, minutes);
     chapterBar(chapters);
