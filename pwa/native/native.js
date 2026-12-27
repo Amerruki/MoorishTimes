@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.3.2 — uses what each browser and system offers.
+ * MoorishNative v1.4.0 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -17,7 +17,7 @@
   var PIECE = /^(\/en)?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.3.2', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.4.0', on: [], off: [], broken: {} };
 
   var T = EN ? {
     share: 'Share this passage', copied: 'Copied', keep: 'Keep', kept: 'Kept in your bookmarks', drop: 'Remove', full: 'Could not keep it', by: 'The Moorish Times',
@@ -1079,7 +1079,7 @@
         var box = img.closest('figure') || img;
         if (!here(img)) box.classList.add('mt-print-skip');
         // One landscape picture in three runs across the page, the others sit in their column.
-        else if (img.closest('.post-text') && img.naturalWidth > img.naturalHeight * 1.15 && landscapes++ % 3 === 0) box.classList.add('mt-print-wide');
+        else if (img.closest('.post-text') && !img.closest('.mt-wrap') && img.naturalWidth > img.naturalHeight * 1.15 && landscapes++ % 3 === 0) box.classList.add('mt-print-wide');
       });
     }
     function undress() {
@@ -1527,6 +1527,77 @@
     passage.parentNode.insertBefore(button, passage.nextSibling);
   }
 
+  // ── Every article closes on its own zellige star ──
+  // Drawn from the French address, so both editions carry the same one and a new title never changes it.
+  function seal() {
+    function dice(name) {
+      var a = 2166136261;
+      for (var i = 0; i < name.length; i++) a = Math.imul(a ^ name.charCodeAt(i), 16777619);
+      return function () {
+        a = a + 0x6D2B79F5 | 0;
+        var t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+    // Star, points, petals, ground, rim: the glazes of Fez, five at a time.
+    var INKS = ['f8db5a1d7bbcebe5db1f5a46f8db5a', 'f8db5a7a2e22ebe5db1d7bbcf8db5a', 'ebe5db1f5a46f8db5a17384febe5db', 'f8db5a17384fc9893febe5dbf8db5a', 'ebe5db1d7bbcc9893f17384febe5db',
+      'ebe5db7a2e221f5a46f8db5aebe5db', '1d7bbcf8db5a17384febe5db1d7bbc', 'c9893febe5db1f5a462b2623c9893f', 'f8db5aebe5db7a2e2217384ff8db5a', '1f5a46ebe5dbc9893febe5db1f5a46'];
+    function shapes(name) {
+      var r = dice(name), n = [8, 10, 12, 14, 16][r() * 5 | 0], a = Math.PI / n, c = INKS[r() * INKS.length | 0].match(/.{6}/g), out = [];
+      var rim = r() * 3 | 0, heart = r() < .5, split = r() < .5, stone = r() < .5;
+      var R1 = 26 + r() * 12, r1 = R1 * (.5 + r() * .22), R2 = R1 + 6 + r() * 12, R4 = 76 + r() * 8, R3 = R2 + (R4 - R2) * (.35 + r() * .3), w = .4 + r() * .35;
+      function P(q, t) { return (q * Math.sin(t)).toFixed(1) + ',' + (-q * Math.cos(t)).toFixed(1); }
+      function add(fill, points) { out.push(['#' + c[fill], points.join(' ')]); }
+      function round(draw) { for (var k = 0; k < n; k++) draw(2 * k * a); }
+      function star(fill, far, near, turn) {
+        var points = [];
+        round(function (t) { points.push(P(far, t + turn), P(near, t + a + turn)); });
+        add(fill, points);
+      }
+      star(0, R1, r1, 0);
+      if (heart) { star(3, r1 * .86, r1 * .5, a); star(0, r1 * .42, r1 * .24, 0); }
+      round(function (t) { add(1, [P(R1, t), P(r1, t + a), P(R1, t + 2 * a), P(R2, t + a)]); });
+      round(function (t) {
+        add(2, [P(R1, t), P(R2, t + a), P(R3, t + w * a), P(R4, t), P(R3, t - w * a), P(R2, t - a)]);
+        if (split) add(1, [P(R1 + (R4 - R1) * .3, t), P(R3, t + w * a * .42), P(R4 - (R4 - R3) * .42, t), P(R3, t - w * a * .42)]);
+      });
+      round(function (t) {
+        add(3, [P(R2, t + a), P(R3, t + (2 - w) * a), P(R4, t + 2 * a), P(R4 + 2, t + a), P(R4, t), P(R3, t + w * a)]);
+        if (stone) add(0, [P(R4 - 13, t + a), P(R4 - 6, t + a * 1.3), P(R4 - 1, t + a), P(R4 - 6, t + a * .7)]);
+      });
+      round(function (t) {
+        if (rim === 0) {
+          add(4, [P(R4, t), P(R4 + 2, t + a), P(100, t + a), P(R4 + 9, t)]);
+          add(1, [P(R4, t), P(R4 + 2, t - a), P(100, t - a), P(R4 + 9, t)]);
+        } else if (rim === 1) {
+          add(1, [P(R4, t), P(R4 + 2, t + a), P(R4, t + 2 * a), P(97, t + 2 * a), P(99, t + a), P(97, t)]);
+        } else {
+          add(4, [P(R4, t), P(R4 + 2, t + a), P(100, t)]);
+          add(4, [P(R4 + 2, t + a), P(R4, t + 2 * a), P(100, t + 2 * a)]);
+          add(1, [P(R4 + 2, t + a), P(100, t), P(100, t + 2 * a)]);
+        }
+      });
+      if (rim === 1) round(function (t) { add(4, [P(R4 + 1.5, t), P((R4 + 98) / 2, t + a * .55), P(97, t), P((R4 + 98) / 2, t - a * .55)]); });
+      return out;
+    }
+
+    var french = d.querySelector('a.language-button[hreflang="fr"]');
+    var name = french && PIECE.exec(french.pathname);
+    var texts = [].filter.call(article.querySelectorAll('.post-text:not(.references)'), function (node) { return node.offsetParent && node.textContent.trim(); });
+    var last = texts[texts.length - 1];
+    if (!last) return;
+    style('.mt-seal{clear:both;display:block;width:84px;height:84px;margin:44px auto 36px}.mt-seal svg{display:block;width:100%;height:100%}' +
+      '@media print{.mt-seal{width:20mm;height:20mm;margin:7mm auto;break-inside:avoid;break-before:avoid}}');
+    var box = el('div', 'mt-seal');
+    box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = '<svg viewBox="-101 -101 202 202" focusable="false" stroke="#151515" stroke-width="1.1" stroke-linejoin="round">' +
+      shapes(name ? name[3] : here[3]).map(function (one) { return '<polygon points="' + one[1] + '" fill="' + one[0] + '"/>'; }).join('') + '</svg>';
+    var after = article.querySelector('.mt-sources:not(.mt-cite)') || article.querySelector('.references-label');
+    if (after) after.parentNode.insertBefore(box, after);
+    else last.parentNode.insertBefore(box, last.nextSibling);
+  }
+
   var FEATURES = [
     ['face', function () { return 'head' in d; }, face],
     ['opening', function () { return onApplePhone() && w.screen; }, opening],
@@ -1553,6 +1624,11 @@
     ['steady', onApplePhone, steady],
     ['menu', function () { return w.visualViewport && media('(pointer: coarse)') && d.querySelector('.navgoat .nav-menu'); }, menu],
     ['find', function () { return 'fetch' in w && 'closest' in root && d.querySelector('input[name="query"]'); }, find],
+    ['seal', function () { return article && /articles/.test(here[2]) && 'imul' in Math; }, seal],
+    ['wrap', function () {
+      return article && /^\/(en\/)?articles\/(juba|avempace)\/?$/.test(location.pathname) && w.CSS && CSS.supports && CSS.supports('shape-outside', 'polygon(0 0,1px 0,0 1px)') &&
+        CSS.supports('aspect-ratio', '1') && (CSS.supports('mask-image', 'none') || CSS.supports('-webkit-mask-image', 'none'));
+    }, part('wrap')],
     ['days', function () { return d.querySelector('.passage') && !/\/passages\//.test(location.pathname) && 'HTMLDialogElement' in w; }, days]
   ];
 
