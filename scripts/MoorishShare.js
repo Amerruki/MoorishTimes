@@ -38,7 +38,7 @@
   box.innerHTML = '<button type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" ' +
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg><span></span></button>';
   var shareWord = doc.querySelector('[data-mt-word="share"]');
-  box.querySelector('span').textContent = (shareWord && shareWord.textContent.trim()) || (/^en/i.test(doc.documentElement.lang) ? 'Share' : 'Partager');
+  box.querySelector('span').textContent = (shareWord && (shareWord.getAttribute('data-text') || '').trim()) || (/^en/i.test(doc.documentElement.lang) ? 'Share' : 'Partager');
 
   /* The links stay in the page, out of sight, so the scripts that fill them still find them.
      Closing the sheet rejects with AbortError. Any other refusal brings the links back. */

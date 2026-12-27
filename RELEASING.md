@@ -30,7 +30,7 @@ On the article template, the gallery and article scripts load with `data-cfasync
 
 Disqus `count.js` is Disqus, not this repo.
 
-The short words the scripts write (Share, Contents, Show comments, See all and so on) can be set on the site: each script first looks for an element with `data-mt-word="<name>"` and uses its text, in the page's language. Without one, or with an empty one, it writes the word in its own file.
+The short words the scripts write (Share, Contents, Show comments, See all and so on) can be set on the site: each script first looks for an element with `data-mt-word="<name>"` and uses the word in its `data-text`, in the page's language. The elements stay empty, so the site's own search does not index the words. Without one, or with an empty one, it writes the word in its own file.
 
 ### PWA and push (not a Webflow script URL)
 

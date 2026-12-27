@@ -38,11 +38,11 @@
     ? { contents: 'Contents', chapters: 'Chapters', source: ' source', sources: ' sources', plain: 'Sources', top: 'Top', share: 'Share', link: 'Link', copied: 'Copied', cite: 'Cite this article', copy: 'Copy', open: '“', close: '”' }
     : { contents: 'Sommaire', chapters: 'Chapitres', source: ' source', sources: ' sources', plain: 'Sources', top: 'Haut de page', share: 'Partager', link: 'Lien', copied: 'Copié', cite: 'Citer cet article', copy: 'Copier', open: '«\u00A0', close: '\u00A0»' };
 
-  /* The words can be changed in the Designer: the site's footer holds one hidden text per
-     word, in each language. The list above is what shows when one is missing or empty. */
+  /* The words can be changed in the Designer: the site's footer holds one empty element
+     per word, with the word in data-text, in each language. The list above is what shows when one is missing or empty. */
   function word(name, fallback) {
     var node = doc.querySelector('[data-mt-word="' + name + '"]');
-    return (node && node.textContent.trim()) || fallback;
+    return (node && (node.getAttribute('data-text') || '').trim()) || fallback;
   }
   ['contents', 'chapters', 'top', 'share', 'link', 'copied', 'cite', 'copy'].forEach(function (name) {
     L[name] = word(name, L[name]);
