@@ -14,17 +14,9 @@
 .blog-side-posts .post-huge+.post-huge :is(.post-gradient,.post-read,.highlighter,.featured){display:none}
 .blog-side-posts .post-huge+.post-huge :is(.post-v4,.post-v1):hover :is(h2,h3){color:var(--l-hover)}
 .blog-side-posts .post-huge+.post-huge:last-child :is(.post-v4,.post-v1){border-bottom:0}
-.search-results-content .search-result-item{display:grid;grid-template-columns:160px minmax(0,1fr);gap:20px;align-items:start;margin:0;padding:18px 0}
-.search-results-content .search-result-image{width:100%;height:auto;aspect-ratio:3/2;margin:0;border-radius:3px;background-size:cover;background-position:50%}
-.search-results-content .search-result-info{width:auto;margin:0;padding:0}
-.search-results-content .search-result-name{font-size:18px;line-height:1.35;font-weight:600}
-.search-results-content .search-result-summary{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:6px 0 0}
-.search-results-content .search-result-link{display:none}
+.search-results-content .search-result-summary{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 @media (max-width:767px){
 .blog-side-posts .post-huge+.post-huge :is(.post-v4,.post-v1){grid-template-columns:112px minmax(0,1fr);gap:14px;padding:14px 0}
 .blog-side-posts .post-huge+.post-huge :is(.post-v4>.post-thumb,.post-v1-huge-thumb){aspect-ratio:1}
 .blog-side-posts .post-huge+.post-huge :is(h2,h3){font-size:16px}
-.search-results-content .search-result-item{grid-template-columns:88px minmax(0,1fr);gap:14px;padding:14px 0}
-.search-results-content .search-result-image{aspect-ratio:1}
-.search-results-content .search-result-name{font-size:16px}
 }
