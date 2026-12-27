@@ -30,6 +30,8 @@ On the article template, the gallery and article scripts load with `data-cfasync
 
 Disqus `count.js` is Disqus, not this repo.
 
+The short words the scripts write (Share, Contents, Show comments, See all and so on) can be set on the site: each script first looks for an element with `data-mt-word="<name>"` and uses its text, in the page's language. Without one, or with an empty one, it writes the word in its own file.
+
 ### PWA and push (not a Webflow script URL)
 
 The footer loads `/pwa/app.js`, not jsDelivr. `/sw.js` is same-origin too. The worker that proxies these files is not in this repo. It pins one commit of this repo, and its `/pwa/release.json` announces that pin. Push display, offline copies and the offline page live in `pwa/sw.js`. Tests: `node --test pwa/sw.test.js`.
