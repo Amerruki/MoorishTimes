@@ -4,6 +4,12 @@
   if (!box || !window.fetch || !window.DOMParser) return;
   var en = /^en/i.test(document.documentElement.lang);
   var list = en ? '/en/articles' : '/articles';
+
+  /* Words set in the Designer, in the site's footer; the ones in this file are the fallback. */
+  function word(name, fallback) {
+    var node = document.querySelector('[data-mt-word="' + name + '"]');
+    return (node && node.textContent.trim()) || fallback;
+  }
   var nav = document.querySelector('form.nav-search, form.sheet-form');
 
   function make(tag, cls, text) {
@@ -23,7 +29,7 @@
     input.name = 'query';
     input.required = true;
     input.maxLength = 256;
-    input.placeholder = en ? 'Search' : 'Rechercher';
+    input.placeholder = word('search', en ? 'Search' : 'Rechercher');
     input.setAttribute('aria-label', input.placeholder);
     go.type = 'submit';
     go.setAttribute('aria-label', en ? 'Search' : 'Chercher');
@@ -33,9 +39,9 @@
   }
 
   var head = make('div', 'found-head');
-  var all = make('a', '', en ? 'See all' : 'Tout voir');
+  var all = make('a', '', word('see-all', en ? 'See all' : 'Tout voir'));
   var out = make('div', 'blog-side-posts');
-  head.appendChild(make('h2', '', en ? 'Recent' : 'Récents'));
+  head.appendChild(make('h2', '', word('recent', en ? 'Recent' : 'Récents')));
   all.href = list;
   head.appendChild(all);
   out.setAttribute('aria-busy', 'true');

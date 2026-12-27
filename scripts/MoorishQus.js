@@ -144,7 +144,8 @@
     var button = document.createElement("button");
     button.type = "button";
     button.className = "button mt-disqus-show";
-    button.textContent = LABELS[pageLang()];
+    var words = document.querySelector('[data-mt-word="comments"]');
+    button.textContent = (words && words.textContent.trim()) || LABELS[pageLang()];
     button.setAttribute("aria-controls", "disqus_thread");
     root.insertBefore(button, thread);
 

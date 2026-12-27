@@ -11,6 +11,12 @@
 
   var lang = document.documentElement.lang === 'en' ? 'en' : 'fr';
 
+  /* Words set in the Designer, in the site's footer; the ones in this file are the fallback. */
+  function word(name, fallback) {
+    var node = document.querySelector('[data-mt-word="' + name + '"]');
+    return (node && node.textContent.trim()) || fallback;
+  }
+
   function label(text) {
     var m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(text);
     if (!m) return '';
@@ -59,8 +65,8 @@
     var row = document.createElement('div');
     row.className = 'mt-chips';
     row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', lang === 'en' ? 'Filter by tag' : 'Filtrer par tag');
-    add('', lang === 'en' ? 'All' : 'Tout', items.length);
+    row.setAttribute('aria-label', word('filter', lang === 'en' ? 'Filter by tag' : 'Filtrer par tag'));
+    add('', word('all', lang === 'en' ? 'All' : 'Tout'), items.length);
     for (var k = 0; k < names.length; k++) add(names[k], names[k], counts[names[k]]);
     list.parentNode.insertBefore(row, list);
 
