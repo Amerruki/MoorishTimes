@@ -9,7 +9,7 @@
    ============================================ */
 
 article.page-content {
-  --mt-measure: 590px;
+  --mt-measure: var(--_tokens---reading-width, 590px);
   --mt-side: 17px;
   --mt-out: 0px;
   --mt-soft: #4a4a4a;
@@ -27,8 +27,8 @@ article.page-content {
 
 .post-text:not(.references),
 .post-text:not(.references) p {
-  font-size: 17px;
-  line-height: 29px;
+  font-size: var(--_tokens---reading-size-phone, 17px);
+  line-height: var(--_tokens---reading-line-phone, 29px);
 }
 
 .post-text:not(.references) p,
@@ -55,8 +55,8 @@ article.page-content {
 @media (min-width: 768px) {
   .post-text:not(.references),
   .post-text:not(.references) p {
-    font-size: 18px;
-    line-height: 30px;
+    font-size: var(--_tokens---reading-size, 18px);
+    line-height: var(--_tokens---reading-line, 30px);
   }
 }
 
@@ -108,9 +108,9 @@ article.page-content > .post-first-letter {
   margin-right: 0;
   margin-left: 0;
   color: var(--mt-soft);
-  font-size: 13.5px;
+  font-size: var(--_tokens---caption-size, 13.5px);
   font-weight: 400;
-  line-height: 19px;
+  line-height: var(--_tokens---caption-line, 19px);
   text-align: left;
   text-wrap: pretty;
 }
@@ -566,7 +566,7 @@ article.page-content .comment-section {
   grid-column: 1;
   width: 112px;
   height: 112px;
-  background: #2a2927;
+  background: var(--_tokens---night-raised, #2a2927);
 }
 
 .after-article .post-medium:not(:first-child) .post-v2-info {
@@ -723,7 +723,7 @@ button.mt-chapter { cursor: pointer; }
 
 .mt-chapter b {
   flex: none;
-  color: #f8db5a;
+  color: var(--_tokens---gold, #f8db5a);
   font-size: 21px;
   line-height: 1;
 }
@@ -806,7 +806,7 @@ button.mt-chapter::after {
 .mt-chapters li:first-child a { border-top: 0; }
 .mt-chapters li b,
 .mt-chapters li i { color: #b9b9b9; }
-.mt-chapters a[aria-current] b { color: #f8db5a; }
+.mt-chapters a[aria-current] b { color: var(--_tokens---gold, #f8db5a); }
 .mt-chapters a[aria-current] span { font-weight: 600; }
 
 .mt-chapters-top {
@@ -929,14 +929,14 @@ html:has(.grand-format:not(.w-condition-invisible)) {
     line-height: 1.45;
   }
 
-  .page-content { --mt-measure: 590px; }
+  .page-content { --mt-measure: var(--_tokens---reading-width, 590px); }
 
   .post-text:not(.references),
   .post-text:not(.references) p {
     font-family: var(--_tokens---font-reading);
-    font-size: 18px;
+    font-size: var(--_tokens---grand-format-size-phone, 18px);
     font-variant-numeric: oldstyle-nums proportional-nums;
-    line-height: 30px;
+    line-height: var(--_tokens---grand-format-line-phone, 30px);
   }
 
   .post-text p.mt-lettrine::first-letter {
@@ -972,10 +972,10 @@ html:has(.grand-format:not(.w-condition-invisible)) {
 
 @media (min-width: 768px) {
   html:has(.grand-format:not(.w-condition-invisible)) {
-    .page-content { --mt-measure: 624px; }
+    .page-content { --mt-measure: var(--_tokens---grand-format-width, 624px); }
 
     .post-text:not(.references),
-    .post-text:not(.references) p { font-size: 20px; line-height: 34px; }
+    .post-text:not(.references) p { font-size: var(--_tokens---grand-format-size, 20px); line-height: var(--_tokens---grand-format-line, 34px); }
 
     .post-text:not(.references) .mt-quote-source { font-size: 13.5px; line-height: 19px; }
 
