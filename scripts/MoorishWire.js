@@ -14,7 +14,7 @@
   /* Words set in the Designer, in the site's footer; the ones in this file are the fallback. */
   function word(name, fallback) {
     var node = document.querySelector('[data-mt-word="' + name + '"]');
-    return (node && node.textContent.trim()) || fallback;
+    return (node && (node.getAttribute('data-text') || '').trim()) || fallback;
   }
 
   function label(text) {
