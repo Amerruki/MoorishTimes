@@ -342,100 +342,11 @@ article.page-content .mt-gallery {
   }
 }
 
-.after-article .featured { display: none; }
-
-.after-article .intro h2,
-.after-article .post-suggestions { text-transform: none; }
+.after-article .intro h2 { text-transform: none; }
 
 .after-article .sidebar-heading.news-mode { color: var(--dark); }
 
-.after-article .post-columns {
-  display: grid;
-  gap: 22px;
-  align-items: start;
-}
-
-.after-article .post-medium {
-  width: auto;
-  padding: 0;
-}
-
-.after-article .post-medium:first-child .post-v2 { min-height: 420px; }
-
-.after-article .post-medium:first-child .post-gradient {
-  background-image: linear-gradient(rgba(21, 21, 21, 0) 25%, rgba(21, 21, 21, 0.88) 78%);
-}
-
-.after-article .post-medium:first-child .post-v2-info {
-  height: auto;
-  padding: 24px 24px 72px;
-}
-
-.after-article .post-medium:first-child .post-suggestions {
-  font-size: 23px;
-  line-height: 29px;
-  text-wrap: balance;
-}
-
-.after-article .post-medium:first-child .post-bottom {
-  right: 24px;
-  left: 24px;
-  padding-bottom: 22px;
-}
-
-.after-article .post-medium:nth-child(n+5) { display: none; }
-
-.after-article .post-medium:not(:first-child) .post-v2 {
-  display: grid;
-  grid-template-columns: 112px 1fr;
-  gap: 16px;
-  align-items: start;
-  height: auto;
-  min-height: 0;
-}
-
-.after-article .post-medium:not(:first-child) .post-gradient,
-.after-article .post-medium:not(:first-child) .post-read { display: none; }
-
-.after-article .post-medium:not(:first-child) .post-thumb {
-  position: static;
-  grid-row: 1;
-  grid-column: 1;
-  width: 112px;
-  height: 112px;
-  background: var(--_tokens---night-raised, #2a2927);
-}
-
-.after-article .post-medium:not(:first-child) .post-v2-info {
-  position: static;
-  grid-row: 1;
-  grid-column: 2;
-  height: auto;
-  padding: 0;
-}
-
-.after-article .post-medium:not(:first-child) .post-category {
-  height: auto;
-  margin-bottom: 6px;
-  padding: 0;
-  font-size: 11px;
-  line-height: 14px;
-}
-
-.after-article .post-medium:not(:first-child) .post-suggestions {
-  margin: 0;
-  font-size: 16.5px;
-  line-height: 22px;
-  text-wrap: pretty;
-}
-
-.after-article .post-medium:not(:first-child) .post-bottom {
-  position: static;
-  justify-content: flex-start;
-  padding: 7px 0 0;
-}
-
-.after-article .post-medium:not(:first-child) .post-date { padding-left: 0; }
+.after-rows .post-medium:nth-child(n+4) { display: none; }
 
 .after-article .sidebar-block.in-article {
   width: auto;
@@ -452,18 +363,6 @@ article.page-content .mt-gallery {
 .after-article .sidebar-featured-post {
   margin: 0;
   padding: 12px 0;
-}
-
-@media (min-width: 768px) {
-  .after-article .post-columns {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
-    gap: 24px 30px;
-  }
-
-  .after-article .post-medium:first-child { grid-row: 1 / span 3; align-self: stretch; }
-  .after-article .post-medium:first-child > div { height: 100%; }
-  .after-article .post-medium:first-child .post-v2 { min-height: 460px; }
 }
 
 /* --- Chapter bar: cuts on the gold bar, the chapter's name in the header --- */
