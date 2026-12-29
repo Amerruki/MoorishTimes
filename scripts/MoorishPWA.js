@@ -1,4 +1,4 @@
-// MoorishPWA v3.3.1: alerts, resume reading, and the installed site's own controls.
+// MoorishPWA v3.3.2: alerts, resume reading, and the installed site's own controls.
 //
 //   Every browser    one line at the top of an article left halfway takes the
 //                    reader back to it. The place stays on the device.
@@ -196,12 +196,8 @@
       '.mt-app-line,.mt-app-row{text-align:start}' +
       '.mt-app-line button{padding:0 8px 0 0}' +
       '@media (min-width:992px){.has-years+.mt-app-lines.mt-app-subject{padding-right:164px;padding-left:32px}}' +
-      '.mt-app-back{right:calc(50px + env(safe-area-inset-right,0px));left:auto}.mt-app-back svg{transform:scaleX(-1)}' +
-      '@media (min-width:768px){.mt-app-back{right:calc(60px + env(safe-area-inset-right,0px));left:auto}}' +
-      '@media (min-width:992px){.mt-app-back{right:calc(8px + env(safe-area-inset-right,0px));left:auto}.navgoat:has(>.mt-app-back) .nav-logo-link{margin-right:32px;margin-left:0}}' +
       '#mt-app-panel .mt-passage{padding-right:12px;padding-left:0;border-right:3px solid #f8db5a;border-left:0}' +
       '#mt-app-panel .mt-passage+small{padding:4px 15px 0 0}' +
-      '@media (display-mode:window-controls-overlay){.navgoat>.mt-app-back{margin-right:max(0px,100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,100vw) - 20px);margin-left:0}}' +
       '#mt-update-toast{padding:6px 18px 6px 4px}#mt-update-toast .mt-up{padding:0 18px 0 14px}';
   }
 
@@ -556,6 +552,26 @@
         return putBookmark(bookmark).then(function () { return true; });
       });
     });
+  }
+  /* A kept piece follows its corrections: the installed site takes the older copies again, once an
+     hour and twenty at most, without a word to the reader. A copy that cannot be renewed stays. */
+  function renewKeeps() {
+    var HOUR_MS = 60 * 60 * 1000;
+    var KEY = 'mt-keeps-renewed';
+    if (!hasWorker || navigator.onLine === false || (navigator.connection && navigator.connection.saveData)) return;
+    try {
+      if (Date.now() - (parseInt(localStorage.getItem(KEY) || '0', 10) || 0) < HOUR_MS) return;
+      localStorage.setItem(KEY, String(Date.now()));
+    } catch (e) { return; }
+    allBookmarks().then(function (all) {
+      return all
+        .filter(function (b) { return b.offlineAt && b.url !== location.pathname && Date.now() - b.offlineAt > HOUR_MS; })
+        .sort(function (a, b) { return a.offlineAt - b.offlineAt; })
+        .slice(0, 20)
+        .reduce(function (turn, b) {
+          return turn.then(function () { return saveOffline(b); }).catch(function () { /* the next one still gets its turn */ });
+        }, Promise.resolve());
+    }).catch(function () { /* the copies stay as they are */ });
   }
   function forget(url) {
     askWorker({ type: 'MT_FORGET', path: url });
@@ -1251,6 +1267,7 @@
       mountSubject();
     }
     matchTitleBar();
+    renewKeeps();
   }
   function ready() {
     if (document.readyState === 'complete') boot();

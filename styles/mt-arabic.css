@@ -1,5 +1,5 @@
 /* ============================================
-   MT Arabic v1.0: the Arabic edition, loaded on
+   MT Arabic v1.1: the Arabic edition, loaded on
    /ar pages only. The site's own classes mirror by
    themselves (start and end instead of left and
    right). This file holds the Arabic fonts, the
@@ -85,13 +85,22 @@ html[lang="ar"]:has(.grand-format:not(.w-condition-invisible)) :is(.headline.art
 html[lang="ar"] main .list-front h2 { line-height: 1.5; }
 html[lang="ar"] main .list-front .post-huge:first-child h2 { line-height: 1.35 !important; }
 
-/* --- Menu bar --- */
+/* --- Menu bar and footer --- */
 
-/* The logo keeps its own order, the star before the name. */
-html[lang="ar"] .logo-pack { direction: ltr; }
+/* The bar and the footer keep the order and the sides they have in French and English: only their
+   words change, each line still read from the right. The direction is also on their two classes in
+   Webflow; the line here is for pages kept from before that. */
+html[lang="ar"] :is(.navgoat, .footer-v2, .mt-chapters) { direction: ltr; text-align: left; }
+html[lang="ar"] :is(.navgoat, .footer-v2, .mt-chapters) * { unicode-bidi: plaintext; }
+/* "See all" keeps its arrow after the words. */
+html[lang="ar"] :is(.menu-all, .nav-dropdown-header.nav-all-label) { unicode-bidi: normal; }
+/* The footer leaves room on the right for the button back to the top. */
+html[lang="ar"] .up-button { right: 16px; left: auto; }
+html[lang="ar"] .navgoat :is(.w-dropdown, .nav-categories),
+html[lang="ar"] .nav-tools .nav-search .search-form-input { text-align: left; }
 
 /* Arrows point the way the text runs. */
-html[lang="ar"] :is(.home-head-more, .menu-all, .nav-dropdown-header.nav-all-label)::after { display: inline-block; transform: scaleX(-1); }
+html[lang="ar"] .home-head-more::after { display: inline-block; transform: scaleX(-1); }
 html[lang="ar"] :is(.w-pagination-next-icon, .w-pagination-previous-icon) { transform: translateY(1px) scaleX(-1); }
 
 /* --- News list: its titles are set to the left --- */
@@ -100,27 +109,12 @@ html[lang="ar"] .post-v1-info-auto > .capitalize { text-align: start; }
 
 /* Classes the Designer still floats to the left */
 html[lang="ar"] .w-dropdown { text-align: start; }
-html[lang="ar"] :is(.button-icon, .menu-icon-wrapper, .post-tag-text, .post-tag-symbol, .sidebar-tag-text, .sidebar-featured-thumb) { float: right; }
-
-@media (min-width: 992px) {
-  html[lang="ar"] .nav-link { float: right; clear: right; }
-}
-
-@media (max-width: 991px) {
-  html[lang="ar"] .menu-tile .menu-soon { padding: 0 0 14px 14px; }
-  html[lang="ar"] .menu-tile-shade { background-image: linear-gradient(270deg, #151515d9, #15151533); }
-}
-
-html[lang="ar"] .nav-tools .nav-search .search-form-input { right: auto; left: 0; text-align: start; }
-html[lang="ar"] .nav-tools .nav-search .search-form-input:is(:focus, :not(:placeholder-shown)),
-html[lang="ar"] .nav-tools .nav-search:focus-within .search-form-input { padding: 0 16px 0 44px; }
-html[lang="ar"] .nav-tools .nav-search:has(.search-form-input:not(:placeholder-shown)) .nav-search-button { right: auto; left: 0; }
+html[lang="ar"] :is(.button-icon, .post-tag-text, .post-tag-symbol, .sidebar-tag-text, .sidebar-featured-thumb) { float: right; }
 
 /* The cookie script slides the banner 15px to the left. */
 html[lang="ar"] .cookie-banner { left: 30px; }
 
 @media (max-width: 767px) {
-  html[lang="ar"] .nav-logo-link { transform: translateX(14px); }
   html[lang="ar"] .cookie-banner { left: auto; right: 0; margin-right: -15px; margin-left: 0; }
 }
 
@@ -167,37 +161,10 @@ html[lang="ar"] article.page-content > .post-first-letter {
 html[lang="ar"] .mt-contents summary::after { margin-right: 4px; margin-left: 3px; }
 html[lang="ar"] .mt-sources summary::after { margin-right: auto; margin-left: 3px; }
 
-/* --- Reading line and chapter bar: both run from the right --- */
+/* --- Reading line: it runs from the right --- */
 
 html[lang="ar"] .progress-bar { transform-origin: 100% 50%; }
 html[lang="ar"] .mt-cuts i { margin-right: -3px; margin-left: 0; }
-
-html[lang="ar"] .mt-chapter { right: 92px; left: auto; text-align: start; }
-html[lang="ar"] button.mt-chapter::after { margin: 0 -5px 0 -4px; }
-html[lang="ar"] .mt-chapters { inset: 98px 12px auto auto; }
-
-/* The logo reads from the left, so its mark crosses over to make room for the name. */
-@media (min-width: 992px) {
-  html[lang="ar"] .nav-logo-link { transition: transform 0.4s cubic-bezier(0.215, 0.61, 0.355, 1); }
-  html[lang="ar"].mt-in-chapter .nav-logo-link { transform: translateX(190px); }
-  html[lang="ar"] .navgoat:has(> .mt-app-back) .mt-chapter { right: 124px; left: auto; }
-}
-
-@media (max-width: 991px) {
-  html[lang="ar"].mt-in-chapter .nav-logo-link { transform: translateX(182px); }
-  html[lang="ar"] .mt-chapter { right: calc(50% - 62px); left: 96px; }
-  html[lang="ar"] .navgoat:has(> .mt-app-back) .mt-chapter { right: calc(98px + env(safe-area-inset-right, 0px)); left: 96px; }
-  html[lang="ar"] .mt-chapters { left: 12px; }
-}
-
-@media (min-width: 768px) and (max-width: 991px) {
-  html[lang="ar"] .mt-chapter { right: calc(50% - 48px); }
-  html[lang="ar"] .navgoat:has(> .mt-app-back) .mt-chapter { right: calc(110px + env(safe-area-inset-right, 0px)); }
-}
-
-@media (max-width: 479px) {
-  html[lang="ar"] .mt-chapters { top: 78px; }
-}
 
 /* --- Photo viewer (mt-gallery.css): the next picture is on the left --- */
 
