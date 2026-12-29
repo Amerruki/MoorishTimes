@@ -1,6 +1,9 @@
 /*!
- * MoorishGallery v2.6 — CMS photo galleries as grid + lightbox.
+ * MoorishGallery v2.7 — CMS photo galleries as grid + lightbox.
  * One script, replaces both the 2021 slider-init paste and mt-gallery.js.
+ *
+ * v2.7: the Arabic edition. There the next picture is on the left, for the arrow
+ * keys and the swipe alike.
  *
  * v2.6: a picture on its way holds its place with a grey ground (.mt-wait),
  * then fades in (.mt-arrived). Load the script without defer and outside any
@@ -48,7 +51,18 @@
   'use strict';
 
   var MAX_GALLERIES = 20;
-  var LABELS = /^en/i.test(document.documentElement.lang) ? {
+  var RTL = document.documentElement.dir === 'rtl';
+  var LABELS = /^ar/i.test(document.documentElement.lang) ? {
+    gallery: 'معرض الصور ',
+    enlarge: 'تكبير الصورة ',
+    zoom: 'تكبير الصورة',
+    image: 'الصورة ',
+    of: ' من ',
+    dialog: 'معرض الصور',
+    close: 'إغلاق',
+    prev: 'الصورة السابقة',
+    next: 'الصورة التالية'
+  } : /^en/i.test(document.documentElement.lang) ? {
     gallery: 'Photo gallery ',
     enlarge: 'Enlarge image ',
     zoom: 'Enlarge image',
@@ -225,8 +239,8 @@
       if (e.repeat && (e.key === 'Enter' || e.key === ' ') && togglesViewer(e.target)) e.preventDefault();
       if (!lightbox.classList.contains('active')) return;
       if (e.key === 'Escape') closeLightbox();
-      if (e.key === 'ArrowLeft') navigate(-1);
-      if (e.key === 'ArrowRight') navigate(1);
+      if (e.key === 'ArrowLeft') navigate(RTL ? 1 : -1);
+      if (e.key === 'ArrowRight') navigate(RTL ? -1 : 1);
       if (e.key === 'Tab') keepFocusInside(e);
     });
     var touchStartX = 0;
@@ -235,7 +249,7 @@
     }, { passive: true });
     lightbox.addEventListener('touchend', function (e) {
       var diff = touchStartX - e.changedTouches[0].screenX;
-      if (Math.abs(diff) > 50) navigate(diff > 0 ? 1 : -1);
+      if (Math.abs(diff) > 50) navigate(diff > 0 !== RTL ? 1 : -1);
     }, { passive: true });
   }
 

@@ -1,4 +1,4 @@
-// MoorishPWA v3.2: alerts, resume reading, and the installed site's own controls.
+// MoorishPWA v3.3: alerts, resume reading, and the installed site's own controls.
 //
 //   Every browser    one line at the top of an article left halfway takes the
 //                    reader back to it. The place stays on the device.
@@ -16,6 +16,9 @@
 //                    latest articles are kept for offline. A subject or section page
 //                    can be kept whole. On a computer the header runs to the top edge,
 //                    window buttons included.
+//
+// The Arabic edition holds articles only: no alerts, no latest articles kept ahead.
+// There this script neither offers them nor touches what the reader chose elsewhere.
 //
 // The app icon's shortcuts open /pwa/go/<name>, which the mt-pwa worker answers. Two of
 // them come back here, as #mes-signets and #reprendre on the front page.
@@ -40,8 +43,11 @@
   var inDockMenu = !isIOS && !standalone && /Macintosh/.test(ua) && !/DuckDuckGo|Ddg/.test(ua) && /Version\/(?:1[7-9]|[2-9]\d)[\d.]* Safari\//.test(ua);
 
   var EN = location.pathname === '/en' || location.pathname.indexOf('/en/') === 0;
-  var PIECE = /^(?:\/en)?\/(articles|news)\/[^/]+$/.exec(location.pathname);
-  var SUBJECT = /^(?:\/en)?\/(?:tags|cat)\/[^/]+$/.test(location.pathname);
+  var AR = location.pathname === '/ar' || location.pathname.indexOf('/ar/') === 0;
+  var LOCALE = AR ? 'ar' : EN ? 'en' : 'fr';
+  var PIECE = /^(?:\/(?:en|ar))?\/(articles|news)\/[^/]+$/.exec(location.pathname);
+  var SUBJECT = /^(?:\/(?:en|ar))?\/(?:tags|cat)\/[^/]+$/.test(location.pathname);
+  var hasAlerts = canPush && !AR;
   var SUBJECT_SIZE = 20;
   var API = location.origin + '/app-api/v1';
   var LS_ALERTS = 'mt-alerts';
@@ -52,7 +58,17 @@
   var NEWS_TOPICS = ['pol', 'eco', 'sport', 'actu'];
   var ALL = ARTICLE_TOPICS.concat(NEWS_TOPICS);
 
-  var T = EN
+  var T = AR
+    ? {
+        failed: 'تعذّر ذلك الآن. حاول مرة أخرى لاحقًا.',
+        later: 'اقرأ لاحقًا', keep: 'حفظ', keeping: 'لحظة…', kept: 'محفوظ، ويُقرأ دون اتصال', keptOnly: 'محفوظ', remove: 'إزالة', removed: 'أُزيل', passages: 'مقتطفاتي',
+        whole: 'احفظ هذه المقالات للقراءة دون اتصال', wholeOn: 'المقالات محفوظة، وتُقرأ دون اتصال', coming: 'جارٍ التنزيل…', cancel: 'إلغاء',
+        stopped: 'توقفت عند «\u00a0', stoppedEnd: '\u00a0»', stoppedPlain: 'كنت قد بدأت قراءة هذا المقال', resume: 'متابعة القراءة',
+        install: 'تثبيت The Moorish Times', dock: 'على جهاز Mac: ملف \u203a إضافة إلى Dock', back: 'رجوع', saved: 'محفوظاتي', close: 'إغلاق',
+        empty: 'لا محفوظات بعد. اختر «\u00a0اقرأ لاحقًا\u00a0» في نهاية المقال لتجده هنا.',
+        offline: 'يُقرأ دون اتصال',
+      }
+    : EN
     ? {
         next: 'Get notified of the next article', front: 'Get notified of front-page briefs',
         alertMe: 'Alert me', alertFor: 'Alert me about', turnOn: 'Turn on', turnOff: 'Turn off',
@@ -174,6 +190,20 @@
     '#mt-update-toast .mt-up:hover{color:#fff}' +
     '#mt-update-toast .mt-x{min-width:44px;padding:0;color:#bdb6ab}' +
     '#mt-update-toast button:focus-visible{outline:2px solid #6cb6ea;outline-offset:-4px}';
+  /* The same lines read from the right. */
+  if (AR) {
+    css +=
+      '.mt-app-line,.mt-app-row{text-align:start}' +
+      '.mt-app-line button{padding:0 8px 0 0}' +
+      '@media (min-width:992px){.has-years+.mt-app-lines.mt-app-subject{padding-right:164px;padding-left:32px}}' +
+      '.mt-app-back{right:calc(50px + env(safe-area-inset-right,0px));left:auto}.mt-app-back svg{transform:scaleX(-1)}' +
+      '@media (min-width:768px){.mt-app-back{right:calc(60px + env(safe-area-inset-right,0px));left:auto}}' +
+      '@media (min-width:992px){.mt-app-back{right:calc(8px + env(safe-area-inset-right,0px));left:auto}.navgoat:has(>.mt-app-back) .nav-logo-link{margin-right:32px;margin-left:0}}' +
+      '#mt-app-panel .mt-passage{padding-right:12px;padding-left:0;border-right:3px solid #f8db5a;border-left:0}' +
+      '#mt-app-panel .mt-passage+small{padding:4px 15px 0 0}' +
+      '@media (display-mode:window-controls-overlay){.navgoat>.mt-app-back{margin-right:max(0px,100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,100vw) - 20px);margin-left:0}}' +
+      '#mt-update-toast{padding:6px 18px 6px 4px}#mt-update-toast .mt-up{padding:0 18px 0 14px}';
+  }
 
   var styleEl = document.createElement('style');
   styleEl.textContent = css;
@@ -315,7 +345,7 @@
   function shownPrefs() {
     return alertsDown ? { topics: [], front: false } : alertPrefs();
   }
-  if (isIOS) {
+  if (isIOS && !AR) {
     T.denied = EN
       ? 'Notifications are off for this app: turn them on in Settings, Notifications.'
       : 'Les notifications sont coup\u00e9es pour cette app : activez-les dans R\u00e9glages, Notifications.';
@@ -482,7 +512,7 @@
 
   /* The browser can drop a subscription or a permission on its own. */
   function syncAlerts() {
-    if (!canPush) return;
+    if (!hasAlerts) return;
     var prefs = alertPrefs();
     if (isOff(prefs)) return;
     if (Notification.permission !== 'granted') {
@@ -544,7 +574,7 @@
       line.appendChild(text);
       var act = button(bookmark ? T.remove : T.keep, function () {
         if (bookmark) return forget(path).then(function () { draw(null); tell(T.removed); });
-        var fresh = { url: path, title: pageTitle(), locale: EN ? 'en' : 'fr', savedAt: Date.now() };
+        var fresh = { url: path, title: pageTitle(), locale: LOCALE, savedAt: Date.now() };
         putBookmark(fresh).then(function () {
           draw(fresh, true);
           return saveOffline(fresh);
@@ -572,7 +602,7 @@
     Array.prototype.forEach.call(root.querySelectorAll('.list-front.list-articles a[href]'), function (a) {
       var url = new URL(a.getAttribute('href'), location.href);
       var path = url.pathname.replace(/\/+$/, '');
-      if (url.origin === location.origin && /^(?:\/en)?\/articles\/[^/]+$/.test(path) && out.indexOf(path) === -1) out.push(path);
+      if (url.origin === location.origin && /^(?:\/(?:en|ar))?\/articles\/[^/]+$/.test(path) && out.indexOf(path) === -1) out.push(path);
     });
     return out;
   }
@@ -879,6 +909,7 @@
         }));
       });
       renderPassages(body);
+      if (AR) return;
       var saved = items.map(function (b) { return b.url; });
       return askWorker({ type: 'MT_EDITION_LIST', locale: EN ? 'en' : 'fr' }, 1500).then(function (kept) {
         if (!current()) return;
@@ -909,7 +940,7 @@
       if (name === 'saved') renderSaved(body, function () { return selected === 'saved'; });
       else renderAlerts(body);
     }
-    (canPush ? [['saved', T.saved], ['alerts', T.alerts]] : [['saved', T.saved]]).forEach(function (tab) {
+    (hasAlerts ? [['saved', T.saved], ['alerts', T.alerts]] : [['saved', T.saved]]).forEach(function (tab) {
       var b = button(tab[1], function () { select(tab[0]); });
       b.name = tab[0];
       b.setAttribute('role', 'tab');
@@ -942,13 +973,15 @@
   function renderLines() {
     var comments = PIECE && document.querySelector('article.page-content .comment-section');
     if (!comments || (isIOS && !installed)) return;
+    var later = (installed || keeps) && 'indexedDB' in window;
+    if (AR && !later && !lines) return;
     if (!lines) {
       lines = el('div', 'mt-app-lines');
       comments.parentNode.insertBefore(lines, comments);
     }
     clearChildren(lines);
-    if (canPush && Notification.permission !== 'denied') lines.appendChild(alertLine(PIECE[1] === 'articles'));
-    if ((installed || keeps) && 'indexedDB' in window) lines.appendChild(laterLine());
+    if (hasAlerts && Notification.permission !== 'denied') lines.appendChild(alertLine(PIECE[1] === 'articles'));
+    if (later) lines.appendChild(laterLine());
   }
 
   /* A choice being made stays on the screen. */
@@ -996,7 +1029,7 @@
       if (inDockMenu && host.parentNode.tagName === 'FOOTER') host.appendChild(el('p', 'mt-app-note', T.dock));
       if (installed || keeps || passages().length) host.appendChild(button(T.saved, function () { openPanel('saved'); }, 'mt-app-row'));
       if (installed) {
-        if (canPush) host.appendChild(button(T.alerts, function () { openPanel('alerts'); }, 'mt-app-row'));
+        if (hasAlerts) host.appendChild(button(T.alerts, function () { openPanel('alerts'); }, 'mt-app-row'));
       }
     });
   }
@@ -1022,7 +1055,7 @@
     new MutationObserver(function () { setTimeout(match, 60); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] });
   }
 
-  var FRONT = /^(?:\/en)?\/?(?:|news|articles|(?:cat|tags|aut)\/[^/]+)$/;
+  var FRONT = /^(?:\/(?:en|ar))?\/?(?:|news|articles|(?:cat|tags|aut)\/[^/]+)$/;
   function renewFront() {
     var STALE_MS = 30 * 60 * 1000;
     var shown = Date.now();
@@ -1038,10 +1071,14 @@
     });
   }
 
+  function localeOf(path) {
+    var edition = /^\/(en|ar)\//.exec(path);
+    return edition ? edition[1] : 'fr';
+  }
   function lastRead() {
     var places = readStore(LS_READING, {});
     return Object.keys(places)
-      .filter(function (path) { return /^(?:\/en)?\/articles\/[^/]+$/.test(path) && (path.indexOf('/en/') === 0) === EN; })
+      .filter(function (path) { return /^(?:\/(?:en|ar))?\/articles\/[^/]+$/.test(path) && localeOf(path) === LOCALE; })
       .sort(function (a, b) { return places[b].on - places[a].on; })[0];
   }
   function openShortcut() {
@@ -1055,6 +1092,7 @@
 
   // ---- the latest articles, kept for offline ----------------------------------
   function keepEdition() {
+    if (AR) return;
     var locale = EN ? 'en' : 'fr';
     if (navigator.connection && navigator.connection.saveData) return;
     askWorker({ type: 'MT_EDITION', locale: locale });
@@ -1069,7 +1107,9 @@
   // Staleness in this MPA is THIS pinned script inside a long-lived standalone
   // window. The mt-pwa worker announces the current pin at /pwa/release.json;
   // we read our own <script src> pin and compare. Never auto-reload.
-  var UP_T = EN
+  var UP_T = AR
+    ? { msg: 'نسخة جديدة', btn: 'تحديث', later: 'لاحقًا' }
+    : EN
     ? { msg: 'New version', btn: 'Refresh', later: 'Later' }
     : { msg: 'Nouvelle version', btn: 'Actualiser', later: 'Plus tard' };
   var CHECK_MIN_GAP = 5 * 60 * 1000;

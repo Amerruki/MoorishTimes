@@ -1,15 +1,17 @@
 /*!
- * MoorishTranslate v1.1: a piece read in Arabic or Spanish, translated on the
+ * MoorishTranslate v1.2: a piece read in Arabic or Spanish, translated on the
  * reader's own device by the browser. Nothing is sent anywhere, nothing is
  * saved, and the page says it is a machine's work. native.js loads this file
- * only where the browser has the translator.
+ * only where the browser has the translator, and never on an Arabic page. A piece
+ * with an Arabic edition of its own is offered in Spanish only: the page's language
+ * menu opens the real one.
  */
 (function (w, d) {
   'use strict';
   var root = d.documentElement;
   var article = d.querySelector('article.page-content');
   var body = article && article.querySelector('.post-text:not(.references)');
-  if (!body || !('Translator' in w) || d.querySelector('.mt-tr')) return;
+  if (/^ar/i.test(root.lang) || !body || !('Translator' in w) || d.querySelector('.mt-tr')) return;
 
   var EN = /^en/i.test(root.lang);
   var FROM = EN ? 'en' : 'fr';
@@ -23,6 +25,8 @@
     { code: 'es', name: 'Español', dir: 'ltr', back: 'Volver al original', done: 'Progreso de la traducción',
       note: EN ? 'Traducción automática sin revisar. El texto de referencia es el inglés.' : 'Traducción automática sin revisar. El texto de referencia es el francés.' }
   ];
+  // The feeds are listed with a language too, but they carry a type.
+  if (d.querySelector('link[rel="alternate"][hreflang="ar"]:not([type])')) TONGUES.shift();
 
   function el(tag, className, text) {
     var node = d.createElement(tag);

@@ -494,3 +494,36 @@ test('the Windows widget gets the card and the three latest articles of its edit
   await sw.fire('periodicsync', { tag: 'latest-en' });
   assert.equal(sent['latest-en'].lead.url, ORIGIN + '/en/articles/b-en?utm_source=pwa&utm_medium=widget');
 });
+
+test('an Arabic piece is kept as Arabic, and the offline page reads from the right with the saved pieces only', async function () {
+  var offline = {};
+  var asked = [];
+  var ARABIC = 'https://cdn.jsdelivr.net/gh/x/y@1/styles/mt-arabic.css';
+  var answer = site(offline);
+  var sw = boot(async function (address) {
+    asked.push(address);
+    if (!offline.now && address === ORIGIN + '/ar/articles/un') return html(PAGE.replace('Texte', 'نص').replace('<head>', '<head><script>document.write(\'<link rel="stylesheet" href="' + ARABIC + '">\')</script>'));
+    if (address === ARABIC) return new Response('css');
+    return answer(address);
+  });
+  sw.context.indexedDB = store();
+  sw.context.self.registration = { showNotification: async function () {} };
+  await sw.fire('notificationclick', { action: 'keep', notification: { title: 'عنوان', tag: 't', data: { url: ORIGIN + '/ar/articles/un' }, close: function () {} } });
+  assert.equal(sw.context.indexedDB.rows['/ar/articles/un'].locale, 'ar');
+  assert.ok(asked.some(function (a) { return /mt-naskh/.test(a); }));
+  asked.length = 0;
+  await sw.ask({ type: 'MT_EDITION', locale: 'ar' });
+  assert.deepEqual(asked, []);
+  offline.now = true;
+  var kept = await (await sw.visit('/ar/articles/un')).text();
+  assert.match(kept, /نص/);
+  assert.ok(kept.includes('<link rel="stylesheet" href="/pwa/kept?u=' + encodeURIComponent(ARABIC)));
+  assert.doesNotMatch(kept, /document\.write/);
+  for (var address of ['/ar', '/ar/articles', '/pwa/go/saved?lang=ar']) {
+    var page = await (await sw.visit(address)).text();
+    assert.match(page, /<html lang="ar" dir="rtl"/);
+    assert.match(page, /غير متصل|دون اتصال/);
+    assert.doesNotMatch(page, /hors ligne|You are offline/);
+  }
+  assert.doesNotMatch(await (await sw.visit('/')).text(), /dir="rtl"/);
+});

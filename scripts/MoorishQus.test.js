@@ -283,6 +283,8 @@ test("Show comments label follows the page language", () => {
   assert.equal(fr.document.querySelector(".mt-disqus-show").textContent, "Afficher les commentaires");
   const en = boot("en-GB", articleThread);
   assert.equal(en.document.querySelector(".mt-disqus-show").textContent, "Show comments");
+  const ar = boot("ar", articleThread);
+  assert.equal(ar.document.querySelector(".mt-disqus-show").textContent, "عرض التعليقات");
 });
 
 test("click loads embed.js once, keeps disqus_config, holds height, and focuses the thread", () => {
@@ -350,4 +352,21 @@ test("listing pages still load count.js for card counts", () => {
   assert.equal(countJs.length, 1);
   assert.equal(countJs[0].getAttribute("src"), "https://moorishtimes.disqus.com/count.js");
   assert.equal(countJs[0].getAttribute("id"), "dsq-count-scr");
+});
+
+test("an Arabic card counts the comments of the French address", () => {
+  const sandbox = boot("ar", (make, document) => {
+    const card = make("div");
+    card.className = "post-v1";
+    const link = make("a");
+    link.setAttribute("href", "/ar/articles/histoire-caftan");
+    const read = make("div");
+    read.className = "post-read";
+    read.appendChild(make("div")).className = "underline";
+    card.appendChild(link);
+    card.appendChild(read);
+    document.body.appendChild(card);
+  });
+  const counts = sandbox.document.querySelectorAll(".disqus-comment-count");
+  assert.equal(counts[0].getAttribute("data-disqus-url"), "https://moorishtimes.com/articles/histoire-caftan");
 });

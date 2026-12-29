@@ -1,5 +1,5 @@
 /*!
- * MoorishPassage v1.0: one passage a day in the « Le saviez-vous ? » block.
+ * MoorishPassage v1.1: one passage a day in the « Le saviez-vous ? » block.
  *
  * Every passage has its own small page, /passages/1 onwards, holding the same
  * block filled in. The page being read carries the block empty, with the number
@@ -9,6 +9,9 @@
  * The day turns at midnight in Morocco, which keeps UTC all year. The first
  * passage ran on 25/12/2026; after the last one the round starts again. On the
  * very article a passage comes from, the next passage shows instead.
+ *
+ * v1.1: the passages exist in French and English only, so the block leaves the
+ * Arabic pages.
  *
  * Zero-dep ES5 IIFE. Inert without the block and on the passage pages. If the
  * passage cannot be loaded, the block goes away.
@@ -69,7 +72,7 @@
     }).catch(drop);
   }
 
-  if (!total || !window.fetch || !window.DOMParser) {
+  if (/^ar/i.test(doc.documentElement.lang) || !total || !window.fetch || !window.DOMParser) {
     drop();
     return;
   }

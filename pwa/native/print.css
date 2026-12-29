@@ -98,3 +98,20 @@ h1.headline.news-mode{font-size:23pt!important;margin-bottom:3mm!important}
 .post-text:not(.references),.post-text.references{margin-left:36mm!important;max-width:140mm!important}
 .post-text:not(.references),.post-text:not(.references) :is(p,li,blockquote){font-size:10.5pt!important}
 }
+
+/* The Arabic edition, set from the right. Arabic letters rise and fall further than Latin ones, so its titles need more room between lines. */
+html[dir=rtl] :is(h1.headline,.headline-paragraph,.article-info,.article-info *,.article-date,.hero-byline-row,.hero-byline-row *,.hero-meta-row *){text-align:right!important}
+html[dir=rtl] h1.headline{line-height:1.4!important;letter-spacing:0}
+html[dir=rtl] .headline-paragraph{line-height:1.65!important}
+html[dir=rtl] .post-text h2,html[dir=rtl] .post-text h3{line-height:1.5!important}
+html[dir=rtl] .post-text:not(.references),html[dir=rtl] .post-text:not(.references) :is(p,li,blockquote){line-height:1.75!important}
+html[dir=rtl] .post-text :is(h2,h3,h4),html[dir=rtl] .post-text blockquote p,html[dir=rtl] .post-text .mt-quote-source,html[dir=rtl] .post-text figcaption,html[dir=rtl] .mt-gallery figcaption{text-align:right!important}
+html[dir=rtl] .references :is(p,li,a,em){text-align:start!important}
+html[dir=rtl] .post-text blockquote{padding:0 4mm 0 0!important;border-left:0!important;border-right:1.5pt solid #1d7bbc!important}
+html[dir=rtl] .post-text p.mt-lettrine::first-letter{margin:0!important;color:inherit!important;font-size:inherit!important;line-height:inherit!important}
+html[dir=rtl] .post-text figure img,html[dir=rtl] .mt-gallery[data-count="1"] img,html[dir=rtl] .mt-gallery .mt-gallery__item img{object-position:right top}
+html[dir=rtl] .references :is(ol,ul){padding:0 5mm 0 0!important}
+html[dir=rtl] .mt-print-head img{margin:0 -1mm -1mm 0}
+@supports (font:-apple-system-body){
+html[dir=rtl] .post-text:not(.references),html[dir=rtl] .post-text.references{margin-left:0!important;margin-right:36mm!important}
+}

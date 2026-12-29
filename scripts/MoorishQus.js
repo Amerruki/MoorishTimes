@@ -1,6 +1,9 @@
 /*!
- * MoorishQus v1.3 — Disqus comment counts, and click-to-load threads
+ * MoorishQus v1.4 — Disqus comment counts, and click-to-load threads
  * Zero dependencies. Companion to the Posts V1/V2/V3 component family.
+ *
+ * v1.4: The Arabic edition: its button, and its cards count the comments of the
+ * French address like the English ones.
  *
  * v1.3: On a page that has a comment thread, Disqus stays unloaded until the
  * reader presses Show comments / Afficher les commentaires. That covers
@@ -35,7 +38,7 @@
 
   var EMBED_JS = "https://moorishtimes.disqus.com/embed.js";
   var COUNT_JS = "https://moorishtimes.disqus.com/count.js";
-  var LABELS = { en: "Show comments", fr: "Afficher les commentaires" };
+  var LABELS = { ar: "عرض التعليقات", en: "Show comments", fr: "Afficher les commentaires" };
   var DISQUS_SRC = /disqus\.com\/(?:embed|count)\.js/i;
   var optedIn = false;
   var blockCounts = false;
@@ -43,7 +46,8 @@
   var countsAsked = false;
 
   function pageLang() {
-    return (document.documentElement.lang || "fr").slice(0, 2) === "en" ? "en" : "fr";
+    var lang = (document.documentElement.lang || "fr").slice(0, 2);
+    return lang === "en" || lang === "ar" ? lang : "fr";
   }
 
   function isDisqusLoader(node) {
@@ -196,7 +200,7 @@
         var inner = card.querySelector("a[href]");
         path = inner ? inner.getAttribute("href") || "" : "";
       }
-      if (path.indexOf("/en/") === 0) path = path.slice(3);
+      if (/^\/(?:en|ar)\//.test(path)) path = path.slice(3);
       if (!/^\/articles\//.test(path)) continue;
 
       var wrap = document.createElement("div");

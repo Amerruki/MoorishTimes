@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.4.0 — uses what each browser and system offers.
+ * MoorishNative v1.5.0 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -14,12 +14,18 @@
 
   var root = d.documentElement;
   var EN = /^en/i.test(root.lang);
-  var PIECE = /^(\/en)?\/(articles|news)\/([^\/]+)\/?$/;
+  var AR = /^ar/i.test(root.lang);
+  var PIECE = /^(\/(?:en|ar))?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.4.0', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.5.0', on: [], off: [], broken: {} };
 
-  var T = EN ? {
+  var T = AR ? {
+    share: 'شارك هذا المقتطف', copied: 'تم النسخ', keep: 'حفظ', kept: 'حُفظ في محفوظاتك', drop: 'إزالة', full: 'تعذّر الحفظ هنا', by: 'The Moorish Times',
+    keys: 'اختصارات لوحة المفاتيح', search: 'بحث', look: 'نهاري أو ليلي أو تلقائي', list: 'هذه القائمة',
+    keysOn: 'الاختصارات مفعّلة', close: 'إغلاق', again: 'يفتح هذه القائمة، حتى عند إيقاف الاختصارات',
+    sheet: 'جارٍ إعداد الصفحة…', save: 'حفظ هذا المقال أو إزالته', aside: 'إبقاء الصورة بجانب النص'
+  } : EN ? {
     share: 'Share this passage', copied: 'Copied', keep: 'Keep', kept: 'Kept in your bookmarks', drop: 'Remove', full: 'Could not keep it', by: 'The Moorish Times',
     keys: 'Keyboard shortcuts', search: 'Search', look: 'Day, night or automatic', list: 'This list',
     keysOn: 'Shortcuts on', close: 'Close', again: 'opens this list, even when shortcuts are off',
@@ -414,6 +420,7 @@
       '.mt-quote button,.mt-quote span{margin:0;padding:9px 14px;border:0;background:none;color:inherit;font:inherit}' +
       '.mt-quote button{border-radius:3px;cursor:pointer}' +
       '.mt-quote button+button{border-left:1px solid #555;border-radius:0 3px 3px 0}' +
+      (AR ? '.mt-quote button+button{border-right:1px solid #555;border-left:0;border-radius:3px 0 0 3px}' : '') +
       '.mt-quote .ink{text-decoration:underline 3px #f8db5a;text-underline-offset:3px}' +
       '.mt-quote[hidden],.mt-quote [hidden]{display:none}' +
       '.mt-quote.low{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));font-size:16px}' +
@@ -640,8 +647,9 @@
     function data(piece) {
       var key = piece[0];
       if (!seen[key]) {
-        seen[key] = fetch('/app-api/v1/item/' + piece[2] + '/' + piece[3] + '?locale=' + (piece[1] ? 'en' : 'fr'))
-          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+        seen[key] = fetch('/app-api/v1/item/' + piece[2] + '/' + piece[3] + '?locale=' + (piece[1] ? piece[1].slice(1) : 'fr'))
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .then(function (item) { if (AR && item.locale !== 'ar') throw new Error('no Arabic edition'); return item; });
         seen[key].catch(function () { delete seen[key]; });
       }
       return seen[key];
@@ -650,7 +658,7 @@
       var box = link.getClientRects()[0];
       if (!box) return;
       var high = card.offsetHeight, room = w.innerHeight - box.bottom;
-      card.style.left = Math.max(8, Math.min(box.left, root.clientWidth - card.offsetWidth - 8)) + 'px';
+      card.style.left = Math.max(8, Math.min(AR ? box.right - card.offsetWidth : box.left, root.clientWidth - card.offsetWidth - 8)) + 'px';
       // Above its link the card hangs from its foot, so it can grow without covering the line.
       if (above === null) above = room < high + 16 && box.top > high + 16;
       card.style.top = above ? 'auto' : box.bottom + 10 + 'px';
@@ -1040,11 +1048,11 @@
         add(head, intro, intro.firstChild);
         var labels = [].map.call(d.querySelectorAll('.hero-meta-row > a, .hero-meta-row > .article-date'), function (a) { return a.offsetWidth ? clean(a.textContent) : ''; })
           .filter(function (text, i, all) { return text && all.indexOf(text) === i; });
-        if (labels.length) add(el('div', 'mt-print-section', labels.join(', ')), intro, head.nextSibling);
+        if (labels.length) add(el('div', 'mt-print-section', labels.join(AR ? '، ' : ', ')), intro, head.nextSibling);
         var date = d.querySelector('.hero-byline-row .article-date');
         if (author || date) {
-          var byline = el('div', 'mt-print-byline', author ? (EN ? 'By ' : 'Par ') + clean(author.textContent) : '');
-          if (date) byline.appendChild(el('span', '', (author ? ', ' : '') + (/\d{1,2}\/\d{1,2}\/\d{4}/.exec(date.textContent) || [''])[0]));
+          var byline = el('div', 'mt-print-byline', author ? (AR ? 'بقلم ' : EN ? 'By ' : 'Par ') + clean(author.textContent) : '');
+          if (date) byline.appendChild(el('span', '', (author ? (AR ? '،\u200f ' : ', ') : '') + (/\d{1,2}(?:\/\d{1,2}\/| [\u0621-\u064a]+ )\d{4}/.exec(date.textContent) || [''])[0]));
           add(byline, intro);
         }
         if (cover && here(cover)) add(cover, intro);
@@ -1053,14 +1061,14 @@
       var foot = el('div', 'mt-print-line');
       foot.appendChild(el('b', '', title));
       var place = el('p');
-      if (author) place.appendChild(d.createTextNode(clean(author.textContent) + ', '));
+      if (author) place.appendChild(d.createTextNode(clean(author.textContent) + (AR ? '،\u200f ' : ', ')));
       place.appendChild(el('i', '', 'The Moorish Times'));
       place.appendChild(d.createTextNode('. '));
       var link = el('a', '', address);
       link.href = location.origin + location.pathname;
       place.appendChild(link);
       foot.appendChild(place);
-      foot.appendChild(el('p', '', '© ' + year + ' The Moorish Times. ' + (EN ? 'All rights reserved.' : 'Tous droits réservés.')));
+      foot.appendChild(el('p', '', '© ' + year + ' The Moorish Times. ' + (AR ? 'جميع الحقوق محفوظة.' : EN ? 'All rights reserved.' : 'Tous droits réservés.')));
       add(foot, article);
 
       var pages = el('style');
@@ -1232,6 +1240,7 @@
       pip.requestWindow({ width: width, height: Math.round(width / ratio) + (words ? 64 : 0) }).then(function (win) {
         var page = win.document;
         page.documentElement.lang = root.lang;
+        page.documentElement.dir = root.dir;
         page.title = 'The Moorish Times';
         var css = page.createElement('style');
         css.textContent = 'html,body{height:100%;margin:0;background:#151515;color:#ebe5db}body{display:flex;flex-direction:column}img{flex:1;min-height:0;width:100%;object-fit:contain}p{margin:0;padding:9px 14px 11px;font:13px/1.45 system-ui,sans-serif;max-height:4.4em;overflow:auto}';
@@ -1274,7 +1283,7 @@
     rules.textContent = JSON.stringify({
       prerender: [{
         where: { and: [
-          { href_matches: ['/articles/*', '/news/*', '/en/articles/*', '/en/news/*'] },
+          { href_matches: ['/articles/*', '/news/*', '/en/articles/*', '/en/news/*'].concat(AR ? '/ar/articles/*' : []) },
           { not: { href_matches: '/*\\?(.+)' } },
           { not: { selector_matches: '[target=_blank],[download],[rel~=nofollow]' } }
         ] },
@@ -1354,7 +1363,7 @@
       '.mt-clock .mt-chapters{top:calc(var(--mt-bar) + 8px + ' + TOP + ')}' +
       '.mt-clock main,.mt-clock footer,.mt-clock .post-huge .post-v4-info{border-left:' + LEFT + ' solid transparent;border-right:' + RIGHT + ' solid transparent}' +
       // A photo runs up behind the clock. Words that start right under the menu bar move down.
-      '.mt-clock ' + (/^(\/en)?\/search\/?$/.test(location.pathname) ? 'main' : 'main:not(:has(.home-cover,.hero-image))') + '{padding-top:' + TOP + '}' +
+      '.mt-clock ' + (/^(\/(?:en|ar))?\/search\/?$/.test(location.pathname) ? 'main' : 'main:not(:has(.home-cover,.hero-image))') + '{padding-top:' + TOP + '}' +
       '.mt-clock .contact-hero>.container,.mt-clock .all-articles-hero>.page-mini-title{border-top:' + TOP + ' solid transparent}' +
       '.mt-clock .home-cover-mast{margin-top:' + TOP + '}' +
       '@media (max-width:767px){.mt-clock .cookie-banner{padding-bottom:calc(8px + ' + FOOT + ')}}' +
@@ -1618,18 +1627,19 @@
     ['hold', function () { return article && 'ResizeObserver' in w && asked(); }, function () { hold(asked()); }],
     ['aside', function () { return article && 'documentPictureInPicture' in w && media('(hover: hover) and (min-width: 992px)'); }, aside],
     ['ahead', function () { return w.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'); }, ahead],
-    ['translate', function () { return article && 'Translator' in w; }, part('translate')],
+    ['translate', function () { return article && !AR && 'Translator' in w; }, part('translate')],
     ['facing', function () { return article && (media('(horizontal-viewport-segments: 1)') || media('(horizontal-viewport-segments: 2)')); }, facing],
     ['back', function () { return article && 'CloseWatcher' in w; }, back],
     ['steady', onApplePhone, steady],
     ['menu', function () { return w.visualViewport && media('(pointer: coarse)') && d.querySelector('.navgoat .nav-menu'); }, menu],
-    ['find', function () { return 'fetch' in w && 'closest' in root && d.querySelector('input[name="query"]'); }, find],
+    // The search the box asks knows French and English only: in Arabic, Enter opens the search page.
+    ['find', function () { return !AR && 'fetch' in w && 'closest' in root && d.querySelector('input[name="query"]'); }, find],
     ['seal', function () { return article && /articles/.test(here[2]) && 'imul' in Math; }, seal],
     ['wrap', function () {
-      return article && /^\/(en\/)?articles\/(juba|avempace)\/?$/.test(location.pathname) && w.CSS && CSS.supports && CSS.supports('shape-outside', 'polygon(0 0,1px 0,0 1px)') &&
+      return article && /^\/((en|ar)\/)?articles\/(juba|avempace)\/?$/.test(location.pathname) && w.CSS && CSS.supports && CSS.supports('shape-outside', 'polygon(0 0,1px 0,0 1px)') &&
         CSS.supports('aspect-ratio', '1') && (CSS.supports('mask-image', 'none') || CSS.supports('-webkit-mask-image', 'none'));
     }, part('wrap')],
-    ['days', function () { return d.querySelector('.passage') && !/\/passages\//.test(location.pathname) && 'HTMLDialogElement' in w; }, days]
+    ['days', function () { return !AR && d.querySelector('.passage') && !/\/passages\//.test(location.pathname) && 'HTMLDialogElement' in w; }, days]
   ];
 
   function start() {

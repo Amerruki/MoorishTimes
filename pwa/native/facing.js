@@ -1,9 +1,9 @@
 /*!
- * MoorishFacing v1.0: on a screen that folds like a book, the text reads on
+ * MoorishFacing v1.1: on a screen that folds like a book, the text reads on
  * the left and its pictures face it on the right, each one arriving as its
  * place in the text goes by. Nothing crosses the crease. native.js loads this
  * file only once the browser reports two halves side by side; opened flat or
- * closed, the page is the usual one.
+ * closed, the page is the usual one. In Arabic the text keeps the left half too.
  */
 (function (w, d) {
   'use strict';
@@ -11,6 +11,7 @@
   var article = d.querySelector('article.page-content');
   if (!article || !w.matchMedia || d.querySelector('.mt-facing')) return;
   var EN = /^en/i.test(root.lang);
+  var AR = /^ar/i.test(root.lang);
   var BOOK = '(horizontal-viewport-segments: 2)';
   var book = w.matchMedia(BOOK);
   var LEFT = 'env(viewport-segment-width 0 0)';
@@ -38,11 +39,12 @@
     '.mt-facing .mt-plate figcaption{flex:none;margin:0;padding:0;border:0;max-width:none;background:none;font:400 13px/1.5 var(--_tokens---font-news,system-ui,sans-serif);color:#cfc7ba;text-align:center;text-wrap:balance}' +
     'article.page-content .mt-contents,article.page-content .mt-tr{width:auto!important;margin-left:17px!important;margin-right:17px!important;max-width:none}' +
     '.up-button{right:calc(100vw - ' + LEFT + ' + 12px)!important}' +
+    (AR ? 'body>*:not(.mt-facing):not(.mt-lightbox):not(dialog):not([popover]){margin-right:auto!important;margin-left:0!important}' : '') +
     '}@media (prefers-reduced-motion:reduce){.mt-plate,.mt-plate.on{transition:none}}';
 
   var page = d.createElement('aside');
   page.className = 'mt-facing';
-  page.setAttribute('aria-label', EN ? 'Pictures' : 'Images');
+  page.setAttribute('aria-label', AR ? 'الصور' : EN ? 'Pictures' : 'Images');
 
   function shown(node) {
     while (node && !node.getClientRects().length) node = node.previousElementSibling || node.parentElement;
