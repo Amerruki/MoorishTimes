@@ -81,7 +81,7 @@ main:has(.section-articles>.w-dyn-items):not(:has(.list-articles .w-pagination-p
 @media (max-width:991px){.section-news .post-huge:first-child .post-v4{grid-template-columns:minmax(0,1fr);gap:18px}.section-news .post-huge:first-child .post-v4-info{grid-area:auto}}
 @media (max-width:767px){main:has(.section-articles>.w-dyn-items) .category-hero .post-tags{left:16px!important;right:0}main:has(.section-articles>.w-dyn-items) .category-hero .post-tags .w-dyn-items{gap:0 16px}main:has(.section-articles>.w-dyn-items):not(:has(.list-articles .w-pagination-previous)) .list-articles .post-huge:first-child .post-v4-info{padding-bottom:66px}
 }
-html:is([data-wf-item-slug=hist],[data-wf-item-slug=history]) #eres,html:is([data-wf-item-slug=cult],[data-wf-item-slug=culture]) #themes{display:block}
+html:is([data-wf-item-slug=hist],[data-wf-item-slug=histoire],[data-wf-item-slug=history]) #eres,html:is([data-wf-item-slug=cult],[data-wf-item-slug=culture]) #themes{display:block}
 main:has(.section-articles>.w-dyn-items):not(:has(.list-articles .w-pagination-previous)) .category-hero .post-tags .w-dyn-items{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-right:16px}
 @supports not (bottom:anchor(top)){@media (max-width:767px){main:has(.section-articles>.w-dyn-items):not(:has(.list-articles .w-pagination-previous)) .category-hero .post-tags{display:none}}}
 #Depeches{scroll-margin-top:150px}
