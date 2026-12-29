@@ -1,4 +1,4 @@
-/* MoorishSW v5.3.1: The Moorish Times service worker.
+/* MoorishSW v5.4.0: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
  * is shown only when the network fails, or takes too long to answer.
@@ -38,12 +38,23 @@ var PENDING_CACHE = 'moorish-pending';
 var SAVED = 'moorish-saved:';
 var AHEAD = 'moorish-edition:';
 
-var WORDMARK = 'https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/6b2dddb360c6e315bdc0025a_moorish-times-logo-animated.svg';
+/* The site serves Webflow's files from its own address, where "%25" travels as "~25". */
+var OWN_FILES = 'https://moorishtimes.com/media/cdn/';
+var SITE_FILES = '603218b0b7c47aa6470d49b0/';
+var WEBFLOW_FILES = 'https://cdn.prod.website-files.com/' + SITE_FILES;
+function ownAddress(address) {
+  return address.indexOf(WEBFLOW_FILES) === 0 ? OWN_FILES + SITE_FILES + address.slice(WEBFLOW_FILES.length).replace(/%25/g, '~25') : address;
+}
+function isFile(url) {
+  return (url.protocol === 'https:' && ASSET_HOSTS.indexOf(url.hostname) !== -1) || url.href.indexOf(OWN_FILES) === 0;
+}
+
+var WORDMARK = OWN_FILES + SITE_FILES + '6b2dddb360c6e315bdc0025a_moorish-times-logo-animated.svg';
 var APP_ICON = '/pwa/icons/icon-192-v3.png';
 var PRECACHE = [WORDMARK, APP_ICON];
 
 /* The site's own font files, the same addresses as in its page head. */
-var FONT_FILES = 'https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/';
+var FONT_FILES = OWN_FILES + SITE_FILES + 'fonts/';
 var FONT_TITLE = FONT_FILES + '6b2e8fdc6897af7c8c6dc4f2-mt-fraunces.woff2';
 var FONT_TEXT = FONT_FILES + '6b2e8fd1d51a4b7ff82aa9d9-mt-literata.woff2';
 var FONTS = [
@@ -75,7 +86,7 @@ var WIDGET = /^latest-(fr|en)$/;
 
 function isShellAsset(url) {
   if (PRECACHE.indexOf(url.href) !== -1) return true;
-  return ASSET_HOSTS.indexOf(url.hostname) !== -1 && /\.woff2$/.test(url.pathname);
+  return isFile(url) && /\.woff2$/.test(url.pathname);
 }
 
 self.addEventListener('install', function (event) {
@@ -132,13 +143,15 @@ self.addEventListener('fetch', function (event) {
 
   if (isShellAsset(url)) {
     event.respondWith((async function () {
-      var cached = await caches.match(event.request.url, { cacheName: SHELL_CACHE });
+      // A style kept before, or one from elsewhere, names the same font at Webflow's address.
+      var address = ownAddress(url.href);
+      var cached = (await caches.match(address, { cacheName: SHELL_CACHE })) || (await caches.match(url.href, { cacheName: SHELL_CACHE }));
       if (cached) return cached;
-      var res = await fetch(event.request);
+      var res = await fetch(address === url.href ? event.request : address);
       if (res.ok) {
         var copy = res.clone();
         event.waitUntil(caches.open(SHELL_CACHE).then(function (cache) {
-          return cache.put(event.request.url, copy);
+          return cache.put(address, copy);
         }).catch(function () { /* storage is full */ }));
       }
       return res;
@@ -175,7 +188,7 @@ async function openPage(request, url) {
 async function keptAsset(address) {
   var url;
   try { url = new URL(address); } catch (e) { return Response.error(); }
-  if (url.protocol !== 'https:' || ASSET_HOSTS.indexOf(url.hostname) === -1) return Response.error();
+  if (!isFile(url)) return Response.error();
   return (await caches.match(url.href)) || fetch(url.href, { mode: 'cors' });
 }
 
@@ -223,7 +236,7 @@ function offlineCopy(html, base, lang) {
   function keep(list, raw) {
     var url;
     try { url = new URL(unescapeAttribute(raw), base); } catch (e) { return raw; }
-    if (url.protocol !== 'https:' || ASSET_HOSTS.indexOf(url.hostname) === -1) return raw;
+    if (!isFile(url)) return raw;
     if (list.indexOf(url.href) === -1) list.push(url.href);
     return KEPT + '?u=' + encodeURIComponent(url.href).replace(/'/g, '%27');
   }
