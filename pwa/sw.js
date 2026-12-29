@@ -1,4 +1,4 @@
-/* MoorishSW v5.3.0: The Moorish Times service worker.
+/* MoorishSW v5.3.1: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
  * is shown only when the network fails, or takes too long to answer.
@@ -56,7 +56,7 @@ var FONTS = [
 ];
 var ARABIC_FONTS = [
   FONT_FILES + '6b32f95397f462b79b17c8b5-mt-naskh.woff2',
-  FONT_FILES + '6b32f9538fad4ab5c403b921-mt-amiri.woff2',
+  FONT_FILES + '6b330a48069f593f3f69b430-mt-alyamama.woff2',
   FONT_FILES + '6b32f9546df9acc52be5d231-mt-bhaijaan.woff2',
 ];
 /* A script in the page head writes this link, and a kept copy has no scripts. */

@@ -9,16 +9,18 @@
    which also puts it above the rule it mirrors.
    ============================================ */
 
-/* The files are the site's own, uploaded in Webflow. Amiri has one weight, for every title. */
+/* The files are the site's own, uploaded in Webflow. Alyamama has one weight, for every title, and the
+   text font follows it and the news font in case a letter is missing there. */
 @font-face { font-family: "MT Arabic Text"; src: url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b32f95397f462b79b17c8b5-mt-naskh.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "MT Arabic Title"; src: url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b32f9538fad4ab5c403b921-mt-amiri.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "MT Arabic Title"; src: url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b330a48069f593f3f69b430-mt-alyamama.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
 @font-face { font-family: "MT Arabic Label"; src: url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b32f9546df9acc52be5d231-mt-bhaijaan.woff2") format("woff2"); font-weight: 400 800; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "MT Arabic News"; src: url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b32f954ff43b96356fb30c2-mt-vazirmatn.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "MT Arabic News"; src: url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b330a484d21eab965c4e80f-mt-almarai.woff2") format("woff2"); font-weight: 400 500; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "MT Arabic News"; src: url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b330a48772a48e15db574e3-mt-almarai-bold.woff2") format("woff2"); font-weight: 600 700; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
 
 html[lang="ar"], html[lang="ar"] body {
   --_tokens---font-reading: "MT Arabic Text", "MT Text", "MT Text A", "MT Text B", "MT Signs", Georgia, serif;
-  --_tokens---font-title: "MT Arabic Title", "MT Title", "MT Title A", "MT Title B", "MT Text", "MT Signs", Georgia, serif;
-  --_tokens---font-news: "MT Arabic News", "MT News", "MT News A", "MT News B", "MT Signs", system-ui, sans-serif;
+  --_tokens---font-title: "MT Arabic Title", "MT Arabic Text", "MT Title", "MT Title A", "MT Title B", "MT Text", "MT Signs", Georgia, serif;
+  --_tokens---font-news: "MT Arabic News", "MT Arabic Text", "MT News", "MT News A", "MT News B", "MT Signs", system-ui, sans-serif;
   --_tokens---font-brand: "MT Arabic Label", "MT Label", "MT Label A", "MT Label B", "MT News", "MT Signs", system-ui, sans-serif;
 }
 
@@ -74,6 +76,10 @@ html[lang="ar"] .home-cover-title { line-height: 1.3; }
 html[lang="ar"] .home-cover-summary { margin-top: 20px; line-height: 1.75; }
 html[lang="ar"] .home-row-title,
 html[lang="ar"] .home-plate-title { line-height: 1.55; }
+html[lang="ar"] :is(.headline, .headline.article-photo, .home-lead-title, .home-archive-title, .not-found-title),
+html[lang="ar"] :is(.post-suggestions h2, h2.post-suggestions, .article-link-title),
+html[lang="ar"] .post-text :is(h2, h3, h4, h5, h6),
+html[lang="ar"]:has(.grand-format:not(.w-condition-invisible)) :is(.headline.article-photo, .post-text h2, .post-text h3) { line-height: 1.4; }
 html[lang="ar"] main .list-front h2 { line-height: 1.5; }
 html[lang="ar"] main .list-front .post-huge:first-child h2 { line-height: 1.35 !important; }
 
