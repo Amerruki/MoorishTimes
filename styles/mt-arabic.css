@@ -43,6 +43,8 @@ html[lang="ar"] .post-text.references a[target="_blank"] { padding-right: 0; pad
 
 /* Code stays left to right. */
 html[lang="ar"] :is(pre, code, .assistants-url) { direction: ltr; text-align: left; }
+/* The commands of /docs: a block takes its side from its own first letter, an example in Arabic included. */
+html[lang="ar"] .inquiry-post-text div > code { display: block; unicode-bidi: plaintext; text-align: start; }
 
 /* --- Words the other stylesheets write --- */
 
