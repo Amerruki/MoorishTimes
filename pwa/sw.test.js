@@ -155,6 +155,8 @@ test('a font named at Webflow\'s address comes from the site\'s own, or from a c
   assert.equal(await font(webflow + 'old.woff2'), 'kept');
   assert.equal(await font(webflow + 'new.woff2'), 'font');
   assert.deepEqual(asked, [ORIGIN + '/media/cdn/603218b0b7c47aa6470d49b0/fonts/new.woff2']);
+  var down = boot(async function (address) { return address.indexOf(ORIGIN) === 0 ? new Response('no', { status: 404 }) : new Response('theirs'); });
+  assert.equal(await (await down.fire('fetch', { request: { url: webflow + 'new.woff2', mode: 'cors', method: 'GET' } })).text(), 'theirs');
 });
 
 test('the live page wins while the network answers, and a server fault shows the copy', async function () {

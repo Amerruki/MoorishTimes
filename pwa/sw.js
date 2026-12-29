@@ -1,4 +1,4 @@
-/* MoorishSW v5.4.0: The Moorish Times service worker.
+/* MoorishSW v5.4.1: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
  * is shown only when the network fails, or takes too long to answer.
@@ -147,7 +147,8 @@ self.addEventListener('fetch', function (event) {
       var address = ownAddress(url.href);
       var cached = (await caches.match(address, { cacheName: SHELL_CACHE })) || (await caches.match(url.href, { cacheName: SHELL_CACHE }));
       if (cached) return cached;
-      var res = await fetch(address === url.href ? event.request : address);
+      var res = address === url.href ? null : await fetch(address).catch(function () { return null; });
+      if (!res || !res.ok) res = await fetch(event.request);
       if (res.ok) {
         var copy = res.clone();
         event.waitUntil(caches.open(SHELL_CACHE).then(function (cache) {
@@ -331,7 +332,8 @@ async function wholeOrNothing(path, work) {
 
 /* One piece as it will be kept. Throws when the page cannot be had. */
 async function readPage(path) {
-  var res = await fetch(path);
+  // Tells the site that this worker keeps files named at its own address.
+  var res = await fetch(path, { headers: { 'x-mt-files': 'own' } });
   if (!res.ok || trimmed(new URL(res.url).pathname) !== path) throw new Error('page ' + res.status);
   if ((res.headers.get('content-type') || '').indexOf('text/html') === -1) throw new Error('not a page');
   var html = await res.text();
