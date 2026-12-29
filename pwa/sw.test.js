@@ -130,6 +130,33 @@ test('a saved piece opens without a network, with its pictures and without its s
   assert.match(text, /hero%252520x/);
 });
 
+test('a piece whose files come from the site\'s own address is kept with them', async function () {
+  var own = ORIGIN + '/media/cdn/a/';
+  var offline = {};
+  var sw = boot(async function (address) {
+    if (offline.now) return null;
+    if (address.indexOf(own) === 0) return new Response('file ' + address);
+    return address === ORIGIN + '/articles/un' ? html(PAGE.split(CDN).join(own).replace('hero%2520x', 'hero~2520x')) : new Response('other', { status: 404 });
+  });
+  assert.deepEqual({ ...(await sw.ask({ type: 'MT_SAVE', path: '/articles/un' })) }, { ok: true });
+  offline.now = true;
+  var text = await (await sw.visit('/articles/un')).text();
+  var kept = [...text.matchAll(/\/pwa\/kept\?u=[^"&)]+/g)].map(function (m) { return m[0]; });
+  assert.equal(kept.length, 4);
+  for (var k of kept) assert.match(await (await sw.fire('fetch', { request: { url: ORIGIN + k, mode: 'no-cors', method: 'GET' } })).text(), /^file https:\/\/moorishtimes\.com\/media\/cdn\//);
+});
+
+test('a font named at Webflow\'s address comes from the site\'s own, or from a copy kept before', async function () {
+  var webflow = 'https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/';
+  var asked = [];
+  var sw = boot(async function (address) { asked.push(address); return new Response('font'); });
+  await sw.caches.open('moorish-shell-v4').then(function (c) { return c.put(webflow + 'old.woff2', new Response('kept')); });
+  var font = async function (address) { return (await sw.fire('fetch', { request: { url: address, mode: 'cors', method: 'GET' } })).text(); };
+  assert.equal(await font(webflow + 'old.woff2'), 'kept');
+  assert.equal(await font(webflow + 'new.woff2'), 'font');
+  assert.deepEqual(asked, [ORIGIN + '/media/cdn/603218b0b7c47aa6470d49b0/fonts/new.woff2']);
+});
+
 test('the live page wins while the network answers, and a server fault shows the copy', async function () {
   var status = 200;
   var sw = boot(async function (address) {

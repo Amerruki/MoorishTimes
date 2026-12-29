@@ -11,11 +11,11 @@
 
 /* The files are the site's own, uploaded in Webflow. Alyamama has one weight, for every title, and the
    text font follows it and the news font in case a letter is missing there. */
-@font-face { font-family: "MT Arabic Text"; src: url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b32f95397f462b79b17c8b5-mt-naskh.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "MT Arabic Title"; src: url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b330a48069f593f3f69b430-mt-alyamama.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "MT Arabic Label"; src: url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b32f9546df9acc52be5d231-mt-bhaijaan.woff2") format("woff2"); font-weight: 400 800; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "MT Arabic News"; src: url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b330a484d21eab965c4e80f-mt-almarai.woff2") format("woff2"); font-weight: 400 500; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "MT Arabic News"; src: url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b330a48772a48e15db574e3-mt-almarai-bold.woff2") format("woff2"); font-weight: 600 700; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "MT Arabic Text"; src: url("https://moorishtimes.com/media/cdn/603218b0b7c47aa6470d49b0/fonts/6b32f95397f462b79b17c8b5-mt-naskh.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "MT Arabic Title"; src: url("https://moorishtimes.com/media/cdn/603218b0b7c47aa6470d49b0/fonts/6b330a48069f593f3f69b430-mt-alyamama.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "MT Arabic Label"; src: url("https://moorishtimes.com/media/cdn/603218b0b7c47aa6470d49b0/fonts/6b32f9546df9acc52be5d231-mt-bhaijaan.woff2") format("woff2"); font-weight: 400 800; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "MT Arabic News"; src: url("https://moorishtimes.com/media/cdn/603218b0b7c47aa6470d49b0/fonts/6b330a484d21eab965c4e80f-mt-almarai.woff2") format("woff2"); font-weight: 400 500; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "MT Arabic News"; src: url("https://moorishtimes.com/media/cdn/603218b0b7c47aa6470d49b0/fonts/6b330a48772a48e15db574e3-mt-almarai-bold.woff2") format("woff2"); font-weight: 600 700; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
 
 html[lang="ar"], html[lang="ar"] body {
   --_tokens---font-reading: "MT Arabic Text", "MT Text", "MT Text A", "MT Text B", "MT Signs", Georgia, serif;
