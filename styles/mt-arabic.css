@@ -38,7 +38,7 @@ html[lang="ar"]:has(.grand-format:not(.w-condition-invisible)) .post-text blockq
 html[lang="ar"] .post-text:not(.references) .mt-quote-source,
 html[lang="ar"] .post-text:not(.references) .article-aside-text,
 html[lang="ar"] .post-text:not(.references) .article-aside-text :is(p, li) { text-align: start; }
-html[lang="ar"] .post-text.references li { unicode-bidi: plaintext; text-align: start; }
+html[lang="ar"] .post-text.references :is(li, p) { unicode-bidi: plaintext; text-align: start; }
 html[lang="ar"] .post-text.references a[target="_blank"] { padding-right: 0; padding-left: .8em; }
 
 /* Code stays left to right. */
@@ -92,6 +92,11 @@ html[lang="ar"] .logo-pack { direction: ltr; }
 
 /* Arrows point the way the text runs. */
 html[lang="ar"] :is(.home-head-more, .menu-all, .nav-dropdown-header.nav-all-label)::after { display: inline-block; transform: scaleX(-1); }
+html[lang="ar"] :is(.w-pagination-next-icon, .w-pagination-previous-icon) { transform: translateY(1px) scaleX(-1); }
+
+/* --- News list: its titles are set to the left --- */
+
+html[lang="ar"] .post-v1-info-auto > .capitalize { text-align: start; }
 
 /* Classes the Designer still floats to the left */
 html[lang="ar"] .w-dropdown { text-align: start; }
