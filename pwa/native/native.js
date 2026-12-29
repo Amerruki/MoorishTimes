@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.5.0 — uses what each browser and system offers.
+ * MoorishNative v1.6.0 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -18,7 +18,7 @@
   var PIECE = /^(\/(?:en|ar))?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.5.0', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.6.0', on: [], off: [], broken: {} };
 
   var T = AR ? {
     share: 'شارك هذا المقتطف', copied: 'تم النسخ', keep: 'حفظ', kept: 'حُفظ في محفوظاتك', drop: 'إزالة', full: 'تعذّر الحفظ هنا', by: 'The Moorish Times',
@@ -325,6 +325,200 @@
     }
     if (d.readyState === 'complete') setTimeout(begin, 60);
     else w.addEventListener('load', function () { setTimeout(begin, 60); });
+  }
+
+  // ── Another language, the same place in the page ──
+  // The editions of a page share one structure. The way down to what is being read is noted when a
+  // language is picked, and followed again on the page that opens.
+  var TONGUE = '.w-locales-item a[hreflang]', PLACE = 'mt-place', LINE = 110;
+  function kids(node) {
+    var widest = 0;
+    var all = [].filter.call(node.children, function (one) {
+      var box = one.getBoundingClientRect();
+      if (!box.height || !box.width || /^(fixed|absolute|sticky)$/.test(getComputedStyle(one).position)) return false;
+      widest = Math.max(widest, box.width);
+      return true;
+    });
+    // A narrow column beside the text is not what is being read.
+    return all.filter(function (one) { return one.getBoundingClientRect().width >= widest / 2; });
+  }
+  function kind(node) {
+    return node.tagName + [].filter.call(node.classList, function (name) { return !/^(w-|mt-)/.test(name); }).sort().join('.');
+  }
+  function along(box, node) { return (box - node.top) / node.height; }
+  // Inside a text, the nth block after the nth heading: an edition may have a paragraph more elsewhere.
+  function chapters(node) {
+    var list = [{ blocks: [] }];
+    kids(node).forEach(function (one) {
+      if (/^H[23]$/.test(one.tagName)) list.push({ blocks: [] });
+      list[list.length - 1].blocks.push(one);
+    });
+    return list;
+  }
+  function span(chapter) {
+    var top = chapter.blocks[0].getBoundingClientRect().top;
+    return { top: top, height: chapter.blocks[chapter.blocks.length - 1].getBoundingClientRect().bottom - top || 1 };
+  }
+  // The box on the line, the widest of a row, or the last one passed.
+  function begun(list, box) {
+    var hit = -1, wide = 0;
+    list.forEach(function (one, i) {
+      var b = box(one);
+      if (!b || b.top > LINE) return;
+      var on = b.top + b.height > LINE ? b.width || 1 : 0;
+      if (on >= wide) { hit = i; wide = on; }
+    });
+    return hit;
+  }
+  function rect(node) { return node.getBoundingClientRect(); }
+  function way() {
+    var node = d.body, steps = [];
+    while (node) {
+      var next = null;
+      if (node.classList.contains('w-richtext')) {
+        var all = chapters(node);
+        var c = begun(all, function (one) { return one.blocks.length ? span(one) : null; });
+        if (c < 0) break;
+        var blocks = all[c].blocks, b = begun(blocks, rect);
+        steps.push({ c: c, cs: all.length, b: b, bs: blocks.length, in: along(LINE, span(all[c])), at: along(LINE, rect(blocks[b])) });
+        break;
+      }
+      var list = kids(node), i = begun(list, rect);
+      if (i >= 0) next = list[i];
+      if (!next) break;
+      var name = kind(next), same = list.filter(function (one) { return kind(one) === name; });
+      steps.push({ k: name, i: same.indexOf(next), n: same.length, at: along(LINE, rect(next)) });
+      node = next;
+    }
+    return steps;
+  }
+  // How far the page is from the noted place, in pixels.
+  function off(steps) {
+    var node = d.body, gap = null;
+    for (var s = 0; s < steps.length; s++) {
+      var step = steps[s], box;
+      if (step.cs) {
+        var all = chapters(node), chapter = all[step.c];
+        if (all.length !== step.cs || !chapter || !chapter.blocks.length) break;
+        var block = chapter.blocks.length === step.bs && chapter.blocks[step.b];
+        box = block ? rect(block) : span(chapter);
+        gap = box.top + box.height * (block ? step.at : step.in) - LINE;
+        break;
+      }
+      var same = kids(node).filter(function (one) { return kind(one) === step.k; });
+      // One list may be longer than the other and still start alike; blocks of a page may not.
+      if (!same[step.i] || (same.length !== step.n && !same[step.i].classList.contains('w-dyn-item'))) break;
+      node = same[step.i];
+      box = rect(node);
+      gap = box.top + box.height * step.at - LINE;
+    }
+    return gap;
+  }
+  function most() { return root.scrollHeight - w.innerHeight; }
+  function chipsOf() { return [].slice.call(d.querySelectorAll('.filter-row:not([data-mt-sample]) .filter-chip')); }
+  function listed(row) {
+    return [].slice.call(row.parentNode.querySelectorAll('.w-dyn-item[data-mt-tag]'));
+  }
+  // The tag picked on the wire is known by the stories it shows: its name is another word here.
+  function picked() {
+    var chips = chipsOf(), on = chips.filter(function (one) { return one.getAttribute('aria-pressed') === 'true'; })[0];
+    if (!on || on === chips[0]) return null;
+    return listed(on.parentNode).reduce(function (out, one, i) { return one.hidden ? out : out.concat(i); }, []);
+  }
+  function pickAgain(shown) {
+    var chips = chipsOf(), best = null, score = 0;
+    if (!chips.length) return false;
+    var items = listed(chips[0].parentNode), tags = {};
+    items.forEach(function (one, i) {
+      var tag = one.getAttribute('data-mt-tag');
+      if (tag) (tags[tag] = tags[tag] || []).push(i);
+    });
+    chips.slice(1).forEach(function (chip) {
+      var mine = tags[chip.firstChild.nodeValue] || [];
+      var both = mine.filter(function (i) { return shown.indexOf(i) >= 0; }).length;
+      var fit = both / (mine.length + shown.length - both);
+      if (fit > score) { score = fit; best = chip; }
+    });
+    if (best && score > 0.5) best.click();
+    return true;
+  }
+  function folds() { return [].slice.call(d.querySelectorAll('details')); }
+
+  function place() {
+    d.addEventListener('click', function (e) {
+      var link = e.target.closest && e.target.closest(TONGUE);
+      if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.origin !== location.origin) return;
+      try {
+        var to = new URL(link.href), view = /^(query|[0-9a-f]{8}_page)$/;
+        // A page brought back by the browser still has the link as it was left.
+        Array.from(to.searchParams.keys()).forEach(function (name) { if (view.test(name)) to.searchParams.delete(name); });
+        new URLSearchParams(location.search).forEach(function (value, name) { if (view.test(name)) to.searchParams.set(name, value); });
+        link.href = to.href;
+        sessionStorage.setItem(PLACE, JSON.stringify({
+          t: Date.now(), page: root.getAttribute('data-wf-page'), lang: root.lang,
+          steps: w.pageYOffset > 40 ? way() : null, share: most() > 0 ? w.pageYOffset / most() : 0,
+          end: w.pageYOffset > 40 && most() - w.pageYOffset < 4,
+          tag: picked(), open: folds().map(function (one) { return one.open ? 1 : 0; })
+        }));
+      } catch (err) { /* the page opens at its top */ }
+    });
+
+    var note = null;
+    try {
+      note = JSON.parse(sessionStorage.getItem(PLACE));
+      sessionStorage.removeItem(PLACE);
+    } catch (e) { return; }
+    if (!note || !(Date.now() - note.t < 30000) || note.lang === root.lang || note.page !== root.getAttribute('data-wf-page')) return;
+    // A list with fewer pages in this language has nothing at that number.
+    if (/[?&][0-9a-f]{8}_page=/.test(location.search) && d.querySelector('.w-dyn-empty + .w-pagination-wrapper')) {
+      try { sessionStorage.setItem(PLACE, JSON.stringify(note)); } catch (e) { /* top of the list */ }
+      var plain = new URL(location.href);
+      Array.from(plain.searchParams.keys()).forEach(function (name) { if (/_page$/.test(name)) plain.searchParams.delete(name); });
+      location.replace(plain.href);
+      return;
+    }
+
+    var INPUT = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    var done = false, tall = 0, set = -1, watch = null;
+    function stop() {
+      done = true;
+      if (watch) watch.disconnect();
+      w.removeEventListener('scroll', moved);
+      INPUT.forEach(function (name) { w.removeEventListener(name, stop, true); });
+    }
+    // A scroll while the page keeps its height is the reader's.
+    function moved() {
+      if (set >= 0 && root.scrollHeight === tall && Math.abs(w.pageYOffset - set) > 4) stop();
+    }
+    function settle() {
+      if (done) return;
+      if (note.tag && pickAgain(note.tag)) note.tag = null;
+      if (note.open) {
+        var all = folds();
+        if (all.length === note.open.length) {
+          all.forEach(function (one, i) { one.open = !!note.open[i]; });
+          note.open = null;
+        }
+      }
+      if (!note.steps) return;
+      var gap = note.end ? null : off(note.steps);
+      var y = note.end ? most() : gap === null ? note.share * most() : w.pageYOffset + gap;
+      y = Math.round(Math.max(0, Math.min(y, most())));
+      tall = root.scrollHeight;
+      if (Math.abs(y - w.pageYOffset) > 1) w.scrollTo({ top: y, behavior: 'instant' });
+      set = w.pageYOffset;
+    }
+    INPUT.forEach(function (name) { w.addEventListener(name, stop, { passive: true, capture: true }); });
+    w.addEventListener('scroll', moved, { passive: true });
+    settle();
+    if ('ResizeObserver' in w) {
+      watch = new ResizeObserver(settle);
+      watch.observe(d.body);
+    }
+    function loaded() { settle(); setTimeout(function () { settle(); stop(); }, 3000); }
+    if (d.readyState === 'complete') loaded();
+    else w.addEventListener('load', loaded);
+    setTimeout(stop, 12000);
   }
 
   function pageTitle() {
@@ -1608,6 +1802,7 @@
   }
 
   var FEATURES = [
+    ['place', function () { return 'closest' in root && w.sessionStorage && d.querySelector(TONGUE); }, place],
     ['face', function () { return 'head' in d; }, face],
     ['opening', function () { return onApplePhone() && w.screen; }, opening],
     ['clock', function () { return onApplePhone() && navigator.standalone; }, clock],

@@ -13,7 +13,7 @@ function page(url, options = {}) {
     addEventListener() {}, getAttribute: () => null, querySelector: () => null, querySelectorAll: () => [],
   });
   const document = {
-    documentElement: Object.assign(node(), { lang: options.lang || 'fr', animate() {} }),
+    documentElement: Object.assign(node(), { lang: options.lang || 'fr', animate() {} }, options.root),
     head: node(), body: node(), visibilityState: 'visible',
     createElement: node, createTextNode: node,
     querySelector: (query) => (query === 'article.page-content' && options.article ? node() : null),
@@ -29,6 +29,7 @@ function page(url, options = {}) {
   const context = {
     window, document, location: new URL(url), navigator: options.navigator || {}, localStorage: { getItem: () => null },
     HTMLElement: class {}, MutationObserver: class { observe() {} disconnect() {} }, setTimeout: () => 0, clearTimeout() {},
+    ...options.globals,
   };
   vm.runInNewContext(source, context);
   return { status: window.mtNative, listeners };
@@ -215,4 +216,25 @@ test('every picture the text wraps around has its mask', () => {
   const masks = [...wrap.matchAll(/mask: '(\w+)'/g)].map((m) => m[1]);
   assert.equal(masks.length, 3);
   masks.forEach((name) => assert.ok(fs.existsSync(path.join(__dirname, `mask-${name}.webp`)), name));
+});
+
+test('a click on another language notes the place once and keeps the open list page', () => {
+  const store = {};
+  const sessionStorage = {
+    getItem: (key) => store[key] || null, setItem(key, value) { store[key] = value; }, removeItem(key) { delete store[key]; },
+  };
+  const link = { href: 'https://moorishtimes.com/ar/news?2d835466_page=5&query=old', origin: 'https://moorishtimes.com', closest: () => link };
+  const { status, listeners } = page('https://moorishtimes.com/news?2d835466_page=2&utm_source=x', {
+    document: { querySelector: (query) => (/hreflang/.test(query) ? link : null) },
+    window: { pageYOffset: 0, innerHeight: 800, sessionStorage },
+    root: { closest() {}, scrollHeight: 4000 },
+    globals: { URL, URLSearchParams, sessionStorage },
+  });
+  assert.ok(status.on.includes('place'));
+  const click = (more) => listeners.click.forEach((run) => run({ target: link, button: 0, ...more }));
+  click({ metaKey: true });
+  assert.equal(store['mt-place'], undefined);
+  click();
+  assert.equal(link.href, 'https://moorishtimes.com/ar/news?2d835466_page=2');
+  assert.equal(JSON.parse(store['mt-place']).lang, 'fr');
 });

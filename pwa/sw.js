@@ -1,4 +1,4 @@
-/* MoorishSW v5.4.1: The Moorish Times service worker.
+/* MoorishSW v5.4.2: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
  * is shown only when the network fails, or takes too long to answer.
@@ -277,6 +277,8 @@ function offlineCopy(html, base, lang) {
   html = html.replace(/<\/head>/i, function () {
     return (arabic ? '<link rel="stylesheet" href="' + keep(styles, arabic[0]) + '">' : '') + '<style>' +
       '.nav-dropdown,.menu-links,.side-social,.social-share-buttons,.theme-button,.passage,.comment-section,.after-article,footer{display:none!important}' +
+      // A script draws a gallery from these pictures, and a kept piece has none.
+      '[style*="--gallery-picture"]{margin-bottom:8px}[style*="--gallery-picture"]>img[hidden]{display:block!important;width:100%;height:auto;border-radius:4px}' +
       '.mt-kept-note{max-width:590px;margin:18px auto 14px;color:var(--mt-meta,#6a6a6a);font:600 13px/20px var(--_tokens---font-reading,sans-serif)}' +
       '@media (max-width:624px){.mt-kept-note{margin-right:17px;margin-left:17px}}' +
       (besideClock() ? CLOCK_ROOM : '') +
