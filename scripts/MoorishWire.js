@@ -1,5 +1,6 @@
 /*!
- * MoorishWire v1.0: day headings and tag filters for the news list.
+ * MoorishWire v1.1: day headings and tag filters for the news list.
+ * v1.1: the Arabic edition.
  * Reads the dates and tags already on the page. Inert without the list.
  */
 (function () {
@@ -9,7 +10,7 @@
   if (window.__mtWire || !document.querySelector(LIST)) return;
   window.__mtWire = true;
 
-  var lang = document.documentElement.lang === 'en' ? 'en' : 'fr';
+  var lang = /^(?:en|ar)$/.test(document.documentElement.lang) ? document.documentElement.lang : 'fr';
 
   /* Words set in the Designer, in the site's footer; the ones in this file are the fallback. */
   function word(name, fallback) {
@@ -23,7 +24,7 @@
     if (!m) return '';
     var day = new Date(Date.UTC(+m[3], m[2] - 1, +m[1]));
     var name = day.toLocaleDateString(lang, { weekday: 'long', timeZone: 'UTC' });
-    return name.charAt(0).toUpperCase() + name.slice(1) + ' ' + m[0];
+    return name.charAt(0).toUpperCase() + name.slice(1) + ' ' + (window.mtArabic ? window.mtArabic.date(m[0]) : m[0]);
   }
 
   function group() {
@@ -66,8 +67,8 @@
     var row = document.createElement('div');
     row.className = 'filter-row';
     row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', word('filter', lang === 'en' ? 'Filter by tag' : 'Filtrer par tag'));
-    add('', word('all', lang === 'en' ? 'All' : 'Tout'), items.length);
+    row.setAttribute('aria-label', word('filter', lang === 'ar' ? 'اختر وسمًا' : lang === 'en' ? 'Filter by tag' : 'Filtrer par tag'));
+    add('', word('all', lang === 'ar' ? 'الكل' : lang === 'en' ? 'All' : 'Tout'), items.length);
     for (var k = 0; k < names.length; k++) add(names[k], names[k], counts[names[k]]);
     list.parentNode.insertBefore(row, list);
 

@@ -1,4 +1,4 @@
-/* MoorishSW v5.2.1: The Moorish Times service worker.
+/* MoorishSW v5.3.0: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
  * is shown only when the network fails, or takes too long to answer.
@@ -18,6 +18,9 @@
  * A kept page carries none of its scripts, only LOOK, which applies the reader's light or dark
  * choice to a style element named mt-night, on kept pages and on the offline page alike. Its pictures and styles are asked for at
  * /pwa/kept?u=<address>, which only this file answers.
+ *
+ * A piece of the Arabic edition can be saved like any other. The latest articles, the
+ * widget and the alerts exist in French and English only.
  *
  * MoorishPWA.js asks for copies with messages; it is also where a reader turns
  * alerts on. This file never asks for a permission.
@@ -51,8 +54,15 @@ var FONTS = [
   FONT_FILES + '6b2e8fe14c326e9665772ea8-mt-baloo2.woff2',
   FONT_FILES + '6b2e8fe26e9ecb38a43c41fd-mt-star.woff2',
 ];
+var ARABIC_FONTS = [
+  FONT_FILES + '6b32f95397f462b79b17c8b5-mt-naskh.woff2',
+  FONT_FILES + '6b32f9538fad4ab5c403b921-mt-amiri.woff2',
+  FONT_FILES + '6b32f9546df9acc52be5d231-mt-bhaijaan.woff2',
+];
+/* A script in the page head writes this link, and a kept copy has no scripts. */
+var ARABIC_STYLE = /https:\/\/cdn\.jsdelivr\.net\/[^"'\s]+\/styles\/mt-arabic\.css/;
 
-var PIECE = /^(?:\/en)?\/(?:articles|news)\/[^/]+$/;
+var PIECE = /^(?:\/(?:en|ar))?\/(?:articles|news)\/[^/]+$/;
 var KEPT = '/pwa/kept';
 var ASSET_HOSTS = ['cdn.prod.website-files.com', 'cdn.jsdelivr.net'];
 var SLOW_MS = 10000;
@@ -138,6 +148,11 @@ self.addEventListener('fetch', function (event) {
 });
 
 // ---- pages ------------------------------------------------------------------
+function languageOf(path) {
+  var edition = /^\/(en|ar)(?:\/|$)/.exec(path);
+  return edition ? edition[1] : 'fr';
+}
+
 function trimmed(path) {
   return path.length > 1 ? path.replace(/\/+$/, '') : path;
 }
@@ -190,6 +205,7 @@ function escapeHtml(value) {
 function besideClock() {
   return /iPhone|iPad|iPod|Macintosh/.test((self.navigator && self.navigator.userAgent) || '');
 }
+var KEPT_NOTE = { fr: 'Copie hors ligne', en: 'Offline copy', ar: 'نسخة محفوظة للقراءة دون اتصال' };
 var CLOCK_ROOM = ':root{--mt-bar:70px;--mt-top:env(safe-area-inset-top,0px)}@media (min-width:768px){:root{--mt-bar:90px}}' +
   '.navgoat{box-sizing:border-box!important;height:calc(var(--mt-bar) + var(--mt-top))!important;padding-top:calc(10px + var(--mt-top))!important}' +
   // A blur that fades down from the top edge, and an ink tint behind the clock.
@@ -201,7 +217,7 @@ var CLOCK_ROOM = ':root{--mt-bar:70px;--mt-top:env(safe-area-inset-top,0px)}@med
 
 /* The page without its scripts, with every style and picture of the piece asked for at KEPT.
    `styles` and `pictures` are the files to keep beside it. */
-function offlineCopy(html, base, en) {
+function offlineCopy(html, base, lang) {
   var styles = [];
   var pictures = [];
   function keep(list, raw) {
@@ -221,6 +237,7 @@ function offlineCopy(html, base, en) {
       .replace(/url\((&quot;|'|)([^"<>]*?)\1\)/g, function (_, quote, src) { return 'url(' + quote + keep(pictures, src) + quote + ')'; });
   }
 
+  var arabic = lang === 'ar' && ARABIC_STYLE.exec(html);
   html = html
     .replace(/<script\b[\s\S]*?<\/script\s*>/gi, '')
     .replace(/<noscript\b[\s\S]*?<\/noscript\s*>/gi, '')
@@ -240,11 +257,11 @@ function offlineCopy(html, base, en) {
   if (start < 0 || end < start) return null;
   var open = html.indexOf('>', start) + 1;
   html = html.slice(0, open) +
-    '<p class="mt-kept-note">' + (en ? 'Offline copy' : 'Copie hors ligne') + '</p>' +
+    '<p class="mt-kept-note">' + KEPT_NOTE[lang] + '</p>' +
     picturesIn(html.slice(open, end)) + html.slice(end);
 
   html = html.replace(/<\/head>/i, function () {
-    return '<style>' +
+    return (arabic ? '<link rel="stylesheet" href="' + keep(styles, arabic[0]) + '">' : '') + '<style>' +
       '.nav-dropdown,.menu-links,.side-social,.social-share-buttons,.theme-button,.passage,.comment-section,.after-article,footer{display:none!important}' +
       '.mt-kept-note{max-width:590px;margin:18px auto 14px;color:var(--mt-meta,#6a6a6a);font:600 13px/20px var(--_tokens---font-reading,sans-serif)}' +
       '@media (max-width:624px){.mt-kept-note{margin-right:17px;margin-left:17px}}' +
@@ -268,9 +285,9 @@ async function inTurns(items, size, work) {
 }
 
 /* Only for a reader who keeps pieces: 190 KB is too much to fetch ahead for everyone. */
-async function keepFonts() {
+async function keepFonts(arabic) {
   var cache = await caches.open(SHELL_CACHE);
-  await Promise.all(FONTS.map(async function (address) {
+  await Promise.all((arabic ? FONTS.concat(ARABIC_FONTS) : FONTS).map(async function (address) {
     if (await cache.match(address)) return;
     var file = await fetch(address, { mode: 'cors', credentials: 'omit' });
     if (file.ok) await cache.put(address, file);
@@ -305,7 +322,7 @@ async function readPage(path) {
   if (!res.ok || trimmed(new URL(res.url).pathname) !== path) throw new Error('page ' + res.status);
   if ((res.headers.get('content-type') || '').indexOf('text/html') === -1) throw new Error('not a page');
   var html = await res.text();
-  var copy = offlineCopy(html, res.url, path.indexOf('/en/') === 0);
+  var copy = offlineCopy(html, res.url, languageOf(path));
   if (!copy) throw new Error('no article');
   copy.title = metaIn(html, 'og:title').replace(/\s*[-—|]\s*The Moorish Times.*$/i, '').trim() || 'The Moorish Times';
   copy.summary = metaIn(html, 'description');
@@ -332,7 +349,7 @@ async function storePage(path, name, most, copy, downloaded) {
     if (isNew) await caches.delete(name);
     throw e;
   }
-  await keepFonts().catch(function () { /* the piece reads in the phone's own font */ });
+  await keepFonts(languageOf(path) === 'ar').catch(function () { /* the piece reads in the phone's own font */ });
   await inTurns(pictures, 4, function (address) { return add(address).catch(function () {}); });
   await cache.put(path, new Response(copy.html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
 
@@ -378,7 +395,7 @@ self.addEventListener('contentdelete', function (event) {
 
 function bookmarkOf(path, copy, subject) {
   var now = Date.now();
-  var mark = { url: path, title: copy.title, locale: path.indexOf('/en/') === 0 ? 'en' : 'fr', savedAt: now, offlineAt: now };
+  var mark = { url: path, title: copy.title, locale: languageOf(path), savedAt: now, offlineAt: now };
   if (subject) mark.subject = subject;
   return mark;
 }
@@ -488,7 +505,7 @@ self.addEventListener('backgroundfetchabort', function (event) {
 });
 self.addEventListener('backgroundfetchclick', function (event) {
   var path = event.registration.id.replace('mt-subject:', '');
-  if (/^(?:\/en)?\/(?:tags|cat)\/[^/]+$/.test(path)) event.waitUntil(self.clients.openWindow(path));
+  if (/^(?:\/(?:en|ar))?\/(?:tags|cat)\/[^/]+$/.test(path)) event.waitUntil(self.clients.openWindow(path));
 });
 
 // ---- the Windows widget -----------------------------------------------------------------
@@ -549,6 +566,7 @@ async function readEdition(locale) {
 }
 
 async function refreshEdition(locale) {
+  if (locale === 'ar') return;
   // Four articles weigh about 10 MB: never on a reader's mobile data.
   var line = navigator.connection;
   if (line && (line.saveData || line.type === 'cellular')) return;
@@ -614,12 +632,12 @@ self.addEventListener('message', function (event) {
       function () { if (port) port.postMessage({ ok: false }); }
     ));
   }
-  var locale = m.locale === 'en' ? 'en' : 'fr';
+  var locale = m.locale === 'en' || m.locale === 'ar' ? m.locale : 'fr';
   if (m.type === 'MT_SAVE' && PIECE.test(m.path)) {
     answer(savePiece(m.path).then(function () { return { ok: true }; }));
   } else if (m.type === 'MT_FORGET' && PIECE.test(m.path)) {
     answer(forgetPiece(m.path).then(function () { return { ok: true }; }));
-  } else if (m.type === 'MT_SUBJECT' && /^(?:\/en)?\/(?:tags|cat)\/[^/]+$/.test(m.subject) && Array.isArray(m.paths)) {
+  } else if (m.type === 'MT_SUBJECT' && /^(?:\/(?:en|ar))?\/(?:tags|cat)\/[^/]+$/.test(m.subject) && Array.isArray(m.paths)) {
     var paths = m.paths.filter(function (path) { return typeof path === 'string' && PIECE.test(path); }).slice(0, SUBJECT_SIZE);
     answer(keepSubject(paths, m.subject, m.background === true));
   } else if (m.type === 'MT_EDITION') {
@@ -789,9 +807,14 @@ async function readableOffline(locale) {
 }
 
 async function offlinePage(url) {
-  var en = url.pathname === '/en' || url.pathname.indexOf('/en/') === 0 ||
-    (url.pathname.indexOf('/pwa/go/') === 0 && url.searchParams.get('lang') === 'en');
-  var t = en
+  var asked = url.pathname.indexOf('/pwa/go/') === 0 && url.searchParams.get('lang');
+  var lang = asked === 'en' || asked === 'ar' ? asked : languageOf(url.pathname);
+  var t = lang === 'ar'
+    ? {
+        lang: 'ar', title: 'أنت غير متصل بالإنترنت', body: 'ستجد هذه الصفحة في انتظارك فور عودة الاتصال.', retry: 'إعادة المحاولة',
+        saved: 'محفوظاتي',
+      }
+    : lang === 'en'
     ? {
         lang: 'en', title: 'You are offline', body: 'This page will be waiting once the network returns.', retry: 'Try again',
         saved: 'My bookmarks', ahead: 'Ready to read offline',
@@ -807,7 +830,7 @@ async function offlinePage(url) {
       return '<li><a href="' + escapeHtml(i.url) + '">' + escapeHtml(i.title) + '</a></li>';
     }).join('') + '</ul></section>\n';
   }
-  var html = '<!DOCTYPE html>\n<html lang="' + t.lang + '">\n<head>\n' +
+  var html = '<!DOCTYPE html>\n<html lang="' + t.lang + '"' + (lang === 'ar' ? ' dir="rtl"' : '') + '>\n<head>\n' +
     '<meta charset="utf-8">\n' +
     '<meta name="viewport" content="width=device-width, initial-scale=1' + (besideClock() ? ', viewport-fit=cover' : '') + '">\n' +
     '<meta name="theme-color" content="#151515">\n' +
@@ -832,7 +855,7 @@ async function offlinePage(url) {
     '</style>\n' +
     '<style id="mt-night" media="screen and (prefers-color-scheme:dark)">:root{--sheet:#201f1d;--text:#ebe5db;--soft:#bdb6ab;--meta:#a79b8e;--line:#3b3936}</style>\n' +
     LOOK + '\n</head>\n<body>\n' +
-    '<header><a href="' + (en ? '/en' : '/') + '"><img src="' + WORDMARK + '" alt="The Moorish Times"></a></header>\n' +
+    '<header><a href="' + (lang === 'fr' ? '/' : '/' + lang) + '"><img src="' + WORDMARK + '" alt="The Moorish Times"></a></header>\n' +
     '<main>\n<h1>' + t.title + '</h1>\n<p>' + t.body + '</p>\n' +
     '<button onclick="location.reload()">' + t.retry + '</button>\n' +
     list(t.saved, lists.saved) + list(t.ahead, lists.ahead) +

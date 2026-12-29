@@ -1,5 +1,5 @@
 /*!
- * MoorishWrap v1.0.0 — the text of an article follows the outline of a picture.
+ * MoorishWrap v1.0.1 — the text of an article follows the outline of a picture.
  *
  * The photograph stays the one in the page: a mask hides its background, so the
  * full-screen view, the caption and the printed page keep working on it.
@@ -61,7 +61,7 @@
     all + '>div{position:relative;width:100%!important;max-width:none!important;height:auto!important;margin:0!important;padding:0!important;overflow:hidden!important;background:none!important;filter:drop-shadow(0 6px 10px #0002)}' +
     all + '>div>img{position:absolute!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;border-radius:0!important;object-fit:fill!important;transform:none!important}' +
     all + '>div:has(>img:focus-visible){outline:2px solid #1d7bbc;outline-offset:4px}' +
-    all + '>figcaption{display:block!important;position:static!important;width:auto!important;min-width:0!important;max-width:none!important;margin:10px 0 0!important;padding:0!important;text-align:left!important;hyphens:none}' +
+    all + '>figcaption{display:block!important;position:static!important;width:auto!important;min-width:0!important;max-width:none!important;margin:10px 0 0!important;padding:0!important;text-align:start!important;hyphens:none}' +
     '@media(max-width:767px){' + all + '{--g:14px}.post-text p.mt-wrapped{text-align:start}}' +
     '@media print{' + all + '.mt-wrap{--w:34mm!important;--g:4mm;break-inside:avoid}' + all + '>div{filter:none}}';
 

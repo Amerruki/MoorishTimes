@@ -1,14 +1,14 @@
 /*!
- * MoorishFind v1.0: the magazine answers while the reader types. The magnifier
+ * MoorishFind v1.1: the magazine answers while the reader types. The magnifier
  * opens five results under itself, the phone menu gives them its links' room,
  * and the search page fills its own list. Each result shows the sentence that
  * holds the word and opens on it. native.js loads this file when a search box
- * is first used. Without an answer, the boxes work as before: Enter opens the
+ * is first used, never in Arabic, which its answers do not cover. Without an answer, the boxes work as before: Enter opens the
  * search page and its own results.
  */
 (function (w, d) {
   'use strict';
-  if (w.mtFind) return;
+  if (w.mtFind || /^ar/i.test(d.documentElement.lang)) return;
   w.mtFind = true;
 
   var EN = /^en/i.test(d.documentElement.lang);

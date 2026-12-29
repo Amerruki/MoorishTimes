@@ -1,6 +1,9 @@
 /*!
- * MoorishArticle v1.5: contents, chapter bar, quote sources, picture credits,
+ * MoorishArticle v1.6: contents, chapter bar, quote sources, picture credits,
  * folded references, the citation and the share line for the article template.
+ *
+ * v1.6: the Arabic edition, with its own number agreement and the chapter cuts
+ * counted from the right.
  *
  * v1.5: the cards after the article come from two lists drawn at random, so the
  * second list drops the article the first one shows, and the one being read.
@@ -41,7 +44,10 @@
 
   var base = ((doc.currentScript || {}).src || '').split('scripts/')[0];
   var EN = /^en/i.test(root.lang);
-  var L = EN
+  var AR = /^ar/i.test(root.lang);
+  var L = AR
+    ? { contents: 'محتويات المقال', chapters: 'الفصول', source: ' مصدر', sources: ' مصادر', plain: 'مصادر', top: 'العودة إلى الأعلى', share: 'شارك', link: 'الرابط', copied: 'تم النسخ', cite: 'اقتبس هذا المقال', copy: 'نسخ', updated: 'تم التحديث في', open: '«\u00A0', close: '\u00A0»' }
+    : EN
     ? { contents: 'Contents', chapters: 'Chapters', source: ' source', sources: ' sources', plain: 'Sources', top: 'Top', share: 'Share', link: 'Link', copied: 'Copied', cite: 'Cite this article', copy: 'Copy', updated: 'updated', open: '“', close: '”' }
     : { contents: 'Sommaire', chapters: 'Chapitres', source: ' source', sources: ' sources', plain: 'Sources', top: 'Haut de page', share: 'Partager', link: 'Lien', copied: 'Copié', cite: 'Citer cet article', copy: 'Copier', updated: 'mis à jour le', open: '«\u00A0', close: '\u00A0»' };
 
@@ -57,8 +63,29 @@
   L.source = ' ' + word('source', L.source.trim());
   L.sources = ' ' + word('sources', L.sources.trim());
   L.plain = word('sources-title', L.plain);
+  // The mark after the Arabic comma keeps a date that follows a Latin name on its own side of it.
+  var COMMA = AR ? '،\u200f ' : ', ';
+
+  /* Arabic counts one and two without a figure, 3 to 10 with a plural, and the rest with a singular. */
+  function minutesText(n) {
+    if (!AR) return n + ' min';
+    if (n === 1) return 'دقيقة واحدة';
+    if (n === 2) return 'دقيقتان';
+    return n + (n % 100 >= 3 && n % 100 <= 10 ? ' دقائق' : ' دقيقة');
+  }
+  function minutesShort(n) {
+    return n + (AR ? ' د' : ' min');
+  }
+  function sourcesText(n) {
+    if (!AR) return n + (n > 1 ? L.sources : L.source);
+    var one = L.source.trim();
+    if (n === 1) return one + ' واحد';
+    if (n === 2) return one + 'ان';
+    if (n % 100 >= 3 && n % 100 <= 10) return n + L.sources;
+    return n + L.source + (n % 100 > 10 ? 'ًا' : '');
+  }
   var WORDS_A_MINUTE = 200;
-  var CREDIT = /^([\s\S]*?[.!?»"”)])\s+((?:Photos?|Photographies?|Photographs?|Gravures?|Engravings?|Documents?|Cartes?|Maps?|Images?|Illustrations?|Crédits?|Credits?|Source|Sources)\s?:[\s\S]*)$/;
+  var CREDIT = /^([\s\S]*?[.!?؟»"”)])\s+((?:الصورة|الصور|صورة|صور|تصوير|نقش|وثيقة|خريطة|رسم|المصدر|المصادر|مصدر|Photos?|Photographies?|Photographs?|Gravures?|Engravings?|Documents?|Cartes?|Maps?|Images?|Illustrations?|Crédits?|Credits?|Source|Sources)\s?:[\s\S]*)$/;
   var DASH = /^\s*(?:—|–|-)\s*\S/;
   var BLANK = /[\u200B-\u200D\uFEFF]/g;
 
@@ -85,7 +112,7 @@
     before = before.replace(BLANK, '').trim();
     if (DASH.test(line)) return true;
     return line.length > 3 && line.length < 90 && before.length > 80 &&
-      /[.!?»"”)]$/.test(before) && !/[.!?»"”]$/.test(line);
+      /[.!?؟»"”)]$/.test(before) && !/[.!?؟»"”]$/.test(line);
   }
 
   function quoteSources() {
@@ -160,7 +187,7 @@
     var label = article.querySelector('.references-label');
     var count = list.querySelectorAll('li').length;
     var box = el('details', 'fold-box sources mt-sources');
-    var line = el('summary', 'fold-line', count ? count + (count > 1 ? L.sources : L.source) : L.plain);
+    var line = el('summary', 'fold-line', count ? sourcesText(count) : L.plain);
     list.classList.add('folded');
     list.parentNode.insertBefore(box, label || list);
     box.appendChild(line);
@@ -226,7 +253,7 @@
       link.href = '#' + chapter.head.id;
       link.appendChild(el('b', 'contents-number' + menu, String(i + 1)));
       link.appendChild(el('span', 'contents-title', chapter.title));
-      link.appendChild(el('i', 'contents-minutes' + menu, Math.max(1, Math.round(chapter.words / WORDS_A_MINUTE)) + ' min'));
+      link.appendChild(el('i', 'contents-minutes' + menu, minutesShort(Math.max(1, Math.round(chapter.words / WORDS_A_MINUTE)))));
       item.appendChild(link);
       list.appendChild(item);
     });
@@ -237,7 +264,7 @@
     var box = el('details', 'fold-box contents mt-contents');
     var line = el('summary', 'fold-line');
     line.appendChild(el('span', '', L.contents));
-    line.appendChild(el('i', 'fold-count', minutes + ' min'));
+    line.appendChild(el('i', 'fold-count', minutesShort(minutes)));
     box.appendChild(line);
     box.appendChild(chapterList(chapters, ''));
     if (window.matchMedia && matchMedia('(min-width: 992px)').matches) box.open = true;
@@ -322,7 +349,7 @@
       each(chapters, function (chapter, i) {
         var top = chapter.head.getBoundingClientRect().top;
         if (top < edge + 40) active = i;
-        if (i) cuts.children[i - 1].style.left = Math.min(100, (top - start + view - edge - 40) / span * 100) + '%';
+        if (i) cuts.children[i - 1].style[AR ? 'right' : 'left'] = Math.min(100, (top - start + view - edge - 40) / span * 100) + '%';
       });
       root.classList.toggle('mt-reading', start < edge && article.getBoundingClientRect().bottom > edge);
       root.classList.toggle('mt-in-chapter', start < edge && end > edge + 60 && active >= 0);
@@ -331,7 +358,7 @@
       if (active >= 0) {
         number.textContent = active + 1;
         name.textContent = chapters[active].title;
-        button.setAttribute('aria-label', L.chapters + ': ' + (active + 1) + ', ' + chapters[active].title);
+        button.setAttribute('aria-label', L.chapters + ': ' + (active + 1) + COMMA + chapters[active].title);
       }
       each(links, function (link, i) {
         if (i === active) link.setAttribute('aria-current', 'true');
@@ -354,7 +381,7 @@
 
   function readingTime(minutes) {
     var date = doc.querySelector('.hero-byline-row .article-date');
-    if (date) date.appendChild(el('span', 'mt-minutes', minutes + ' min'));
+    if (date) date.appendChild(el('span', 'mt-minutes', minutesText(minutes)));
   }
 
   /* The dot before the revision date takes the only ::before its element has */
@@ -389,6 +416,12 @@
     return !!(navigator.clipboard && navigator.clipboard.writeText);
   }
 
+  /* Day first in every edition. MoorishArabic.js, loaded before this file, spells the month out. */
+  function dayText(day, month, year) {
+    var text = day + '/' + month + '/' + year;
+    return AR && window.mtArabic ? window.mtArabic.date(text) : text;
+  }
+
   /* Author, title, magazine, date, address. An author the page hides is left out. Without a list of sources the line
      goes above the tags, where the sources would have been. */
   function citation() {
@@ -401,9 +434,9 @@
     })[0];
     var date = doc.querySelector('meta[property="article:published_time"]');
     date = date && /^(\d{4})-(\d\d)-(\d\d)/.exec(date.content);
-    var text = (author ? author.textContent.trim() + ', ' : '') +
-      L.open + title.textContent.trim() + L.close + ', The Moorish Times' +
-      (date ? ', ' + date[3] + '/' + date[2] + '/' + date[1] : '') + '. ' + pageAddress();
+    var text = (author ? author.textContent.trim() + COMMA : '') +
+      L.open + title.textContent.trim() + L.close + COMMA + 'The Moorish Times' +
+      (date ? COMMA + dayText(date[3], date[2], date[1]) : '') + '. ' + pageAddress();
     var box = el('details', 'fold-box sources ' + (after ? 'citation ' : '') + 'mt-sources mt-cite');
     box.appendChild(el('summary', 'fold-line', L.cite));
     box.appendChild(el('p', 'citation-text', text));

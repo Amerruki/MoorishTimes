@@ -1,0 +1,224 @@
+/* ============================================
+   MT Arabic v1.0: the Arabic edition, loaded on
+   /ar pages only. The site's own classes mirror by
+   themselves (start and end instead of left and
+   right). This file holds the Arabic fonts, the
+   words the other stylesheets generate, and the
+   values they or the Designer still give as left
+   or right. Every rule starts at html[lang="ar"],
+   which also puts it above the rule it mirrors.
+   ============================================ */
+
+/* The files are the site's own, uploaded in Webflow. Amiri has one weight, for every title. */
+@font-face { font-family: "MT Arabic Text"; src: url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b32f95397f462b79b17c8b5-mt-naskh.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "MT Arabic Title"; src: url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b32f9538fad4ab5c403b921-mt-amiri.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "MT Arabic Label"; src: url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b32f9546df9acc52be5d231-mt-bhaijaan.woff2") format("woff2"); font-weight: 400 800; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "MT Arabic News"; src: url("https://cdn.prod.website-files.com/603218b0b7c47aa6470d49b0/fonts/6b32f954ff43b96356fb30c2-mt-vazirmatn.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06DD, U+06DF-06FF, U+FB50-FDFF, U+FE70-FEFF; }
+
+html[lang="ar"], html[lang="ar"] body {
+  --_tokens---font-reading: "MT Arabic Text", "MT Text", "MT Text A", "MT Text B", "MT Signs", Georgia, serif;
+  --_tokens---font-title: "MT Arabic Title", "MT Title", "MT Title A", "MT Title B", "MT Text", "MT Signs", Georgia, serif;
+  --_tokens---font-news: "MT Arabic News", "MT News", "MT News A", "MT News B", "MT Signs", system-ui, sans-serif;
+  --_tokens---font-brand: "MT Arabic Label", "MT Label", "MT Label A", "MT Label B", "MT News", "MT Signs", system-ui, sans-serif;
+}
+
+/* Arabic letters join: spacing them out breaks the words, and so does a large first letter. */
+html[lang="ar"] body, html[lang="ar"] body * { letter-spacing: 0 !important; }
+html[lang="ar"] .post-text p.mt-lettrine::first-letter { all: unset !important; }
+
+/* --- Text --- */
+
+html[lang="ar"] .post-text :is(h1, h2, h3, h4, h5, h6, p, ol, ul, li, figure, figcaption, blockquote) { text-align: start; }
+html[lang="ar"] .post-text :is(h2, h3, h4, h5, h6) { padding-right: 0; padding-left: 0; }
+html[lang="ar"] .post-text :is(ol, ul) { padding-right: 30px; padding-left: 0; }
+html[lang="ar"] .post-text blockquote { padding: 0 20px 0 0; border-right: 3px solid var(--dim-grey); border-left: 0; }
+html[lang="ar"]:has(.grand-format:not(.w-condition-invisible)) .post-text blockquote { font-style: normal; }
+html[lang="ar"] .post-text:not(.references) .mt-quote-source,
+html[lang="ar"] .post-text:not(.references) .article-aside-text,
+html[lang="ar"] .post-text:not(.references) .article-aside-text :is(p, li) { text-align: start; }
+html[lang="ar"] .post-text.references li { unicode-bidi: plaintext; text-align: start; }
+html[lang="ar"] .post-text.references a[target="_blank"] { padding-right: 0; padding-left: .8em; }
+
+/* Code stays left to right. */
+html[lang="ar"] :is(pre, code, .assistants-url) { direction: ltr; text-align: left; }
+
+/* --- Words the other stylesheets write --- */
+
+html[lang="ar"] .updated-date::before { content: "تم التحديث في "; }
+html[lang="ar"] .hero-byline-row.article-photo > .updated-date:not(:has(.mt-revised))::before { content: "· تم التحديث في " !important; }
+html[lang="ar"] [data-mt="archive-date"]::before { content: "نُشر في "; }
+html[lang="ar"] [data-mt="archive-note"]:empty::before { content: "النسخة الأصلية. اقرأ النسخة الحالية:\00a0"; }
+html[lang="ar"] [data-mt="references-label"]:empty::before { content: "مصادر:"; }
+html[lang="ar"] [data-mt="revised-label"]:empty::before { content: "تم التحديث في\00a0"; }
+html[lang="ar"] [data-mt="view-original"]:empty::before { content: "عرض النسخة الأصلية"; }
+
+/* --- Blocks with nothing in Arabic: the day's passage, its calendar, lists with no piece yet --- */
+
+html[lang="ar"] :is(.passage, .mt-days),
+html[lang="ar"] .home-section:has(.w-dyn-empty):not(:has(.w-dyn-item)),
+html[lang="ar"] .sidebar-block:has(.sidebar-tags):not(:has(.w-dyn-item)) { display: none; }
+
+/* The rail's photos slide the other way: they overflow their frame on the left here. */
+@keyframes mt-arabic-slide {
+  from { transform: translate3d(18%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@media (max-width: 991px) and (prefers-reduced-motion: no-preference) {
+  html[lang="ar"] .home-rail .home-photo-fit { animation-name: mt-arabic-slide; }
+}
+
+/* --- Titles: the letters go lower than Latin ones, so two lines need more room --- */
+
+html[lang="ar"] .home-cover-title { line-height: 1.3; }
+html[lang="ar"] .home-cover-summary { margin-top: 20px; line-height: 1.75; }
+html[lang="ar"] .home-row-title,
+html[lang="ar"] .home-plate-title { line-height: 1.55; }
+html[lang="ar"] main .list-front h2 { line-height: 1.5; }
+html[lang="ar"] main .list-front .post-huge:first-child h2 { line-height: 1.35 !important; }
+
+/* --- Menu bar --- */
+
+/* The logo keeps its own order, the star before the name. */
+html[lang="ar"] .logo-pack { direction: ltr; }
+
+/* Arrows point the way the text runs. */
+html[lang="ar"] :is(.home-head-more, .menu-all, .nav-dropdown-header.nav-all-label)::after { display: inline-block; transform: scaleX(-1); }
+
+/* Classes the Designer still floats to the left */
+html[lang="ar"] .w-dropdown { text-align: start; }
+html[lang="ar"] :is(.button-icon, .menu-icon-wrapper, .post-tag-text, .post-tag-symbol, .sidebar-tag-text, .sidebar-featured-thumb) { float: right; }
+
+@media (min-width: 992px) {
+  html[lang="ar"] .nav-link { float: right; clear: right; }
+}
+
+@media (max-width: 991px) {
+  html[lang="ar"] .menu-tile .menu-soon { padding: 0 0 14px 14px; }
+  html[lang="ar"] .menu-tile-shade { background-image: linear-gradient(270deg, #151515d9, #15151533); }
+}
+
+html[lang="ar"] .nav-tools .nav-search .search-form-input { right: auto; left: 0; text-align: start; }
+html[lang="ar"] .nav-tools .nav-search .search-form-input:is(:focus, :not(:placeholder-shown)),
+html[lang="ar"] .nav-tools .nav-search:focus-within .search-form-input { padding: 0 16px 0 44px; }
+html[lang="ar"] .nav-tools .nav-search:has(.search-form-input:not(:placeholder-shown)) .nav-search-button { right: auto; left: 0; }
+
+/* The cookie script slides the banner 15px to the left. */
+html[lang="ar"] .cookie-banner { left: 30px; }
+
+@media (max-width: 767px) {
+  html[lang="ar"] .nav-logo-link { transform: translateX(14px); }
+  html[lang="ar"] .cookie-banner { left: auto; right: 0; margin-right: -15px; margin-left: 0; }
+}
+
+/* --- Article header (mt-article.css): each part carries its dot on the right --- */
+
+html[lang="ar"] :is(.hero-meta-row, .hero-byline-row).article-photo {
+  margin-right: calc(-1 * var(--mt-dot));
+  margin-left: 0;
+  clip-path: inset(-10px var(--mt-dot) -10px -100vw);
+}
+
+html[lang="ar"] :is(.hero-meta-row, .hero-byline-row).article-photo > * { padding-right: var(--mt-dot); padding-left: 0; }
+html[lang="ar"] :is(.hero-meta-row, .hero-byline-row).article-photo > *::before { right: 0; left: auto; }
+html[lang="ar"] .hero-byline-row.article-photo > .updated-date:not(:has(.mt-revised)) { padding-right: 5px; padding-left: 0; }
+
+html[lang="ar"]:has(.grand-format:not(.w-condition-invisible)) .hero-gradient.article-photo {
+  background-image: linear-gradient(to left, #15151580, #15151500 65%), linear-gradient(to bottom, #15151599 0, #15151500 150px, #15151500 30%, #151515d1 68%, var(--dark) 97%);
+}
+
+/* --- Article body --- */
+
+html[lang="ar"] article.page-content > .post-first-letter {
+  margin-right: max(20px, calc((100cqi - var(--mt-measure)) / 2 + 3px));
+  margin-left: 0;
+}
+
+@container (min-width: 1100px) {
+  html[lang="ar"] .post-text figure.mt-wide.w-richtext-align-fullwidth:not([style*="max-width"]) {
+    margin-right: calc(-1 * var(--mt-out));
+    margin-left: 0;
+  }
+
+  html[lang="ar"] .post-text figure.mt-wide.w-richtext-align-fullwidth:not([style*="max-width"]) > figcaption {
+    right: calc(100% + 32px);
+    left: auto;
+  }
+
+  html[lang="ar"]:has(.grand-format:not(.w-condition-invisible)) .post-text:not(.references) .mt-quote-source {
+    right: auto;
+    left: calc(100% + 32px);
+  }
+}
+
+html[lang="ar"] .mt-contents summary::after { margin-right: 4px; margin-left: 3px; }
+html[lang="ar"] .mt-sources summary::after { margin-right: auto; margin-left: 3px; }
+
+/* --- Reading line and chapter bar: both run from the right --- */
+
+html[lang="ar"] .progress-bar { transform-origin: 100% 50%; }
+html[lang="ar"] .mt-cuts i { margin-right: -3px; margin-left: 0; }
+
+html[lang="ar"] .mt-chapter { right: 92px; left: auto; text-align: start; }
+html[lang="ar"] button.mt-chapter::after { margin: 0 -5px 0 -4px; }
+html[lang="ar"] .mt-chapters { inset: 98px 12px auto auto; }
+
+/* The logo reads from the left, so its mark crosses over to make room for the name. */
+@media (min-width: 992px) {
+  html[lang="ar"] .nav-logo-link { transition: transform 0.4s cubic-bezier(0.215, 0.61, 0.355, 1); }
+  html[lang="ar"].mt-in-chapter .nav-logo-link { transform: translateX(190px); }
+  html[lang="ar"] .navgoat:has(> .mt-app-back) .mt-chapter { right: 124px; left: auto; }
+}
+
+@media (max-width: 991px) {
+  html[lang="ar"].mt-in-chapter .nav-logo-link { transform: translateX(182px); }
+  html[lang="ar"] .mt-chapter { right: calc(50% - 62px); left: 96px; }
+  html[lang="ar"] .navgoat:has(> .mt-app-back) .mt-chapter { right: calc(98px + env(safe-area-inset-right, 0px)); left: 96px; }
+  html[lang="ar"] .mt-chapters { left: 12px; }
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  html[lang="ar"] .mt-chapter { right: calc(50% - 48px); }
+  html[lang="ar"] .navgoat:has(> .mt-app-back) .mt-chapter { right: calc(110px + env(safe-area-inset-right, 0px)); }
+}
+
+@media (max-width: 479px) {
+  html[lang="ar"] .mt-chapters { top: 78px; }
+}
+
+/* --- Photo viewer (mt-gallery.css): the next picture is on the left --- */
+
+html[lang="ar"] .mt-lightbox__close { right: auto; left: 24px; }
+
+html[lang="ar"] .mt-lightbox__prev {
+  right: 20px;
+  left: auto;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3l5 5-5 5'/%3E%3C/svg%3E");
+}
+
+html[lang="ar"] .mt-lightbox__next {
+  right: auto;
+  left: 20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 3L5 8l5 5'/%3E%3C/svg%3E");
+}
+
+/* --- Section and tag pages (mt-fronts.css) --- */
+
+html[lang="ar"] main .category-hero .headline { right: max(32px, 50% - 640px) !important; left: auto !important; text-align: start !important; }
+html[lang="ar"] main .category-hero .post-tags { right: max(32px, 50% - 640px) !important; left: 32px !important; }
+html[lang="ar"] main .category-hero .post-tags .w-dyn-items { padding-right: 0 !important; }
+html[lang="ar"] main .category-hero .headline-paragraph { text-align: start !important; }
+html[lang="ar"] main .category-hero .post-tag-symbol { margin-right: 0 !important; margin-left: 6px; }
+html[lang="ar"] main :is(.list-articles, .tag-news) .post-huge:first-child h2 { margin-left: auto !important; text-align: start; }
+
+@media (min-width: 992px) {
+  html[lang="ar"] .has-years .mt-year { margin-right: -132px; margin-left: 0; }
+  html[lang="ar"] .has-years .post-columns .post-huge:first-child {
+    margin-right: calc(50% - 50vw - var(--yr, 0px) / 2) !important;
+    margin-left: calc(50% - 50vw + var(--yr, 0px) / 2) !important;
+  }
+}
+
+@media (max-width: 767px) {
+  html[lang="ar"] main .category-hero :is(.headline, .post-tags) { right: 16px !important; left: 0 !important; }
+}

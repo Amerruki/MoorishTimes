@@ -1,5 +1,7 @@
 /*!
- * MoorishShare v1.1: one Share button on phones and tablets.
+ * MoorishShare v1.2: one Share button on phones and tablets.
+ *
+ * v1.2: the Arabic edition, where what leaves the screen leaves it on the right.
  *
  * v1.1: the button's look is in the site's own classes, Share Sheet and Share Sheet Button.
  *
@@ -24,9 +26,10 @@
   };
   if (navigator.canShare && !navigator.canShare(page)) return;
 
+  var lang = doc.documentElement.lang;
   var style = doc.createElement('style');
   style.textContent =
-    '.mt-share-away{position:absolute!important;left:-9999px!important;visibility:hidden!important}' +
+    '.mt-share-away{position:absolute!important;' + (/^ar/i.test(lang) ? 'right' : 'left') + ':-9999px!important;visibility:hidden!important}' +
     '.mt-share-sheet button{-webkit-tap-highlight-color:transparent}' +
     '.mt-share-sheet button:active{opacity:.6}' +
     '.mt-share-sheet button:focus-visible{outline:2px solid currentColor;outline-offset:2px}';
@@ -37,7 +40,7 @@
   box.innerHTML = '<button type="button" class="share-sheet-button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" ' +
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg><span></span></button>';
   var shareWord = doc.querySelector('[data-mt-word="share"]');
-  box.querySelector('span').textContent = (shareWord && (shareWord.getAttribute('data-text') || '').trim()) || (/^en/i.test(doc.documentElement.lang) ? 'Share' : 'Partager');
+  box.querySelector('span').textContent = (shareWord && (shareWord.getAttribute('data-text') || '').trim()) || (/^ar/i.test(lang) ? 'شارك' : /^en/i.test(lang) ? 'Share' : 'Partager');
 
   /* The links stay in the page, out of sight, so the scripts that fill them still find them.
      Closing the sheet rejects with AbortError. Any other refusal brings the links back. */

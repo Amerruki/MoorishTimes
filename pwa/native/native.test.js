@@ -13,7 +13,7 @@ function page(url, options = {}) {
     addEventListener() {}, getAttribute: () => null, querySelector: () => null, querySelectorAll: () => [],
   });
   const document = {
-    documentElement: Object.assign(node(), { lang: 'fr', animate() {} }),
+    documentElement: Object.assign(node(), { lang: options.lang || 'fr', animate() {} }),
     head: node(), body: node(), visibilityState: 'visible',
     createElement: node, createTextNode: node,
     querySelector: (query) => (query === 'article.page-content' && options.article ? node() : null),
@@ -180,6 +180,7 @@ test('both editions of an article close on the same star, and two articles on di
     const article = { querySelector: () => null, querySelectorAll: (query) => (/references/.test(query) ? [text] : []) };
     const { status } = page('https://moorishtimes.com' + address, {
       document: { querySelector: (query) => (query === 'article.page-content' ? article : /language-button/.test(query) ? { pathname: french } : null) },
+      lang: /^\/ar\//.test(address) ? 'ar' : 'fr',
     });
     assert.equal(status.broken.seal, undefined);
     return drawn;
@@ -188,8 +189,25 @@ test('both editions of an article close on the same star, and two articles on di
   assert.match(french, /<polygon points="[-\d., ]+" fill="#[0-9a-f]{6}"/);
   assert.doesNotMatch(french, /NaN|undefined/);
   assert.equal(star('/en/articles/madrasa', '/articles/madrassa'), french);
+  assert.equal(star('/ar/articles/madrassa', '/articles/madrassa'), french);
   assert.notEqual(star('/articles/zellige', '/articles/zellige'), french);
   assert.equal(star('/news/some-brief', '/news/some-brief'), '');
+});
+
+test('the Arabic edition has no word search, no calendar and no translation, and keeps the screen lock', () => {
+  let asked = 0;
+  const run = (lang, url) => {
+    const element = () => ({ lang, href: '', style: {}, classList: { add() {}, remove() {}, contains: () => false }, closest: () => null, setAttribute() {}, getAttribute: () => null, appendChild() {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] });
+    return page(url, {
+      window: { fetch() {}, HTMLDialogElement: class {}, Translator: {} },
+      navigator: { wakeLock: { request: () => { asked++; return new Promise(() => {}); } } },
+      document: { documentElement: element(), createElement: element, querySelector: (query) => (/page-content$|"query"|^\.passage$/.test(query) ? element() : null) },
+    }).status;
+  };
+  const tried = (status) => ['find', 'days', 'translate', 'awake'].filter((name) => status.on.includes(name) || name in status.broken);
+  assert.deepEqual(tried(run('fr', 'https://moorishtimes.com/articles/zellige')), ['find', 'days', 'translate', 'awake']);
+  assert.deepEqual(tried(run('ar', 'https://moorishtimes.com/ar/articles/zellige')), ['awake']);
+  assert.equal(asked, 2);
 });
 
 test('every picture the text wraps around has its mask', () => {

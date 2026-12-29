@@ -1,4 +1,4 @@
-// The Moorish Times WebMCP tools — v1.2
+// The Moorish Times WebMCP tools — v1.3
 // Registers tools for in-browser AI agents through the WebMCP API
 // (https://webmachinelearning.github.io/webmcp/). The tools are the public MCP server's own
 // (https://mcp.moorish.cloud/mcp): their names, descriptions and input schemas come from its
@@ -77,7 +77,7 @@
   }
 
   function isPiece(path) {
-    return /^\/(en\/)?(news|articles)\/[^/]+\/?$/.test(path);
+    return /^\/((en|ar)\/)?(news|articles)\/[^/]+\/?$/.test(path);
   }
 
   register({
@@ -131,9 +131,9 @@
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     execute: function (input) {
       var path = location.pathname;
-      var en = /^\/en(\/|$)/.test(path);
-      if (!/^\/(en\/)?contact\/?$/.test(path)) {
-        var url = SITE + (en ? '/en/contact' : '/contact');
+      var edition = /^\/(?:en|ar)(?=\/|$)/.exec(path);
+      if (!/^\/((en|ar)\/)?contact\/?$/.test(path)) {
+        var url = SITE + (edition ? edition[0] : '') + '/contact';
         return Promise.resolve({ filled: false, url: url, next: 'Open ' + url + ' and call fill_contact_form again there.' });
       }
       if (!TOPICS[input.topic]) return Promise.reject(new Error('topic must be one of ' + Object.keys(TOPICS).join(', ')));
