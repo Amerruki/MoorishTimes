@@ -1,4 +1,4 @@
-// MoorishPWA v3.3: alerts, resume reading, and the installed site's own controls.
+// MoorishPWA v3.3.1: alerts, resume reading, and the installed site's own controls.
 //
 //   Every browser    one line at the top of an article left halfway takes the
 //                    reader back to it. The place stays on the device.
@@ -70,7 +70,7 @@
       }
     : EN
     ? {
-        next: 'Get notified of the next article', front: 'Get notified of front-page briefs',
+        next: 'Get notified of the next article', front: 'Get notified of front-page stories',
         alertMe: 'Alert me', alertFor: 'Alert me about', turnOn: 'Turn on', turnOff: 'Turn off',
         on: 'Alerts on: ', change: 'Change', frontShort: 'front page',
         failed: 'Not possible right now. Try again later.',
@@ -86,7 +86,7 @@
         offline: 'Readable offline', edition: 'Ready to read offline',
       }
     : {
-        next: '\u00catre notifi\u00e9 du prochain article', front: '\u00catre notifi\u00e9 des d\u00e9p\u00eaches \u00e0 la une',
+        next: '\u00catre notifi\u00e9 du prochain article', front: '\u00catre notifi\u00e9 des actus \u00e0 la une',
         alertMe: 'M\u2019alerter', alertFor: 'M\u2019alerter pour', turnOn: 'Activer', turnOff: 'D\u00e9sactiver',
         on: 'Alertes activ\u00e9es: ', change: 'Modifier', frontShort: '\u00e0 la une',
         failed: 'Impossible pour le moment. R\u00e9essayez plus tard.',

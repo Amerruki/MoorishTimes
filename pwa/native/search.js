@@ -1,5 +1,5 @@
 /*!
- * MoorishFind v1.1: the magazine answers while the reader types. The magnifier
+ * MoorishFind v1.1.1: the magazine answers while the reader types. The magnifier
  * opens five results under itself, the phone menu gives them its links' room,
  * and the search page fills its own list. Each result shows the sentence that
  * holds the word and opens on it. native.js loads this file when a search box
@@ -20,10 +20,10 @@
     : { hist: 'Histoire', cult: 'Culture', pol: 'Politique', eco: 'Économie', sport: 'Sport', soc: 'Société', actu: 'Actualité' };
   var T = EN ? {
     list: 'Results', filter: 'Filter', all: 'All results', latest: 'Latest articles', none: 'Nothing in the magazine for “%”.', close: 'Spelling close to “%”',
-    article: 'Article', brief: 'Brief', every: 'All', articles: 'Articles', briefs: 'Briefs', more: 'More results', one: '1 result', many: '% results', down: 'The search isn’t answering. Try again in a moment.'
+    article: 'Article', brief: 'Story', every: 'All', articles: 'Articles', briefs: 'Stories', more: 'More results', one: '1 result', many: '% results', down: 'The search isn’t answering. Try again in a moment.'
   } : {
     list: 'Résultats', filter: 'Filtrer', all: 'Tous les résultats', latest: 'Derniers articles', none: 'Rien dans le magazine pour « % ».', close: 'Orthographe proche de « % »',
-    article: 'Article', brief: 'Dépêche', every: 'Tout', articles: 'Articles', briefs: 'Dépêches', more: 'Plus de résultats', one: '1 résultat', many: '% résultats', down: 'La recherche ne répond pas. Réessayez dans un instant.'
+    article: 'Article', brief: 'Actu', every: 'Tout', articles: 'Articles', briefs: 'Actus', more: 'Plus de résultats', one: '1 résultat', many: '% résultats', down: 'La recherche ne répond pas. Réessayez dans un instant.'
   };
   var WORD = new RegExp('[\\p{L}\\p{N}]+', 'gu');
 
