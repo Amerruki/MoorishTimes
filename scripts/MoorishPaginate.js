@@ -1,5 +1,5 @@
 /*!
- * MoorishPaginate v1.5 — seamless CMS pagination for moorishtimes.com
+ * MoorishPaginate v1.6 — seamless CMS pagination for moorishtimes.com
  * Replaces jquery.pjax 2.0.1 (archived upstream). Zero dependencies.
  *
  * Behavior: intercepts CMS pagination links (.w-pagination-wrapper a),
@@ -21,12 +21,11 @@
  * plain swap instead of the View Transition crossfade. Queried per action,
  * so an OS-level toggle applies without a reload. The opacity dim stays:
  * fades are the reduced-motion-safe feedback.
- * v1.4: re-initing interactions after a swap no longer hides the nav logo;
- * inline styles outside the list are restored after ix2 init. A pager outside
- * the container (a second list on the page) is left to a normal navigation,
- * since swapping the container would not update that list.
+ * v1.4: a pager outside the container (a second list on the page) is left to
+ * a normal navigation, since swapping the container would not update that list.
  * v1.5: a page that takes more than a blink shows the rows as grey shapes
  * (the site's --mt-skel look) in place of the old page's titles and photos.
+ * v1.6: hover effects are tied to the new list with Webflow's GSAP engine.
  */
 (function () {
   'use strict';
@@ -46,22 +45,22 @@
   var pages = new Map();                      // absolute URL → Promise<html text>
   var busy = false;
 
-  // ix2.init() resets every page-load animation to its start state, and the
-  // page-load trigger never fires again, so the nav logo stayed hidden after
-  // a swap. Restore the inline styles of everything outside the swapped list.
+  // Webflow ties its effects to the elements present when the page loads, so the
+  // new list needs its hover effects tied again. Page-load and scroll effects are
+  // left alone, or they would play a second time.
   function reinitInteractions() {
-    var kept = [];
-    var styled = document.querySelectorAll('[style], [data-w-id], [data-w-id] *');
-    for (var i = 0; i < styled.length; i++) {
-      if (!styled[i].closest(SEL)) kept.push([styled[i], styled[i].getAttribute('style')]);
-    }
     try {
-      if (window.Webflow && Webflow.require) Webflow.require('ix2').init();
-    } catch (e) { /* ix2 absent — nothing to re-init */ }
-    for (var j = 0; j < kept.length; j++) {
-      if (kept[j][1] === null) kept[j][0].removeAttribute('style');
-      else kept[j][0].setAttribute('style', kept[j][1]);
-    }
+      var ix = window.Webflow && window.Webflow.require('ix3').getInstance();
+      if (!ix) return;
+      var hovers = Array.from(ix.interactions.values()).filter(function (one) {
+        return one.triggers.length && one.triggers.every(function (t) {
+          return t[0] === 'wf:hover' || t[0] === 'wf:mouse-move';
+        });
+      });
+      var steps = Array.from(ix.timelineDefs.values());
+      ix.remove(hovers.map(function (one) { return one.id; }));
+      ix.register(hovers, steps);
+    } catch (e) { /* no effects on this page */ }
   }
 
   function navOffset() {
