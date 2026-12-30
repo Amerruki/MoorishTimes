@@ -12,7 +12,8 @@
 // two things before Google's tag starts, and keeps what Google learns here out
 // of personalised advertising, whatever the choice.
 //
-// Markup: [mtcc="banner"] with [mtcc="allow"] and [mtcc="deny"]; and
+// Markup: [mtcc="banner"] with [mtcc="allow"], [mtcc="deny"] and
+// [mtcc="dismiss"], a cross that gives no yes and asks again in a month; and
 // <dialog mtcc="panel"> with the switches [mtcc="visits"] and
 // [mtcc="profile"] and a [mtcc="close"]. Any link to #cookies opens the
 // pop-up. A switch that is on carries the class "on", and so does its knob.
@@ -27,6 +28,7 @@
   var ANALYTICS_ID = 'G-V4X4EZ9LGQ';
   var ANALYTICS_COOKIE = /^_ga(_|$)/;
   var ASKED_KEY = 'mtcc-asked';
+  var DISMISSED_DAYS = 30;
   var ASK_AFTER = 8000; // ms before the banner shows to a reader who hasn't scrolled a third of a screen
   var STAY = 20000; // ms before an unanswered banner leaves
   var MOVE = 'transform .4s ease-out, opacity .4s ease-out';
@@ -124,6 +126,7 @@
   // One question a visit: a banner that left unanswered stays away until the
   // reader's next one.
   function askedAlready() {
+    if (getCookie(ASKED_KEY)) return true;
     try { return sessionStorage.getItem(ASKED_KEY) === '1'; } catch (e) { return false; }
   }
 
@@ -274,6 +277,10 @@
 
     onClick('[mtcc="allow"]', function () { choose(ACCEPTED); });
     onClick('[mtcc="deny"]', function () { choose(REFUSED); });
+    onClick('[mtcc="dismiss"]', function () {
+      setCookie(ASKED_KEY, '1', DISMISSED_DAYS);
+      dismissBanner();
+    });
     initPanel();
 
     if (!visitsOn()) clearAnalyticsCookies();
