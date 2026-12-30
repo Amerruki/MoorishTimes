@@ -38,7 +38,7 @@
     var last = '';
     for (var s = 0; s < sent.length; s++) list.removeChild(sent[s]);
     for (var i = 0; i < items.length; i++) {
-      var date = items[i].querySelector('.post-date');
+      var date = items[i].querySelector(':is(.post-date,.article-card-date)');
       var figures = date && date.querySelector('[data-date]');
       var text = date ? label(figures ? figures.getAttribute('data-date') : date.textContent) : '';
       if (!text) return;
@@ -60,7 +60,7 @@
     var counts = {};
     var names = [];
     for (var i = 0; i < items.length; i++) {
-      var tag = items[i].querySelector('.post-category');
+      var tag = items[i].querySelector(':is(.post-category,.article-card-label)');
       var name = tag ? tag.textContent.trim() : '';
       items[i].setAttribute('data-mt-tag', name);
       if (!name) continue;

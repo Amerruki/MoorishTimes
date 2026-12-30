@@ -19,12 +19,12 @@
   var css = d.createElement('style');
   css.textContent = '.mt-facing{display:none}@media screen and ' + BOOK + '{' +
     'body>*:not(.mt-facing):not(.mt-lightbox):not(dialog):not([popover]){max-width:' + LEFT + '}' +
-    '.navgoat{right:auto!important;width:' + LEFT + '!important}' +
+    ':is(.navgoat,.menu-bar){right:auto!important;width:' + LEFT + '!important}' +
     'main.page-wrapper{width:' + LEFT + ';overflow-x:clip}' +
-    '.hero-background,.side-social{display:none!important}' +
-    '.article-hero.section{background:#151515;height:auto;min-height:0;padding-top:110px}' +
-    '.article-hero .hero-intro,.article-hero .headline{max-width:100%!important;width:100%}' +
-    'article.page-content .post-text figure:has(img),article.page-content .mt-gallery,article.page-content .news-lead-image{display:none!important}' +
+    ':is(.hero-background,.cover),:is(.side-social,.share-bar){display:none!important}' +
+    ':is(.article-hero,.article-top).section{background:#151515;height:auto;min-height:0;padding-top:110px}' +
+    ':is(.article-hero,.article-top) :is(.hero-intro,.cover-text),:is(.article-hero,.article-top) :is(.headline,.cover-title){max-width:100%!important;width:100%}' +
+    'article.page-content :is(.post-text,.mt-article-text) figure:has(img),article.page-content .mt-gallery,article.page-content :is(.news-lead-image,.news-cover-picture){display:none!important}' +
     '.mt-facing{display:block;position:fixed;z-index:3;top:0;bottom:0;left:env(viewport-segment-left 1 0);width:env(viewport-segment-width 1 0);background:#151515;color:#ebe5db;overflow:hidden}' +
     '.mt-plate{position:absolute;inset:0;display:flex;overflow:auto hidden;scroll-snap-type:x mandatory;scrollbar-width:none;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}' +
     '.mt-plate.on{opacity:1;visibility:visible;transition:opacity .35s}' +
@@ -35,10 +35,10 @@
     '.mt-keys,.mt-dates,#mt-app-panel{left:env(viewport-segment-left 1 0);right:0;max-width:calc(env(viewport-segment-width 1 0) - 24px)}' +
     '.mt-plate button{all:unset;display:flex;min-height:0;cursor:zoom-in}.mt-plate button:focus-visible{outline:2px solid #f8db5a;outline-offset:3px}' +
     '.mt-plate img{display:block;width:100%;height:auto;max-height:100%;object-fit:contain;border-radius:2px}' +
-    '.mt-plate.cover figure{padding:0}.mt-plate.cover img{height:100vh;max-height:none;object-fit:cover;border-radius:0}' +
+    '.mt-plate.plate-cover figure{padding:0}.mt-plate.plate-cover img{height:100vh;max-height:none;object-fit:cover;border-radius:0}' +
     '.mt-facing .mt-plate figcaption{flex:none;margin:0;padding:0;border:0;max-width:none;background:none;font:400 13px/1.5 var(--_tokens---font-news,system-ui,sans-serif);color:#cfc7ba;text-align:center;text-wrap:balance}' +
     'article.page-content .mt-contents,article.page-content .mt-tr{width:auto!important;margin-left:17px!important;margin-right:17px!important;max-width:none}' +
-    '.up-button{right:calc(100vw - ' + LEFT + ' + 12px)!important}' +
+    ':is(.up-button,.top-button){right:calc(100vw - ' + LEFT + ' + 12px)!important}' +
     (AR ? 'body>*:not(.mt-facing):not(.mt-lightbox):not(dialog):not([popover]){margin-right:auto!important;margin-left:0!important}' : '') +
     '}@media (prefers-reduced-motion:reduce){.mt-plate,.mt-plate.on{transition:none}}';
 
@@ -122,11 +122,11 @@
     });
   }
 
-  var hero = d.querySelector('.hero-image');
+  var hero = d.querySelector(':is(.hero-image,.cover-picture)');
   var cover = hero && /url\("?([^")]+)"?\)/.exec(w.getComputedStyle(hero).backgroundImage);
-  var lead = cover ? { src: cover[1], alt: '' } : article.querySelector('.news-lead-image');
-  if (lead) plate(null, [picture(lead, null, null)]).className += ' cover';
-  [].forEach.call(article.querySelectorAll('.post-text figure, .mt-gallery'), function (node) {
+  var lead = cover ? { src: cover[1], alt: '' } : article.querySelector(':is(.news-lead-image,.news-cover-picture)');
+  if (lead) plate(null, [picture(lead, null, null)]).className += ' plate-cover';
+  [].forEach.call(article.querySelectorAll(':is(.post-text,.mt-article-text) figure, .mt-gallery'), function (node) {
     if (node.parentElement.closest('figure, .mt-gallery')) return;
     var all = node.matches('.mt-gallery') ? [].slice.call(node.querySelectorAll('figure')) : [node];
     var figures = all.map(function (figure) {

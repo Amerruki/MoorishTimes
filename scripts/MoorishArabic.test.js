@@ -12,7 +12,7 @@ function boot(lang, words) {
   const texts = (words || []).map((entry) => ({
     nodeType: 3,
     nodeValue: entry.text,
-    parentNode: { closest: (list) => (entry.inside && list.split(", ").includes(entry.inside) ? {} : null) }
+    parentNode: { closest: (list) => (entry.inside && list.replace(/:is\(|\)/g, "").split(/,\s*/).includes(entry.inside) ? {} : null) }
   }));
   const sandbox = {
     NodeFilter: { SHOW_TEXT: 4 },
@@ -46,9 +46,9 @@ test("what is not a date in figures is left as it is", () => {
 
 test("dates are rewritten on the page and in what is added later, never in the text or its sources", () => {
   const { sandbox, texts } = boot("ar", [
-    { text: "12/1/2021" }, { text: "3/8/2020", inside: ".post-text" }, { text: "3/8/2020", inside: ".references" }
+    { text: "12/1/2021" }, { text: "3/8/2020", inside: ".post-text" }, { text: "3/8/2020", inside: ".mt-article-text" }, { text: "3/8/2020", inside: ".references" }
   ]);
-  assert.deepEqual(texts.map((node) => node.nodeValue), ["12 يناير 2021", "3/8/2020", "3/8/2020"]);
+  assert.deepEqual(texts.map((node) => node.nodeValue), ["12 يناير 2021", "3/8/2020", "3/8/2020", "3/8/2020"]);
   const late = { nodeType: 3, nodeValue: "1/9/2022", parentNode: { closest: () => null } };
   sandbox.added([late]);
   assert.equal(late.nodeValue, "1 شتنبر 2022");

@@ -222,13 +222,13 @@ function besideClock() {
 }
 var KEPT_NOTE = { fr: 'Copie hors ligne', en: 'Offline copy', ar: 'نسخة محفوظة للقراءة دون اتصال' };
 var CLOCK_ROOM = ':root{--mt-bar:70px;--mt-top:env(safe-area-inset-top,0px)}@media (min-width:768px){:root{--mt-bar:90px}}' +
-  '.navgoat{box-sizing:border-box!important;height:calc(var(--mt-bar) + var(--mt-top))!important;padding-top:calc(10px + var(--mt-top))!important}' +
+  ':is(.navgoat,.menu-bar){box-sizing:border-box!important;height:calc(var(--mt-bar) + var(--mt-top))!important;padding-top:calc(10px + var(--mt-top))!important}' +
   // A blur that fades down from the top edge, and an ink tint behind the clock.
   'html::before{content:"";position:fixed;inset:0 0 auto;height:calc(var(--mt-bar) + var(--mt-top));z-index:2021;pointer-events:none;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);-webkit-mask-image:linear-gradient(#000 15%,#0000 80%);mask-image:linear-gradient(#000 15%,#0000 80%)}' +
-  '.navgoat::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--mt-top) + 8px);background:linear-gradient(#15151599,#15151580 62%,#15151540 84%,#15151500);pointer-events:none}' +
-  '@media (max-width:991px){html:not(:has(.grand-format:not(.w-condition-invisible))) .hero-background.article-photo{margin-top:0;aspect-ratio:auto;height:calc(66.67vw + var(--mt-bar));max-height:calc(64svh + var(--mt-bar))}}' +
+  ':is(.navgoat,.menu-bar)::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--mt-top) + 8px);background:linear-gradient(#15151599,#15151580 62%,#15151540 84%,#15151500);pointer-events:none}' +
+  '@media (max-width:991px){html:not(:has(.grand-format:not(.w-condition-invisible))) :is(.hero-background,.cover).article-photo{margin-top:0;aspect-ratio:auto;height:calc(66.67vw + var(--mt-bar));max-height:calc(64svh + var(--mt-bar))}}' +
   'main{border-left:env(safe-area-inset-left,0px) solid transparent;border-right:env(safe-area-inset-right,0px) solid transparent}' +
-  'main:not(:has(.hero-image)){padding-top:var(--mt-top)}';
+  'main:not(:has(:is(.hero-image,.cover-picture))){padding-top:var(--mt-top)}';
 
 /* The page without its scripts, with every style and picture of the piece asked for at KEPT.
    `styles` and `pictures` are the files to keep beside it. */
@@ -265,7 +265,7 @@ function offlineCopy(html, base, lang) {
       if (!href || (media && media[1] === 'print')) return '';
       return '<link rel="stylesheet" href="' + keep(styles, href[1]) + '"' + (media ? ' media="' + media[1] + '"' : '') + '>';
     })
-    .replace(/<div\b[^>]*\bclass="hero-image[^>]*>/g, picturesIn);
+    .replace(/<div\b[^>]*\bclass="(?:hero-image|cover-picture)[^>]*>/g, picturesIn);
 
   var start = html.indexOf('<article');
   var end = html.lastIndexOf('</article>');
@@ -277,7 +277,7 @@ function offlineCopy(html, base, lang) {
 
   html = html.replace(/<\/head>/i, function () {
     return (arabic ? '<link rel="stylesheet" href="' + keep(styles, arabic[0]) + '">' : '') + '<style>' +
-      '.nav-dropdown,.menu-links,.side-social,.social-share-buttons,.theme-button,.passage,.comment-section,.after-article,footer{display:none!important}' +
+      ':is(.nav-dropdown,.menu-drawer),.menu-links,:is(.side-social,.share-bar),:is(.social-share-buttons,.share-buttons),.theme-button,.passage,.comment-section,.after-article,footer{display:none!important}' +
       // A script draws a gallery from these pictures, and a kept piece has none.
       '[style*="--gallery-picture"]{margin-bottom:8px}[style*="--gallery-picture"]>img[hidden]{display:block!important;width:100%;height:auto;border-radius:4px}' +
       '.mt-kept-note{max-width:590px;margin:18px auto 14px;color:var(--mt-meta,#6a6a6a);font:600 13px/20px var(--_tokens---font-reading,sans-serif)}' +

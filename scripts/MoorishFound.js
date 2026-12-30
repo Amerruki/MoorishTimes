@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var box = document.querySelector('._404-page-wrap .utility-page-content');
+  var box = document.querySelector('._404-page-wrap :is(.utility-page-content,.page-center)');
   if (!box || !window.fetch || !window.DOMParser) return;
   var en = /^en/i.test(document.documentElement.lang);
   var ar = /^ar/i.test(document.documentElement.lang);
@@ -18,7 +18,7 @@
   var sent = box.querySelectorAll('[data-sent]');
   for (var s = 0; s < sent.length; s++) box.removeChild(sent[s]);
 
-  var nav = document.querySelector('form.nav-search, form.sheet-form');
+  var nav = document.querySelector('form:is(.nav-search,.menu-search), form.sheet-form');
 
   function make(tag, cls, text) {
     var el = document.createElement(tag);
@@ -48,7 +48,7 @@
 
   var head = make('div', 'found-head');
   var all = make('a', 'found-link', word('see-all', ar ? 'شاهد المزيد' : en ? 'See all' : 'Tout voir'));
-  var out = make('div', 'blog-side-posts not-found');
+  var out = make('div', 'blog-side-posts rail-main not-found');
   head.appendChild(make('h2', 'found-title', word('recent', ar ? 'آخر المقالات' : en ? 'Recent' : 'Récents')));
   all.href = list;
   head.appendChild(all);
@@ -61,19 +61,19 @@
   function asRow(row) {
     row.classList.remove('first');
     row.classList.add('row');
-    var parts = row.querySelectorAll('.post-v1, .post-v1 [class]');
+    var parts = row.querySelectorAll(':is(.post-v1,.mt-article-card), :is(.post-v1,.mt-article-card) [class]');
     for (var i = 0; i < parts.length; i++) parts[i].classList.add('w-variant-a2182093-cef5-a148-bc32-347998d3b4f8');
     return row;
   }
 
   function waiting() {
-    var row = make('div', 'post-huge');
-    var post = make('div', 'post-v1');
-    var thumb = make('div', 'post-v1-huge-thumb');
-    var link = make('div', 'post-info-link w-inline-block');
-    var info = make('div', 'post-v1-info-auto');
-    var title = make('h3', 'capitalize');
-    thumb.appendChild(make('div', 'post-thumb image-fit mt-skel'));
+    var row = make('div', 'post-huge story-item');
+    var post = make('div', 'post-v1 mt-article-card');
+    var thumb = make('div', 'post-v1-huge-thumb article-card-frame');
+    var link = make('div', 'post-info-link article-card-plate w-inline-block');
+    var info = make('div', 'post-v1-info-auto article-card-text');
+    var title = make('h3', 'capitalize article-card-title');
+    thumb.appendChild(make('div', 'post-thumb article-card-picture image-fit mt-skel'));
     title.appendChild(make('span', 'mt-skel', '\u00a0'));
     title.firstChild.style.cssText = 'display:block;width:80%';
     info.appendChild(title);
@@ -90,8 +90,8 @@
     return r.text();
   }).then(function (html) {
     var page = new DOMParser().parseFromString(html, 'text/html');
-    var found = page.querySelectorAll('.blog-side-posts .post-huge.row');
-    if (!found.length) found = page.querySelectorAll('.blog-side-posts .post-huge');
+    var found = page.querySelectorAll(':is(.blog-side-posts,.rail-main) :is(.post-huge,.story-item).row');
+    if (!found.length) found = page.querySelectorAll(':is(.blog-side-posts,.rail-main) :is(.post-huge,.story-item)');
     var rows = Array.prototype.slice.call(found, 0, 3);
     if (!rows.length) throw new Error('empty');
     while (out.firstChild) out.removeChild(out.firstChild);

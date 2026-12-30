@@ -29,21 +29,21 @@ article.page-content > * {
 
 /* --- Text: justified, words may break, spaces a hair tighter on phones --- */
 
-.post-text:not(.references) {
+:is(.post-text,.mt-article-text):not(.references) {
   max-width: calc(var(--mt-measure) + 2 * var(--mt-side));
   margin-right: auto;
   margin-left: auto;
 }
 
-.post-text:not(.references),
-.post-text:not(.references) p {
+:is(.post-text,.mt-article-text):not(.references),
+:is(.post-text,.mt-article-text):not(.references) p {
   font-size: var(--_tokens---reading-size-phone, 17px);
   line-height: var(--_tokens---reading-line-phone, 29px);
 }
 
-.post-text:not(.references) p,
-.post-text:not(.references) > ul li,
-.post-text:not(.references) > ol li {
+:is(.post-text,.mt-article-text):not(.references) p,
+:is(.post-text,.mt-article-text):not(.references) > ul li,
+:is(.post-text,.mt-article-text):not(.references) > ol li {
   -webkit-hyphens: auto;
   hyphens: auto;
   -webkit-hyphenate-limit-before: 3;
@@ -54,7 +54,7 @@ article.page-content > * {
 }
 
 @media (max-width: 767px) {
-  .post-text:not(.references) p {
+  :is(.post-text,.mt-article-text):not(.references) p {
     -webkit-hyphenate-limit-before: 2;
     -webkit-hyphenate-limit-lines: 3;
     hyphenate-limit-chars: 5 2 3;
@@ -63,33 +63,33 @@ article.page-content > * {
 }
 
 @media (min-width: 768px) {
-  .post-text:not(.references),
-  .post-text:not(.references) p {
+  :is(.post-text,.mt-article-text):not(.references),
+  :is(.post-text,.mt-article-text):not(.references) p {
     font-size: var(--_tokens---reading-size, 18px);
     line-height: var(--_tokens---reading-line, 30px);
   }
 }
 
-.post-text h2,
-.post-text h3 {
+:is(.post-text,.mt-article-text) h2,
+:is(.post-text,.mt-article-text) h3 {
   padding-left: 0;
   scroll-margin-top: 110px;
   text-wrap: balance;
 }
 
-.post-text h2 { clear: both; }
+:is(.post-text,.mt-article-text) h2 { clear: both; }
 
 .section-divider { max-width: min(75%, var(--mt-measure)); }
 
 /* A first letter the page still carries in its own block follows the column */
-article.page-content > .post-first-letter {
+article.page-content > :is(.post-first-letter,.drop-cap) {
   margin-top: 15px;
   margin-left: max(20px, calc((100cqi - var(--mt-measure)) / 2 + 3px));
 }
 
 /* --- Quotes: upright, behind a grey rule, source small under them --- */
 
-.post-text blockquote {
+:is(.post-text,.mt-article-text) blockquote {
   padding: 0 0 0 20px;
   border-left: 3px solid var(--dim-grey);
   color: inherit;
@@ -99,9 +99,9 @@ article.page-content > .post-first-letter {
   text-align: left;
 }
 
-.post-text blockquote p:last-child { margin-bottom: 0; }
+:is(.post-text,.mt-article-text) blockquote p:last-child { margin-bottom: 0; }
 
-.post-text:not(.references) .mt-quote-source {
+:is(.post-text,.mt-article-text):not(.references) .mt-quote-source {
   display: block;
   margin-top: 10px;
   color: var(--dim-grey);
@@ -113,7 +113,7 @@ article.page-content > .post-first-letter {
 
 /* --- Pictures: one caption style, the credit in grey --- */
 
-.post-text figcaption {
+:is(.post-text,.mt-article-text) figcaption {
   max-width: none;
   margin-right: 0;
   margin-left: 0;
@@ -125,25 +125,25 @@ article.page-content > .post-first-letter {
   text-wrap: pretty;
 }
 
-.post-text figure:not(.w-richtext-align-floatright, .w-richtext-align-floatleft) { margin-top: 18px; margin-bottom: 26px; }
-.post-text figure:last-child { margin-bottom: 10px; }
+:is(.post-text,.mt-article-text) figure:not(.w-richtext-align-floatright, .w-richtext-align-floatleft) { margin-top: 18px; margin-bottom: 26px; }
+:is(.post-text,.mt-article-text) figure:last-child { margin-bottom: 10px; }
 
-.post-text figure > div > img[role="button"] { cursor: zoom-in; }
+:is(.post-text,.mt-article-text) figure > div > img[role="button"] { cursor: zoom-in; }
 
-.post-text figure > div > img[role="button"]:focus-visible {
+:is(.post-text,.mt-article-text) figure > div > img[role="button"]:focus-visible {
   outline: 2px solid var(--pacha-blue);
   outline-offset: 2px;
 }
 
-.post-text figure.mt-tall > div > img {
+:is(.post-text,.mt-article-text) figure.mt-tall > div > img {
   width: auto;
   max-width: 100%;
   max-height: 85vh;
 }
 
 @container (max-width: 1099px) {
-  .post-text figure.w-richtext-align-floatright,
-  .post-text figure.w-richtext-align-floatleft {
+  :is(.post-text,.mt-article-text) figure.w-richtext-align-floatright,
+  :is(.post-text,.mt-article-text) figure.w-richtext-align-floatleft {
     display: block;
     float: none;
     width: 100%;
@@ -151,10 +151,10 @@ article.page-content > .post-first-letter {
     margin: 18px 0 26px;
   }
 
-  .post-text figure.w-richtext-align-floatright > figcaption,
-  .post-text figure.w-richtext-align-floatleft > figcaption { display: block; }
+  :is(.post-text,.mt-article-text) figure.w-richtext-align-floatright > figcaption,
+  :is(.post-text,.mt-article-text) figure.w-richtext-align-floatleft > figcaption { display: block; }
 
-  .post-text figure:not(.mt-wide) { text-align: left; }
+  :is(.post-text,.mt-article-text) figure:not(.mt-wide) { text-align: left; }
 }
 
 /* --- Galleries follow the text column until there is room beside it --- */
@@ -172,18 +172,18 @@ article.page-content .mt-gallery {
 /* --- Wide sheet: pictures run past the text, captions sit in the margin --- */
 
 @container (min-width: 1100px) {
-  .post-text,
+  :is(.post-text,.mt-article-text),
   article.page-content .mt-gallery {
     --mt-out: min(calc((100cqi - var(--mt-measure)) / 2 - 40px), 300px);
   }
 
-  .post-text figure.mt-wide.w-richtext-align-fullwidth:not([style*="max-width"]) {
+  :is(.post-text,.mt-article-text) figure.mt-wide.w-richtext-align-fullwidth:not([style*="max-width"]) {
     width: calc(100% + var(--mt-out));
     max-width: none;
     margin-left: calc(-1 * var(--mt-out));
   }
 
-  .post-text figure.mt-wide.w-richtext-align-fullwidth:not([style*="max-width"]) > figcaption {
+  :is(.post-text,.mt-article-text) figure.mt-wide.w-richtext-align-fullwidth:not([style*="max-width"]) > figcaption {
     position: absolute;
     bottom: 8px;
     left: calc(100% + 32px);
@@ -193,19 +193,19 @@ article.page-content .mt-gallery {
     border-top: 1px solid var(--mt-line);
   }
 
-  .post-text figure.mt-wide.w-richtext-align-fullwidth:not([style*="max-width"]) .mt-credit {
+  :is(.post-text,.mt-article-text) figure.mt-wide.w-richtext-align-fullwidth:not([style*="max-width"]) .mt-credit {
     display: block;
     margin-top: 4px;
   }
 
-  .post-text figure.w-richtext-align-floatright {
+  :is(.post-text,.mt-article-text) figure.w-richtext-align-floatright {
     width: 340px;
     max-width: 340px !important;
     margin-right: calc(-1 * var(--mt-out));
     margin-left: 36px;
   }
 
-  .post-text figure.w-richtext-align-floatleft {
+  :is(.post-text,.mt-article-text) figure.w-richtext-align-floatleft {
     width: 340px;
     max-width: 340px !important;
     margin-right: 36px;
@@ -224,9 +224,9 @@ article.page-content .mt-gallery {
 /* --- Text box and link card placed in the text: the site styles them,
    this undoes what running text would impose on them --- */
 
-.post-text:not(.references) .article-aside-text,
-.post-text:not(.references) .article-aside-text p,
-.post-text:not(.references) .article-aside-text li {
+:is(.post-text,.mt-article-text):not(.references) .article-aside-text,
+:is(.post-text,.mt-article-text):not(.references) .article-aside-text p,
+:is(.post-text,.mt-article-text):not(.references) .article-aside-text li {
   font-size: 16px;
   line-height: 26px;
   text-align: left;
@@ -237,7 +237,7 @@ article.page-content .mt-gallery {
 
 .article-aside-text > :last-child { margin-bottom: 0; }
 
-.post-text a.article-link-card {
+:is(.post-text,.mt-article-text) a.article-link-card {
   color: var(--dark);
   text-decoration: none;
 }
@@ -254,7 +254,7 @@ article.page-content .mt-gallery {
 /* --- Contents and sources: one line each, opened by a tap --- */
 
 .mt-contents + * { clear: both; }
-.mt-contents ~ .post-text.section-1 { padding-top: 30px; }
+.mt-contents ~ :is(.post-text,.mt-article-text).section-1 { padding-top: 30px; }
 
 .mt-contents summary,
 .mt-sources summary { list-style: none; }
@@ -327,7 +327,7 @@ article.page-content .mt-gallery {
 .after-article > .block-heading,
 .after-article > .w-dyn-list { grid-column: 1; }
 
-.after-article > .sidebar-block { grid-column: 2; grid-row: 2; }
+.after-article > :is(.sidebar-block,.rail-block) { grid-column: 2; grid-row: 2; }
 
 .after-article > .intro h2 {
   margin: 0;
@@ -336,7 +336,7 @@ article.page-content .mt-gallery {
 }
 
 @media (max-width: 991px) {
-  .after-article > .sidebar-block {
+  .after-article > :is(.sidebar-block,.rail-block) {
     grid-column: 1;
     grid-row: auto;
     margin-top: 22px;
@@ -345,11 +345,11 @@ article.page-content .mt-gallery {
 
 .after-article .intro h2 { text-transform: none; }
 
-.after-article .sidebar-heading.news-mode { color: var(--dark); }
+.after-article .sidebar-heading:is(.news-mode,.news) { color: var(--dark); }
 
-.after-rows .post-medium:nth-child(n+4) { display: none; }
+.after-rows :is(.post-medium,.story-cell):nth-child(n+4) { display: none; }
 
-.after-article .sidebar-block.in-article {
+.after-article :is(.sidebar-block,.rail-block).in-article {
   width: auto;
   margin: 0;
   padding: 24px 22px 10px;
@@ -359,10 +359,10 @@ article.page-content .mt-gallery {
 }
 
 .after-article .sidebar-header { margin-bottom: 10px; }
-.after-article .sidebar-block .w-dyn-item + .w-dyn-item { border-top: 1px solid var(--mt-line, #e4e4e4); }
-.after-article .sidebar-block .w-dyn-item:nth-child(n+6) { display: none; }
+.after-article :is(.sidebar-block,.rail-block) .w-dyn-item + .w-dyn-item { border-top: 1px solid var(--mt-line, #e4e4e4); }
+.after-article :is(.sidebar-block,.rail-block) .w-dyn-item:nth-child(n+6) { display: none; }
 
-.after-article .sidebar-featured-post {
+.after-article :is(.sidebar-featured-post,.rail-story) {
   margin: 0;
   padding: 12px 0;
 }
@@ -394,11 +394,11 @@ article.page-content .mt-gallery {
   background: var(--dark);
 }
 
-.navgoat { transition: background-color 0.4s cubic-bezier(0.215, 0.61, 0.355, 1); }
-.mt-reading .navgoat { background-color: rgba(21, 21, 21, 0.94); }
+:is(.navgoat,.menu-bar) { transition: background-color 0.4s cubic-bezier(0.215, 0.61, 0.355, 1); }
+.mt-reading :is(.navgoat,.menu-bar) { background-color: rgba(21, 21, 21, 0.94); }
 
 /* The strip under the gold bar, so the cuts read as gaps and not as marks on the page */
-.navgoat::after {
+:is(.navgoat,.menu-bar)::after {
   content: "";
   position: absolute;
   top: 100%;
@@ -411,7 +411,7 @@ article.page-content .mt-gallery {
   transition: opacity 0.3s ease;
 }
 
-.mt-reading .navgoat::after { opacity: 1; }
+.mt-reading :is(.navgoat,.menu-bar)::after { opacity: 1; }
 
 .logo-text { transition: opacity 0.3s ease; }
 
@@ -420,8 +420,8 @@ article.page-content .mt-gallery {
 /* While a chapter's name stands beside it, the mark is the short logo, and only the mark opens the homepage */
 .mt-mark { position: absolute; z-index: 5; top: 2px; left: 2px; width: 76px; height: auto; opacity: 0 !important; transition: opacity 0.3s ease; }
 .mt-in-chapter .mt-mark { opacity: 1 !important; }
-.mt-in-chapter .nav-logo-link { pointer-events: none; }
-.mt-in-chapter .nav-logo-link .mt-mark { pointer-events: auto; }
+.mt-in-chapter :is(.nav-logo-link,.menu-logo) { pointer-events: none; }
+.mt-in-chapter :is(.nav-logo-link,.menu-logo) .mt-mark { pointer-events: auto; }
 
 .mt-chapter {
   position: absolute;
@@ -478,8 +478,8 @@ button.mt-chapter::after {
 
 /* Phones and tablets: the mark steps left and the name takes the room up to the language button */
 @media (max-width: 991px) {
-  .nav-logo-link { transition: transform 0.4s cubic-bezier(0.215, 0.61, 0.355, 1); }
-  .mt-in-chapter .nav-logo-link { transform: translateX(-36px); }
+  :is(.nav-logo-link,.menu-logo) { transition: transform 0.4s cubic-bezier(0.215, 0.61, 0.355, 1); }
+  .mt-in-chapter :is(.nav-logo-link,.menu-logo) { transform: translateX(-36px); }
   .mt-mark { left: 34px; width: 66px; }
   .mt-chapter { left: calc(50% - 62px); right: 60px; width: auto; max-width: 260px; }
 }
@@ -490,20 +490,20 @@ button.mt-chapter::after {
 
 /* Installed site: the back arrow stands where the mark was, so the name starts beside it */
 @media (max-width: 991px) {
-  .navgoat:has(> .mt-app-back) .mt-chapter { left: calc(98px + env(safe-area-inset-left, 0px)); max-width: 300px; }
+  :is(.navgoat,.menu-bar):has(> .mt-app-back) .mt-chapter { left: calc(98px + env(safe-area-inset-left, 0px)); max-width: 300px; }
 }
 
 @media (min-width: 768px) and (max-width: 991px) {
   .mt-chapter { left: calc(50% - 48px); }
-  .navgoat:has(> .mt-app-back) .mt-chapter { left: calc(110px + env(safe-area-inset-left, 0px)); }
+  :is(.navgoat,.menu-bar):has(> .mt-app-back) .mt-chapter { left: calc(110px + env(safe-area-inset-left, 0px)); }
 }
 
 @media (min-width: 992px) {
-  .navgoat:has(> .mt-app-back) .mt-chapter { left: 124px; }
+  :is(.navgoat,.menu-bar):has(> .mt-app-back) .mt-chapter { left: 124px; }
 }
 
 @media (min-width: 992px) and (max-width: 1060px) {
-  .navgoat:has(> .mt-app-back) .mt-chapter { width: 150px; }
+  :is(.navgoat,.menu-bar):has(> .mt-app-back) .mt-chapter { width: 150px; }
 }
 
 @media (max-width: 479px) {
@@ -535,8 +535,8 @@ button.mt-chapter::after {
 
 /* The scroll effect that fades and moves the old blurred header would hide the
    headline while it is being read; this header holds still */
-.hero-image.article-photo,
-.hero-intro.article-photo {
+:is(.hero-image,.cover-picture).article-photo,
+:is(.hero-intro,.cover-text).article-photo {
   opacity: 1 !important;
   transform: none !important;
 }
@@ -545,22 +545,22 @@ button.mt-chapter::after {
    Every part carries its dot on the left and the row clips the first column, so a
    line that wraps never starts on a dot. --- */
 
-.hero-meta-row.article-photo,
-.hero-byline-row.article-photo {
+:is(.hero-meta-row,.article-details).article-photo,
+:is(.hero-byline-row,.article-byline).article-photo {
   --mt-dot: 15px;
   margin-left: calc(-1 * var(--mt-dot));
   clip-path: inset(-10px -100vw -10px var(--mt-dot));
 }
 
-.hero-meta-row.article-photo > *,
-.hero-byline-row.article-photo > * {
+:is(.hero-meta-row,.article-details).article-photo > *,
+:is(.hero-byline-row,.article-byline).article-photo > * {
   position: relative;
   margin-bottom: 0;
   padding-left: var(--mt-dot);
 }
 
-.hero-meta-row.article-photo > *::before,
-.hero-byline-row.article-photo > *::before {
+:is(.hero-meta-row,.article-details).article-photo > *::before,
+:is(.hero-byline-row,.article-byline).article-photo > *::before {
   content: "·" !important;
   position: absolute;
   left: 0;
@@ -570,22 +570,22 @@ button.mt-chapter::after {
   opacity: 0.6;
 }
 
-.hero-meta-row.article-photo > .underline::before { content: none !important; }
+:is(.hero-meta-row,.article-details).article-photo > .underline::before { content: none !important; }
 
 /* Before the script has moved the label onto its own element, or without it, the
    label follows the dot */
-.hero-byline-row.article-photo > .updated-date:not(:has(.mt-revised))::before {
+:is(.hero-byline-row,.article-byline).article-photo > .updated-date:not(:has(.mt-revised))::before {
   content: "· mis à jour le " !important;
   position: static;
   width: auto;
 }
-html[lang^="en"] .hero-byline-row.article-photo > .updated-date:not(:has(.mt-revised))::before { content: "· updated " !important; }
-.hero-byline-row.article-photo > .updated-date:not(:has(.mt-revised)) { padding-left: 5px; }
+html[lang^="en"] :is(.hero-byline-row,.article-byline).article-photo > .updated-date:not(:has(.mt-revised))::before { content: "· updated " !important; }
+:is(.hero-byline-row,.article-byline).article-photo > .updated-date:not(:has(.mt-revised)) { padding-left: 5px; }
 
 .mt-minutes::before { content: "\00a0·\00a0 "; opacity: 0.6; }
 
-.hero-byline-row.article-photo .updated-date { opacity: 1; }
-.hero-byline-row.article-photo .updated-date::after { content: none; }
+:is(.hero-byline-row,.article-byline).article-photo .updated-date { opacity: 1; }
+:is(.hero-byline-row,.article-byline).article-photo .updated-date::after { content: none; }
 .mt-revised::before { content: attr(data-label) " "; }
 
 /* --- Grand format: the article's switch shows an empty .grand-format block, and the
@@ -594,9 +594,9 @@ html[lang^="en"] .hero-byline-row.article-photo > .updated-date:not(:has(.mt-rev
 .grand-format { display: none; }
 
 html:has(.grand-format:not(.w-condition-invisible)) {
-  --mt-cover: min(92svh, 820px);
+  --mt-cover: min(.92 * var(--_tokens---screen-height,min(100svh,161vw)), 820px);
 
-  .hero-background.article-photo {
+  :is(.hero-background,.cover).article-photo {
     position: absolute;
     top: 0;
     margin-top: 0;
@@ -608,24 +608,24 @@ html:has(.grand-format:not(.w-condition-invisible)) {
     aspect-ratio: auto;
   }
 
-  .hero-gradient.article-photo {
+  :is(.hero-gradient,.cover-shade).article-photo {
     display: block;
     background-image: linear-gradient(to right, #15151580, #15151500 65%), linear-gradient(to bottom, #15151599 0, #15151500 150px, #15151500 30%, #151515d1 68%, var(--dark) 97%);
   }
 
-  .hero-image.article-photo { background-position: 50% 30%; }
+  :is(.hero-image,.cover-picture).article-photo { background-position: 50% 30%; }
 
-  .section.article-hero.article-photo {
+  .section:is(.article-hero,.article-top).article-photo {
     min-height: var(--mt-cover);
     padding-top: 220px;
   }
 
-  .hero-intro.article-photo {
+  :is(.hero-intro,.cover-text).article-photo {
     width: 100%;
     text-shadow: 0 1px 14px #151515b3;
   }
 
-  .headline.article-photo {
+  :is(.headline,.cover-title).article-photo {
     max-width: 18ch;
     font-family: var(--_tokens---font-title);
     font-size: 37px;
@@ -634,7 +634,7 @@ html:has(.grand-format:not(.w-condition-invisible)) {
     letter-spacing: -0.012em;
   }
 
-  .headline-paragraph.standfirst {
+  :is(.headline-paragraph,.cover-intro).standfirst {
     max-width: 30em;
     color: #f0f0f0;
     font-family: var(--_tokens---font-reading);
@@ -644,42 +644,42 @@ html:has(.grand-format:not(.w-condition-invisible)) {
 
   .page-content { --mt-measure: var(--_tokens---reading-width, 590px); }
 
-  .post-text:not(.references),
-  .post-text:not(.references) p {
+  :is(.post-text,.mt-article-text):not(.references),
+  :is(.post-text,.mt-article-text):not(.references) p {
     font-family: var(--_tokens---font-reading);
     font-size: var(--_tokens---grand-format-size-phone, 18px);
     font-variant-numeric: oldstyle-nums proportional-nums;
     line-height: var(--_tokens---grand-format-line-phone, 30px);
   }
 
-  .post-text p.mt-lettrine::first-letter {
+  :is(.post-text,.mt-article-text) p.mt-lettrine::first-letter {
     font-family: var(--_tokens---font-title);
     font-weight: 600;
   }
 
-  .post-text h2,
-  .post-text h3 { font-variant-numeric: normal; }
+  :is(.post-text,.mt-article-text) h2,
+  :is(.post-text,.mt-article-text) h3 { font-variant-numeric: normal; }
 
-  .post-text h2 { font-size: 25px; line-height: 30px; }
-  .post-text h3 { font-size: 20px; line-height: 26px; }
+  :is(.post-text,.mt-article-text) h2 { font-size: 25px; line-height: 30px; }
+  :is(.post-text,.mt-article-text) h3 { font-size: 20px; line-height: 26px; }
 
-  .post-text blockquote { font-style: italic; }
+  :is(.post-text,.mt-article-text) blockquote { font-style: italic; }
 
-  .post-text figcaption,
-  .post-text:not(.references) .mt-quote-source {
+  :is(.post-text,.mt-article-text) figcaption,
+  :is(.post-text,.mt-article-text):not(.references) .mt-quote-source {
     font-family: var(--_tokens---font-reading);
     font-style: normal;
     font-variant-numeric: normal;
   }
 
-  .post-text:not(.references) .mt-quote-source { font-size: 13.5px; line-height: 19px; }
+  :is(.post-text,.mt-article-text):not(.references) .mt-quote-source { font-size: 13.5px; line-height: 19px; }
 
   .mt-contents li span { font-family: var(--_tokens---font-reading); font-size: 17.5px; }
 }
 
 @media (min-width: 600px) {
   html:has(.grand-format:not(.w-condition-invisible)) {
-    .headline.article-photo { font-size: 52px; }
+    :is(.headline,.cover-title).article-photo { font-size: 52px; }
   }
 }
 
@@ -687,35 +687,35 @@ html:has(.grand-format:not(.w-condition-invisible)) {
   html:has(.grand-format:not(.w-condition-invisible)) {
     .page-content { --mt-measure: var(--_tokens---grand-format-width, 624px); }
 
-    .post-text:not(.references),
-    .post-text:not(.references) p { font-size: var(--_tokens---grand-format-size, 20px); line-height: var(--_tokens---grand-format-line, 34px); }
+    :is(.post-text,.mt-article-text):not(.references),
+    :is(.post-text,.mt-article-text):not(.references) p { font-size: var(--_tokens---grand-format-size, 20px); line-height: var(--_tokens---grand-format-line, 34px); }
 
-    .post-text:not(.references) .mt-quote-source { font-size: 13.5px; line-height: 19px; }
+    :is(.post-text,.mt-article-text):not(.references) .mt-quote-source { font-size: 13.5px; line-height: 19px; }
 
-    .post-text h2 { font-size: 30px; line-height: 36px; }
-    .post-text h3 { font-size: 22px; line-height: 29px; }
+    :is(.post-text,.mt-article-text) h2 { font-size: 30px; line-height: 36px; }
+    :is(.post-text,.mt-article-text) h3 { font-size: 22px; line-height: 29px; }
   }
 }
 
 @media (min-width: 992px) {
   html:has(.grand-format:not(.w-condition-invisible)) {
-    --mt-cover: min(94svh, 900px);
+    --mt-cover: min(.94 * var(--_tokens---screen-height,min(100svh,161vw)), 900px);
 
-    .headline.article-photo {
+    :is(.headline,.cover-title).article-photo {
       max-width: 17ch;
       font-size: 72px;
       line-height: 1.03;
       letter-spacing: -0.018em;
     }
 
-    .headline-paragraph.standfirst { font-size: 22px; }
+    :is(.headline-paragraph,.cover-intro).standfirst { font-size: 22px; }
   }
 }
 
 @container (min-width: 1100px) {
-  html:has(.grand-format:not(.w-condition-invisible)) .post-text blockquote { position: relative; }
+  html:has(.grand-format:not(.w-condition-invisible)) :is(.post-text,.mt-article-text) blockquote { position: relative; }
 
-  html:has(.grand-format:not(.w-condition-invisible)) .post-text:not(.references) .mt-quote-source {
+  html:has(.grand-format:not(.w-condition-invisible)) :is(.post-text,.mt-article-text):not(.references) .mt-quote-source {
     position: absolute;
     top: 4px;
     right: calc(100% + 32px);

@@ -21,7 +21,7 @@
 
   var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'ماي', 'يونيو', 'يوليوز', 'غشت', 'شتنبر', 'أكتوبر', 'نونبر', 'دجنبر'];
   var DATE = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/;
-  var LEFT_ALONE = '.post-text, .references, .citation-text, script, style, textarea';
+  var LEFT_ALONE = ':is(.post-text,.mt-article-text), .references, .citation-text, script, style, textarea';
 
   function date(text) {
     var part = DATE.exec(text);

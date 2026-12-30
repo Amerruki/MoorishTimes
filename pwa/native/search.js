@@ -118,7 +118,7 @@
     '.mt-find .every{display:flex;align-items:center;justify-content:center;min-height:50px;border-top:1px solid var(--line);color:var(--blue);font-weight:700;font-size:15px}.mt-find .every[hidden]{display:none}' +
     '.mt-find .grey i:not(.pic),.search-results-content .grey i{display:block;height:13px;border-radius:3px;background:var(--mt-skel,rgba(127,127,127,.18))}' +
     '.grey .w1{width:90px;margin-top:2px}.grey .w2{width:82%;height:20px!important;margin-top:9px}.grey .w3{margin-top:11px}.grey .w4{width:56%;margin-top:8px}' +
-    '.mt-find.menu .hit{padding:14px 0}.mt-find.menu .note{padding:0 0 6px}.nav-menu.mt-finding>:not(form):not(.mt-find){display:none!important}' +
+    '.mt-find.menu .hit{padding:14px 0}.mt-find.menu .note{padding:0 0 6px}:is(.nav-menu,.menu-body).mt-finding>:not(form):not(.mt-find){display:none!important}' +
     '.mt-kinds{display:flex;gap:22px;margin:-10px 0 4px}.mt-kinds[hidden],.mt-more[hidden]{display:none}' +
     '.mt-kinds button,.mt-more{all:unset;box-sizing:border-box;min-height:44px;cursor:pointer;font:600 15px/1.3 var(--_tokens---font-news,system-ui,sans-serif);color:#bdbdbd;border-bottom:3px solid transparent}' +
     '.mt-kinds button[aria-pressed=true]{color:#fff;border-color:#f8db5a}.mt-more{display:block;margin:18px auto 0;padding:0 18px;color:#62a9dc}' +
@@ -178,7 +178,7 @@
 
   // ── Under the magnifier, and in the phone menu ──
   function drop(input, kind, serial) {
-    var form = input.form, menu = kind === 'menu' && input.closest('.nav-menu');
+    var form = input.form, menu = kind === 'menu' && input.closest(':is(.nav-menu,.menu-body)');
     var panel = el('div', 'mt-find ' + kind), note = el('p', 'note'), tally = el('span', 'mt-find-count'), list = el('ul'), every = el('a', 'every', T.all), on = -1;
     var name = 'mt-find-' + serial;
     panel.hidden = true; note.hidden = true;
@@ -423,6 +423,6 @@
   [].forEach.call(d.querySelectorAll('input[name="query"]'), function (input, i) {
     if (!input.form) return;
     if (input.closest('.search-results-content')) page(input);
-    else drop(input, input.closest('.nav-menu') ? 'menu' : 'bar', i);
+    else drop(input, input.closest(':is(.nav-menu,.menu-body)') ? 'menu' : 'bar', i);
   });
 })(window, document);

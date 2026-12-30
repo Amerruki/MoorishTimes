@@ -185,14 +185,14 @@
 
   function init() {
     var gated = mountGate();
-    var cards = document.querySelectorAll(".post-v1, a.post-v2, a.post-v3");
+    var cards = document.querySelectorAll(":is(.post-v1,.mt-article-card), a:is(.post-v2,.mt-article-card-on-photo), a:is(.post-v3,.grand-card)");
     var added = 0;
 
     for (var i = 0; i < cards.length; i++) {
       var card = cards[i];
       if (card.querySelector(".disqus-comment-count")) continue;
 
-      var read = card.querySelector(".post-read");
+      var read = card.querySelector(":is(.post-read,.read-link)");
       if (!read) continue;
 
       var path = card.getAttribute("href") || "";

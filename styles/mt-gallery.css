@@ -380,10 +380,10 @@ figure.w-richtext-align-normal:has(> .mt-wait) {
 
 .updated-date::before { content: "Mis à jour le "; }
 html[lang^="en"] .updated-date::before { content: "Updated "; }
-.hero-byline-row .updated-date::after { content: "."; }
+:is(.hero-byline-row,.article-byline) .updated-date::after { content: "."; }
 
 /* Category · period on one line; no dot when the period is empty */
-.hero-meta-row .article-date:not(.w-dyn-bind-empty)::before {
+:is(.hero-meta-row,.article-details) .article-date:not(.w-dyn-bind-empty)::before {
   content: "·";
   padding: 0 0.55em;
   opacity: 0.6;
@@ -411,11 +411,11 @@ html[lang^="en"] [data-mt="revised-label"]:empty::before { content: "Revised and
 [data-mt="revised-label"]:not(:empty)::after,
 [data-mt="archive-note"]:not(:empty)::after { content: "\00a0"; }
 /* The separator sits on the date, outside the link, so only the link words click */
-[data-mt="revised"] .post-tag-text:not([data-mt])::after { content: "\00a0·\00a0"; color: var(--grey-3); }
+[data-mt="revised"] :is(.post-tag-text,.article-tag-text):not([data-mt])::after { content: "\00a0·\00a0"; color: var(--grey-3); }
 [data-mt="view-original"]:empty::before { content: "Voir l’original"; }
 html[lang^="en"] [data-mt="view-original"]:empty::before { content: "View original"; }
 [data-mt="view-original"],
-.post-tag:has(> [data-mt="archive-note"]) > a {
+:is(.post-tag,.article-tag):has(> [data-mt="archive-note"]) > a {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;

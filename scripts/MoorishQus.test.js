@@ -14,7 +14,7 @@ function createDocument(lang) {
     if (!sel) return false;
     let rest = sel;
     let tag = null;
-    if (rest[0] !== "." && rest[0] !== "#" && rest[0] !== "[") {
+    if (!/^[.#[:]/.test(rest)) {
       const m = rest.match(/^[a-zA-Z0-9-]+/);
       if (!m) return false;
       tag = m[0].toUpperCase();
@@ -22,7 +22,11 @@ function createDocument(lang) {
     }
     if (tag && el.tagName !== tag) return false;
     while (rest) {
-      if (rest[0] === ".") {
+      if (rest.startsWith(":is(")) {
+        const end = rest.indexOf(")");
+        if (!rest.slice(4, end).split(",").some((one) => matches(el, one))) return false;
+        rest = rest.slice(end + 1);
+      } else if (rest[0] === ".") {
         const m = rest.match(/^\.([a-zA-Z0-9_-]+)/);
         if (!m || !el.classList.contains(m[1])) return false;
         rest = rest.slice(m[0].length);
@@ -68,7 +72,7 @@ function createDocument(lang) {
   }
 
   function queryAll(root, selector) {
-    const parts = String(selector).split(",").map((s) => s.trim()).filter(Boolean);
+    const parts = String(selector).split(/,(?![^(]*\))/).map((s) => s.trim()).filter(Boolean);
     const out = [];
     walk(root, (el) => {
       if (el.nodeType !== 1) return;
@@ -329,14 +333,14 @@ test("a Disqus script inserted after startup stays blocked until the click", () 
   assert.equal(scriptsLike(sandbox.document, "disqus.com/embed.js").length, 1);
 });
 
-test("listing pages still load count.js for card counts", () => {
+[["post-v1", "post-read"], ["mt-article-card", "read-link"]].forEach(([cardName, readName]) => test(`listing pages still load count.js for card counts (${cardName})`, () => {
   const sandbox = boot("fr", (make, document) => {
     const card = make("div");
-    card.className = "post-v1";
+    card.className = cardName;
     const link = make("a");
     link.setAttribute("href", "/en/articles/caftan-international");
     const read = make("div");
-    read.className = "post-read";
+    read.className = readName;
     const line = make("div");
     line.className = "underline";
     read.appendChild(line);
@@ -352,16 +356,16 @@ test("listing pages still load count.js for card counts", () => {
   assert.equal(countJs.length, 1);
   assert.equal(countJs[0].getAttribute("src"), "https://moorishtimes.disqus.com/count.js");
   assert.equal(countJs[0].getAttribute("id"), "dsq-count-scr");
-});
+}));
 
-test("an Arabic card counts the comments of the French address", () => {
+[["post-v1", "post-read"], ["mt-article-card", "read-link"]].forEach(([cardName, readName]) => test(`an Arabic card counts the comments of the French address (${cardName})`, () => {
   const sandbox = boot("ar", (make, document) => {
     const card = make("div");
-    card.className = "post-v1";
+    card.className = cardName;
     const link = make("a");
     link.setAttribute("href", "/ar/articles/histoire-caftan");
     const read = make("div");
-    read.className = "post-read";
+    read.className = readName;
     read.appendChild(make("div")).className = "underline";
     card.appendChild(link);
     card.appendChild(read);
@@ -369,4 +373,4 @@ test("an Arabic card counts the comments of the French address", () => {
   });
   const counts = sandbox.document.querySelectorAll(".disqus-comment-count");
   assert.equal(counts[0].getAttribute("data-disqus-url"), "https://moorishtimes.com/articles/histoire-caftan");
-});
+}));

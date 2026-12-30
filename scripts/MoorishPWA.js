@@ -139,7 +139,7 @@
     '.mt-app-lines.mt-app-subject{width:100%;max-width:1344px;margin:8px auto 36px;padding:0 32px;--mt-line:rgba(255,255,255,.18);--mt-link:#6cb6ea}.mt-app-subject .mt-app-line{color:#ebe5db}.mt-app-subject svg{color:#a79b8e}' +
     '@media (max-width:767px){.mt-app-lines.mt-app-subject{padding:0 16px}}@media (min-width:992px){.has-years+.mt-app-lines.mt-app-subject{padding-left:164px}}' +
     '.mt-app-rows{display:flex;flex-direction:column;align-items:flex-start;clear:both}' +
-    '.nav-menu .mt-app-rows{border-top:1px solid rgba(255,255,255,.18);margin:14px 0 0;padding:8px 0}' +
+    ':is(.nav-menu,.menu-body) .mt-app-rows{border-top:1px solid rgba(255,255,255,.18);margin:14px 0 0;padding:8px 0}' +
     '.mt-app-rows:empty{display:none}' +
     '.mt-app-row{min-height:44px;border:0;background:none;padding:0;color:#f8db5a;font:600 16px/22px var(--_tokens---font-reading,sans-serif);text-align:left;cursor:pointer}' +
     'footer .mt-app-rows{flex-direction:row;flex-wrap:wrap;gap:0 26px;flex:1 1 100%;width:100%;grid-column:1/-1}' +
@@ -726,7 +726,7 @@
   function matchTitleBar() {
     var overlay = window.matchMedia && window.matchMedia('(display-mode: window-controls-overlay)');
     var meta = document.querySelector('meta[name="theme-color"]');
-    var nav = document.querySelector('.navgoat');
+    var nav = document.querySelector(':is(.navgoat,.menu-bar)');
     if (!overlay || !meta || !nav) return;
     var usual = meta.content;
     function paint() {
@@ -741,7 +741,7 @@
   // ---- resume reading -------------------------------------------------------
   function readingBlocks() {
     var out = [];
-    var texts = document.querySelectorAll('article.page-content .post-text:not(.references)');
+    var texts = document.querySelectorAll('article.page-content :is(.post-text,.mt-article-text):not(.references)');
     Array.prototype.forEach.call(texts, function (text) {
       Array.prototype.forEach.call(text.children, function (block) { out.push(block); });
     });
@@ -1020,8 +1020,8 @@
 
   var rowHosts = [];
   function mountRows() {
-    var social = document.querySelector('.nav-menu .nav-social');
-    var footer = document.querySelector('footer.footer-v2');
+    var social = document.querySelector(':is(.nav-menu,.menu-body) :is(.nav-social,.menu-social)');
+    var footer = document.querySelector('footer:is(.footer-v2,.mt-footer)');
     if (social) {
       rowHosts.push(el('div', 'mt-app-rows'));
       social.parentNode.insertBefore(rowHosts[rowHosts.length - 1], social);

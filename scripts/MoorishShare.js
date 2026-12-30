@@ -15,7 +15,7 @@
   'use strict';
 
   var doc = document;
-  var row = doc.querySelector('.social-share-buttons');
+  var row = doc.querySelector(':is(.social-share-buttons,.share-buttons)');
   if (!row || !navigator.share || !window.matchMedia || !matchMedia('(pointer: coarse)').matches) return;
 
   var canonical = doc.querySelector('link[rel="canonical"]');

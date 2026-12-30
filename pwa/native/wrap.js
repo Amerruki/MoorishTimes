@@ -39,7 +39,7 @@
   }
 
   function rules(p) {
-    var left = p.side === 'left', me = '.post-text figure.mt-wrap.mt-wrap-' + p.mask;
+    var left = p.side === 'left', me = ':is(.post-text,.mt-article-text) figure.mt-wrap.mt-wrap-' + p.mask;
     var out = left ? '0px' : 'var(--w)', into = left ? 'var(--w)' : '0px';
     var line = [out + ' 0px'], bottom = 'calc(var(--w)*' + p.tall + ' + 6px)';
     for (var i = 0; i < p.edge.length; i += 2) line.push(by(p.edge[i]) + ' ' + by(p.edge[i + 1]));
@@ -55,19 +55,19 @@
       '@media print{' + me + '>div>img{-webkit-mask:none;mask:none;' + outline(p.cut, 1) + '}}';
   }
 
-  var all = '.post-text figure.mt-wrap';
+  var all = ':is(.post-text,.mt-article-text) figure.mt-wrap';
   var css = '.mt-wraps::after{content:"";display:block;clear:both}.mt-wraps>:is(h2,h3,hr,blockquote,figure:not(.mt-wrap)){clear:both}' +
     all + '{--g:26px;shape-margin:var(--g);box-sizing:border-box;position:relative;display:block;width:var(--w)!important;min-width:0!important;max-width:none!important;height:auto!important;padding:0!important;border:0!important;background:none!important;transform:none!important}' +
     all + '>div{position:relative;width:100%!important;max-width:none!important;height:auto!important;margin:0!important;padding:0!important;overflow:hidden!important;background:none!important;filter:drop-shadow(0 6px 10px #0002)}' +
     all + '>div>img{position:absolute!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;border-radius:0!important;object-fit:fill!important;transform:none!important}' +
     all + '>div:has(>img:focus-visible){outline:2px solid #1d7bbc;outline-offset:4px}' +
     all + '>figcaption{display:block!important;position:static!important;width:auto!important;min-width:0!important;max-width:none!important;margin:10px 0 0!important;padding:0!important;text-align:start!important;hyphens:none}' +
-    '@media(max-width:767px){' + all + '{--g:14px}.post-text p.mt-wrapped{text-align:start}}' +
+    '@media(max-width:767px){' + all + '{--g:14px}:is(.post-text,.mt-article-text) p.mt-wrapped{text-align:start}}' +
     '@media print{' + all + '.mt-wrap{--w:34mm!important;--g:4mm;break-inside:avoid}' + all + '>div{filter:none}}';
 
   var found = [];
   PICTURES.forEach(function (p) {
-    var img = article.querySelector('.post-text figure>div>img[src*="' + p.file + '"]');
+    var img = article.querySelector(':is(.post-text,.mt-article-text) figure>div>img[src*="' + p.file + '"]');
     var figure = img && img.closest('figure'), text = figure && figure[p.up ? 'previousElementSibling' : 'nextElementSibling'];
     if (!text || text.tagName !== 'P') return;
     css += rules(p);

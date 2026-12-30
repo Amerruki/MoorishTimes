@@ -10,7 +10,7 @@
   'use strict';
   var root = d.documentElement;
   var article = d.querySelector('article.page-content');
-  var body = article && article.querySelector('.post-text:not(.references)');
+  var body = article && article.querySelector(':is(.post-text,.mt-article-text):not(.references)');
   if (/^ar/i.test(root.lang) || !body || !('Translator' in w) || d.querySelector('.mt-tr')) return;
 
   var EN = /^en/i.test(root.lang);
@@ -62,10 +62,10 @@
   said.setAttribute('role', 'status');
 
   function blocks() {
-    var out = [], h1 = d.querySelector('h1.headline'), lead = d.querySelector('.headline-paragraph.standfirst');
+    var out = [], h1 = d.querySelector('h1:is(.headline,.cover-title)'), lead = d.querySelector(':is(.headline-paragraph,.cover-intro).standfirst');
     if (h1) out.push(h1);
     if (lead) out.push(lead);
-    [].forEach.call(article.querySelectorAll('.post-text:not(.references)'), function (text) {
+    [].forEach.call(article.querySelectorAll(':is(.post-text,.mt-article-text):not(.references)'), function (text) {
       [].forEach.call(text.querySelectorAll(BLOCKS), function (node) {
         if (!node.querySelector(BLOCKS) && node.textContent.trim()) out.push(node);
       });
