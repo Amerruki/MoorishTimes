@@ -60,7 +60,9 @@ h1.headline.news-mode{font-size:23pt!important;margin-bottom:3mm!important}
 .references :is(p,li,a,em){font-size:7.8pt!important;line-height:1.42!important;text-align:left!important}
 .references li{break-inside:avoid;margin:0 0 1.2mm!important;padding-top:0!important;padding-bottom:0!important}
 .references :is(ol,ul){margin:0!important;padding:0 0 0 5mm!important}
-.references-label,.mt-sources:not(.mt-cite)>summary{margin:8mm 0 1mm!important;padding:3mm 0 0!important;border:0!important;border-top:.75pt solid #151515!important;color:#000!important;font:700 13pt/1.2 var(--_tokens---font-title,serif)!important;list-style:none;break-after:avoid}
+.references-label,.block-heading.sources,.mt-sources:not(.mt-cite)>summary{margin:8mm 0 1mm!important;padding:3mm 0 0!important;border:0!important;border-top:.75pt solid #151515!important;color:#000!important;font:700 13pt/1.2 var(--_tokens---font-title,serif)!important;list-style:none;break-after:avoid}
+.block-heading.sources>.block-heading-title{color:inherit!important;font:inherit!important;letter-spacing:0;text-transform:none}
+.block-heading.sources>.block-heading-line{display:none}
 .mt-sources>summary::after,.mt-sources>summary::marker{content:none!important;display:none!important}
 
 .mt-print-line{margin:8mm 0 0!important;padding:4mm 0 0;border-top:2pt solid #1d7bbc;color:#000;font:8.5pt/1.5 "MT News",sans-serif;break-inside:avoid}
@@ -71,7 +73,7 @@ h1.headline.news-mode{font-size:23pt!important;margin-bottom:3mm!important}
 /* Two columns, the way a magazine sets a page. Safari breaks printed columns, so it keeps one, at a comfortable width. */
 @supports (not (font:-apple-system-body)){
 .page-content{columns:2;column-gap:7mm;column-fill:auto}
-.post-text figure.mt-print-wide,.mt-gallery,.references-label,.mt-sources:not(.mt-cite),.mt-print-line,.news-lead-image{column-span:all}
+.post-text figure.mt-print-wide,.mt-gallery,.references-label,.block-heading.sources,.mt-sources:not(.mt-cite),.mt-print-line,.news-lead-image{column-span:all}
 .mt-sources:not(.mt-cite) .references{columns:2;column-gap:7mm}
 .mt-sources:not(.mt-cite),.mt-sources:not(.mt-cite) .references{width:auto!important;max-width:none!important}
 @media (orientation:portrait){.mt-print-line{display:grid;grid-template-columns:1fr 1fr;column-gap:7mm;margin-top:5mm!important;padding-top:3mm;break-before:avoid}
@@ -83,7 +85,7 @@ h1.headline.news-mode{font-size:23pt!important;margin-bottom:3mm!important}
 .hero-intro>.mt-print-head{grid-column:1/-1;grid-row:1}
 .hero-intro>.mt-print-cover{grid-column:2;grid-row:2/-1;height:112mm!important;margin:0!important}
 .page-content{columns:3}
-.post-text figure.mt-print-wide,.mt-gallery,.references-label,.mt-sources:not(.mt-cite),.mt-print-line,.news-lead-image{column-span:none}
+.post-text figure.mt-print-wide,.mt-gallery,.references-label,.block-heading.sources,.mt-sources:not(.mt-cite),.mt-print-line,.news-lead-image{column-span:none}
 .mt-sources:not(.mt-cite) .references{columns:auto}
 .news-lead-image{height:52mm!important;margin:0 0 5mm!important}
 .mt-gallery{display:block!important;margin:2mm 0!important}
