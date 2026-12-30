@@ -26,6 +26,7 @@
  * v1.5: a page that takes more than a blink shows the rows as grey shapes
  * (the site's --mt-skel look) in place of the old page's titles and photos.
  * v1.6: hover effects are tied to the new list with Webflow's GSAP engine.
+ * v1.7: a list from another published version of the site opens in full.
  */
 (function () {
   'use strict';
@@ -163,6 +164,13 @@
     container.style.opacity = '';
   }
 
+  // Each published version of the site has its own stylesheet, so a list from
+  // another version would arrive unstyled: that page is opened in full instead.
+  function sheet(page) {
+    var link = page.querySelector('link[rel="stylesheet"][href*=".webflow."]');
+    return link ? link.getAttribute('href') : '';
+  }
+
   function swap(url, push) {
     var container = document.querySelector(SEL);
     if (!container) { window.location.href = url; return; }
@@ -183,6 +191,7 @@
         var doc = new DOMParser().parseFromString(html, 'text/html');
         var next = doc.querySelector(SEL);
         if (!next) throw new Error('no ' + SEL + ' in response');
+        if (sheet(doc) !== sheet(document)) throw new Error('another version of the site');
 
         function apply() {
           container.replaceWith(next);

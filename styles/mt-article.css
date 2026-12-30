@@ -394,11 +394,11 @@ article.page-content .mt-gallery {
   background: var(--dark);
 }
 
-:is(.navgoat,.mt-menu) { transition: background-color 0.4s cubic-bezier(0.215, 0.61, 0.355, 1); }
-.mt-reading :is(.navgoat,.mt-menu) { background-color: rgba(21, 21, 21, 0.94); }
+:is(.navgoat,.menu-bar) { transition: background-color 0.4s cubic-bezier(0.215, 0.61, 0.355, 1); }
+.mt-reading :is(.navgoat,.menu-bar) { background-color: rgba(21, 21, 21, 0.94); }
 
 /* The strip under the gold bar, so the cuts read as gaps and not as marks on the page */
-:is(.navgoat,.mt-menu)::after {
+:is(.navgoat,.menu-bar)::after {
   content: "";
   position: absolute;
   top: 100%;
@@ -411,7 +411,7 @@ article.page-content .mt-gallery {
   transition: opacity 0.3s ease;
 }
 
-.mt-reading :is(.navgoat,.mt-menu)::after { opacity: 1; }
+.mt-reading :is(.navgoat,.menu-bar)::after { opacity: 1; }
 
 .logo-text { transition: opacity 0.3s ease; }
 
@@ -490,20 +490,20 @@ button.mt-chapter::after {
 
 /* Installed site: the back arrow stands where the mark was, so the name starts beside it */
 @media (max-width: 991px) {
-  :is(.navgoat,.mt-menu):has(> .mt-app-back) .mt-chapter { left: calc(98px + env(safe-area-inset-left, 0px)); max-width: 300px; }
+  :is(.navgoat,.menu-bar):has(> .mt-app-back) .mt-chapter { left: calc(98px + env(safe-area-inset-left, 0px)); max-width: 300px; }
 }
 
 @media (min-width: 768px) and (max-width: 991px) {
   .mt-chapter { left: calc(50% - 48px); }
-  :is(.navgoat,.mt-menu):has(> .mt-app-back) .mt-chapter { left: calc(110px + env(safe-area-inset-left, 0px)); }
+  :is(.navgoat,.menu-bar):has(> .mt-app-back) .mt-chapter { left: calc(110px + env(safe-area-inset-left, 0px)); }
 }
 
 @media (min-width: 992px) {
-  :is(.navgoat,.mt-menu):has(> .mt-app-back) .mt-chapter { left: 124px; }
+  :is(.navgoat,.menu-bar):has(> .mt-app-back) .mt-chapter { left: 124px; }
 }
 
 @media (min-width: 992px) and (max-width: 1060px) {
-  :is(.navgoat,.mt-menu):has(> .mt-app-back) .mt-chapter { width: 150px; }
+  :is(.navgoat,.menu-bar):has(> .mt-app-back) .mt-chapter { width: 150px; }
 }
 
 @media (max-width: 479px) {
@@ -594,7 +594,7 @@ html[lang^="en"] :is(.hero-byline-row,.article-byline).article-photo > .updated-
 .grand-format { display: none; }
 
 html:has(.grand-format:not(.w-condition-invisible)) {
-  --mt-cover: min(92svh, 820px);
+  --mt-cover: min(.92 * var(--_tokens---screen-height,min(100svh,161vw)), 820px);
 
   :is(.hero-background,.cover).article-photo {
     position: absolute;
@@ -699,7 +699,7 @@ html:has(.grand-format:not(.w-condition-invisible)) {
 
 @media (min-width: 992px) {
   html:has(.grand-format:not(.w-condition-invisible)) {
-    --mt-cover: min(94svh, 900px);
+    --mt-cover: min(.94 * var(--_tokens---screen-height,min(100svh,161vw)), 900px);
 
     :is(.headline,.cover-title).article-photo {
       max-width: 17ch;

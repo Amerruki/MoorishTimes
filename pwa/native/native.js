@@ -957,7 +957,7 @@
     // The header gets its own, and the blur is drawn live behind it.
     style('html.mt-reveal::view-transition-group(*){animation:none}' +
       'html.mt-reveal::view-transition-old(*),html.mt-reveal::view-transition-new(*){animation:none;mix-blend-mode:normal}' +
-      'html.mt-reveal :is(.navgoat,.mt-menu){view-transition-name:mt-nav!important}' +
+      'html.mt-reveal :is(.navgoat,.menu-bar){view-transition-name:mt-nav!important}' +
       'html.mt-reveal::view-transition-group(mt-nav){z-index:1;-webkit-backdrop-filter:var(--mt-nav-blur,none);backdrop-filter:var(--mt-nav-blur,none)}' +
       // The reading line and its chapter cuts lie over the header.
       'html.mt-reveal .progress-bar{view-transition-name:mt-line!important}html.mt-reveal .mt-cuts{view-transition-name:mt-cuts!important}' +
@@ -1026,7 +1026,7 @@
       var y = box.width ? box.top + box.height / 2 : 0;
       var far = Math.hypot(Math.max(x, w.innerWidth - x), Math.max(y, w.innerHeight - y));
       var was = root.getAttribute('data-theme'), same = false, move;
-      var bar = d.querySelector(':is(.navgoat,.mt-menu)'), look = bar && getComputedStyle(bar);
+      var bar = d.querySelector(':is(.navgoat,.menu-bar)'), look = bar && getComputedStyle(bar);
       if (look) root.style.setProperty('--mt-nav-blur', look.backdropFilter || look.webkitBackdropFilter || 'none');
       root.classList.add('mt-reveal');
       try {
@@ -1517,7 +1517,7 @@
   function steady() {
     d.addEventListener('mousedown', function (e) {
       var field = e.target;
-      if (e.button || field.name !== 'query' || field === d.activeElement || !field.closest(':is(.navgoat,.mt-menu)')) return;
+      if (e.button || field.name !== 'query' || field === d.activeElement || !field.closest(':is(.navgoat,.menu-bar)')) return;
       e.preventDefault();
       field.focus({ preventScroll: true });
     });
@@ -1535,8 +1535,8 @@
 
   // ── The phone menu keeps the page still behind it, and its last line above the keyboard ──
   function menu() {
-    var sheet = d.querySelector(':is(.navgoat,.mt-menu) :is(.nav-menu,.menu-body)'), view = w.visualViewport;
-    style('@media(max-width:991px){html:has(:is(.navgoat,.mt-menu) :is(.nav-menu,.menu-body).w--open){overflow:hidden}:is(.navgoat,.mt-menu) :is(.nav-menu,.menu-body){overscroll-behavior:contain}.mt-tight :is(.navgoat,.mt-menu) :is(.menu-button,:is(.nav-tools,.menu-tools)){visibility:hidden}}');
+    var sheet = d.querySelector(':is(.navgoat,.menu-bar) :is(.nav-menu,.menu-body)'), view = w.visualViewport;
+    style('@media(max-width:991px){html:has(:is(.navgoat,.menu-bar) :is(.nav-menu,.menu-body).w--open){overflow:hidden}:is(.navgoat,.menu-bar) :is(.nav-menu,.menu-body){overscroll-behavior:contain}.mt-tight :is(.navgoat,.menu-bar) :is(.menu-button,:is(.nav-tools,.menu-tools)){visibility:hidden}}');
     function fit() {
       var hidden = Math.round(w.innerHeight - view.height * view.scale);
       var typing = hidden > 120 && sheet.contains(d.activeElement);
@@ -1703,7 +1703,7 @@
     ['facing', function () { return article && (media('(horizontal-viewport-segments: 1)') || media('(horizontal-viewport-segments: 2)')); }, facing],
     ['back', function () { return article && 'CloseWatcher' in w; }, back],
     ['steady', onApplePhone, steady],
-    ['menu', function () { return w.visualViewport && media('(pointer: coarse)') && d.querySelector(':is(.navgoat,.mt-menu) :is(.nav-menu,.menu-body)'); }, menu],
+    ['menu', function () { return w.visualViewport && media('(pointer: coarse)') && d.querySelector(':is(.navgoat,.menu-bar) :is(.nav-menu,.menu-body)'); }, menu],
     // The search the box asks knows French and English only: in Arabic, Enter opens the search page.
     ['find', function () { return !AR && 'fetch' in w && 'closest' in root && d.querySelector('input[name="query"]'); }, find],
     ['seal', function () { return article && /articles/.test(here[2]) && 'imul' in Math; }, seal],

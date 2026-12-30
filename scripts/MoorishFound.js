@@ -70,7 +70,7 @@
     var row = make('div', 'post-huge story-item');
     var post = make('div', 'post-v1 mt-article-card');
     var thumb = make('div', 'post-v1-huge-thumb article-card-frame');
-    var link = make('div', 'post-info-link article-card-link w-inline-block');
+    var link = make('div', 'post-info-link article-card-plate w-inline-block');
     var info = make('div', 'post-v1-info-auto article-card-text');
     var title = make('h3', 'capitalize article-card-title');
     thumb.appendChild(make('div', 'post-thumb article-card-picture image-fit mt-skel'));

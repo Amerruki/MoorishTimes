@@ -726,7 +726,7 @@
   function matchTitleBar() {
     var overlay = window.matchMedia && window.matchMedia('(display-mode: window-controls-overlay)');
     var meta = document.querySelector('meta[name="theme-color"]');
-    var nav = document.querySelector(':is(.navgoat,.mt-menu)');
+    var nav = document.querySelector(':is(.navgoat,.menu-bar)');
     if (!overlay || !meta || !nav) return;
     var usual = meta.content;
     function paint() {

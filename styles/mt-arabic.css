@@ -92,13 +92,13 @@ html[lang="ar"] main .list-front :is(.post-huge,.story-item):first-child h2 { li
 /* The bar and the footer keep the order and the sides they have in French and English: only their
    words change, each line still read from the right. The direction is also on their two classes in
    Webflow; the line here is for pages kept from before that. */
-html[lang="ar"] :is(:is(.navgoat,.mt-menu), :is(.footer-v2,.mt-footer), .mt-chapters) { direction: ltr; text-align: left; }
-html[lang="ar"] :is(:is(.navgoat,.mt-menu), :is(.footer-v2,.mt-footer), .mt-chapters) * { unicode-bidi: plaintext; }
+html[lang="ar"] :is(:is(.navgoat,.menu-bar), :is(.footer-v2,.mt-footer), .mt-chapters) { direction: ltr; text-align: left; }
+html[lang="ar"] :is(:is(.navgoat,.menu-bar), :is(.footer-v2,.mt-footer), .mt-chapters) * { unicode-bidi: plaintext; }
 /* "See all" keeps its arrow after the words. */
 html[lang="ar"] :is(.menu-all, :is(.nav-dropdown-header,.menu-label):is(.nav-all-label,.all-label)) { unicode-bidi: normal; }
 /* The footer leaves room on the right for the button back to the top. */
 html[lang="ar"] :is(.up-button,.top-button) { right: 16px; left: auto; }
-html[lang="ar"] :is(.navgoat,.mt-menu) :is(.w-dropdown, :is(.nav-categories,.menu-section-list)),
+html[lang="ar"] :is(.navgoat,.menu-bar) :is(.w-dropdown, :is(.nav-categories,.menu-section-list)),
 html[lang="ar"] :is(.nav-tools,.menu-tools) :is(.nav-search,.menu-search) :is(.search-form-input,.menu-search-field) { text-align: left; }
 
 /* Arrows point the way the text runs. */

@@ -19,7 +19,7 @@
   var css = d.createElement('style');
   css.textContent = '.mt-facing{display:none}@media screen and ' + BOOK + '{' +
     'body>*:not(.mt-facing):not(.mt-lightbox):not(dialog):not([popover]){max-width:' + LEFT + '}' +
-    ':is(.navgoat,.mt-menu){right:auto!important;width:' + LEFT + '!important}' +
+    ':is(.navgoat,.menu-bar){right:auto!important;width:' + LEFT + '!important}' +
     'main.page-wrapper{width:' + LEFT + ';overflow-x:clip}' +
     ':is(.hero-background,.cover),:is(.side-social,.share-bar){display:none!important}' +
     ':is(.article-hero,.article-top).section{background:#151515;height:auto;min-height:0;padding-top:110px}' +
