@@ -219,7 +219,8 @@
         clearTimeout(shapes);
         unshape(container);
         busy = false;
-        window.location.href = url;            // graceful degradation, always
+        // On the way back the address is already this one: only a reload brings the page.
+        if (push) window.location.href = url; else window.location.reload();
       });
   }
 
