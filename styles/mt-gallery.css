@@ -401,8 +401,8 @@ html[lang^="en"] .updated-date::before { content: "Updated "; }
 html[lang^="en"] [data-mt="archive-date"]::before { content: "Published "; }
 [data-mt="archive-note"]:empty::before { content: "Version originale. Lire la version actuelle:\00a0"; }
 html[lang^="en"] [data-mt="archive-note"]:empty::before { content: "Original version. Read the current version:\00a0"; }
-[data-mt="references-label"]:empty::before { content: "Références:"; }
-html[lang^="en"] [data-mt="references-label"]:empty::before { content: "References:"; }
+[data-mt="references-label"]:empty::before { content: "Références"; }
+html[lang^="en"] [data-mt="references-label"]:empty::before { content: "References"; }
 
 /* End of a revised article; the row hides when there is no archived original */
 [data-mt="revised"]:has(.w-dyn-bind-empty) { display: none; }

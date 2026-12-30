@@ -178,7 +178,7 @@
   function foldSources() {
     var list = article.querySelector('.post-text.references');
     if (!list || !list.textContent.trim()) return;
-    var label = article.querySelector('.references-label');
+    var label = article.querySelector('.references-label, .block-heading.sources');
     var count = list.querySelectorAll('li').length;
     var box = el('details', 'fold-box sources mt-sources');
     var line = el('summary', 'fold-line', count ? sourcesText(count) : L.plain);

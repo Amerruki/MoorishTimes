@@ -324,6 +324,7 @@ article.page-content .mt-gallery {
 .after-article::after { content: none; }
 
 .after-article > .intro,
+.after-article > .block-heading,
 .after-article > .w-dyn-list { grid-column: 1; }
 
 .after-article > .sidebar-block { grid-column: 2; grid-row: 2; }
@@ -354,6 +355,7 @@ article.page-content .mt-gallery {
   padding: 24px 22px 10px;
   border-radius: 15px;
   background: var(--white);
+  color: var(--dark);
 }
 
 .after-article .sidebar-header { margin-bottom: 10px; }

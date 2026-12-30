@@ -119,9 +119,8 @@
   // ---- styles -------------------------------------------------------------
   var css = '' +
     '.mt-app-lines{box-sizing:border-box;clear:both;max-width:var(--mt-measure,590px);margin:0 auto 18px}' +
-    '.mt-app-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;border-top:1px solid var(--mt-line,#e4e4e4);' +
+    '.mt-app-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;' +
     ' padding:6px 0;color:var(--dark,#151515);font:400 14px/20px var(--_tokens---font-reading,sans-serif);text-align:left}' +
-    '.mt-app-lines .mt-app-line:last-child{border-bottom:1px solid var(--mt-line,#e4e4e4)}' +
     '.mt-app-line svg{flex:none;width:20px;height:20px;color:var(--dim-grey,#7c6f65)}' +
     '.mt-app-line.mt-is-on svg .mt-fillable{fill:currentColor}' +
     '.mt-app-line>span{flex:1 1 150px}' +
