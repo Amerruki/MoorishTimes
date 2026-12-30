@@ -8,7 +8,7 @@
  * article-relative math, which IX2 cannot express.
  *
  * Progress = (viewport bottom - article top) / article span, where the
- * span runs from the first to the last visible :is(.post-text,.mt-article-text) section
+ * span runs from the first to the last visible .post-text section
  * (references included). Done = the end of the piece enters the viewport.
  *
  * Anatomy contract: figure.progress-bar — fixed top strip, width:100%,

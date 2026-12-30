@@ -15,7 +15,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  /* 17px mirrors :is(.post-text,.mt-article-text) side padding: gallery edges align with the text column */
+  /* 17px mirrors .post-text side padding: gallery edges align with the text column */
   margin: 16px 17px;
 }
 
