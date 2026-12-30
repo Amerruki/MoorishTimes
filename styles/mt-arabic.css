@@ -27,31 +27,31 @@ html[lang="ar"], html[lang="ar"] body {
 
 /* Arabic letters join: spacing them out breaks the words, and so does a large first letter. */
 html[lang="ar"] body, html[lang="ar"] body * { letter-spacing: 0 !important; }
-html[lang="ar"] .post-text p.mt-lettrine::first-letter { all: unset !important; }
+html[lang="ar"] :is(.post-text,.mt-article-text) p.mt-lettrine::first-letter { all: unset !important; }
 
 /* --- Text --- */
 
-html[lang="ar"] .post-text :is(h1, h2, h3, h4, h5, h6, p, ol, ul, li, figure, figcaption, blockquote) { text-align: start; }
-html[lang="ar"] .post-text :is(h2, h3, h4, h5, h6) { padding-right: 0; padding-left: 0; }
-html[lang="ar"] .post-text :is(ol, ul) { padding-right: 30px; padding-left: 0; }
-html[lang="ar"] .post-text blockquote { padding: 0 20px 0 0; border-right: 3px solid var(--dim-grey); border-left: 0; }
-html[lang="ar"]:has(.grand-format:not(.w-condition-invisible)) .post-text blockquote { font-style: normal; }
-html[lang="ar"] .post-text:not(.references) .mt-quote-source,
-html[lang="ar"] .post-text:not(.references) .article-aside-text,
-html[lang="ar"] .post-text:not(.references) .article-aside-text :is(p, li) { text-align: start; }
-html[lang="ar"] .post-text.references :is(li, p) { unicode-bidi: plaintext; text-align: start; }
+html[lang="ar"] :is(.post-text,.mt-article-text) :is(h1, h2, h3, h4, h5, h6, p, ol, ul, li, figure, figcaption, blockquote) { text-align: start; }
+html[lang="ar"] :is(.post-text,.mt-article-text) :is(h2, h3, h4, h5, h6) { padding-right: 0; padding-left: 0; }
+html[lang="ar"] :is(.post-text,.mt-article-text) :is(ol, ul) { padding-right: 30px; padding-left: 0; }
+html[lang="ar"] :is(.post-text,.mt-article-text) blockquote { padding: 0 20px 0 0; border-right: 3px solid var(--dim-grey); border-left: 0; }
+html[lang="ar"]:has(.grand-format:not(.w-condition-invisible)) :is(.post-text,.mt-article-text) blockquote { font-style: normal; }
+html[lang="ar"] :is(.post-text,.mt-article-text):not(.references) .mt-quote-source,
+html[lang="ar"] :is(.post-text,.mt-article-text):not(.references) .article-aside-text,
+html[lang="ar"] :is(.post-text,.mt-article-text):not(.references) .article-aside-text :is(p, li) { text-align: start; }
+html[lang="ar"] :is(.post-text,.mt-article-text).references :is(li, p) { unicode-bidi: plaintext; text-align: start; }
 html[lang="ar"] .references a[target="_blank"] { padding: 0; }
 html[lang="ar"] .references a[target="_blank"]::after { position: static; display: inline-block; margin: 0 .2em; vertical-align: .35em; }
 
 /* Code stays left to right. */
 html[lang="ar"] :is(pre, code, .assistants-url) { direction: ltr; text-align: left; }
 /* The commands of /docs: a block takes its side from its own first letter, an example in Arabic included. */
-html[lang="ar"] .inquiry-post-text div > code { display: block; unicode-bidi: plaintext; text-align: start; }
+html[lang="ar"] :is(.inquiry-post-text,.page-text) div > code { display: block; unicode-bidi: plaintext; text-align: start; }
 
 /* --- Words the other stylesheets write --- */
 
 html[lang="ar"] .updated-date::before { content: "تم التحديث في "; }
-html[lang="ar"] .hero-byline-row.article-photo > .updated-date:not(:has(.mt-revised))::before { content: "· تم التحديث في " !important; }
+html[lang="ar"] :is(.hero-byline-row,.article-byline).article-photo > .updated-date:not(:has(.mt-revised))::before { content: "· تم التحديث في " !important; }
 html[lang="ar"] [data-mt="archive-date"]::before { content: "نُشر في "; }
 html[lang="ar"] [data-mt="archive-note"]:empty::before { content: "النسخة الأصلية. اقرأ النسخة الحالية:\00a0"; }
 html[lang="ar"] [data-mt="references-label"]:empty::before { content: "مصادر"; }
@@ -62,7 +62,7 @@ html[lang="ar"] [data-mt="view-original"]:empty::before { content: "عرض ال�
 
 html[lang="ar"] :is(.passage, .mt-days),
 html[lang="ar"] .home-section:has(.w-dyn-empty):not(:has(.w-dyn-item)),
-html[lang="ar"] .sidebar-block:has(.sidebar-tags):not(:has(.w-dyn-item)) { display: none; }
+html[lang="ar"] :is(.sidebar-block,.rail-block):has(:is(.sidebar-tags,.rail-tags)):not(:has(.w-dyn-item)) { display: none; }
 
 /* The rail's photos slide the other way: they overflow their frame on the left here. */
 @keyframes mt-arabic-slide {
@@ -80,26 +80,26 @@ html[lang="ar"] .home-cover-title { line-height: 1.3; }
 html[lang="ar"] .home-cover-summary { margin-top: 20px; line-height: 1.75; }
 html[lang="ar"] .home-row-title,
 html[lang="ar"] .home-plate-title { line-height: 1.55; }
-html[lang="ar"] :is(.headline, .headline.article-photo, .home-lead-title, .home-archive-title, .not-found-title),
-html[lang="ar"] :is(.post-suggestions h2, h2.post-suggestions, .article-link-title),
-html[lang="ar"] .post-text :is(h2, h3, h4, h5, h6),
-html[lang="ar"]:has(.grand-format:not(.w-condition-invisible)) :is(.headline.article-photo, .post-text h2, .post-text h3) { line-height: 1.4; }
+html[lang="ar"] :is(:is(.headline,.cover-title), :is(.headline,.cover-title).article-photo, .home-lead-title, .home-archive-title, .not-found-title),
+html[lang="ar"] :is(:is(.post-suggestions,.article-card-title-on-photo) h2, h2:is(.post-suggestions,.article-card-title-on-photo), .article-link-title),
+html[lang="ar"] :is(.post-text,.mt-article-text) :is(h2, h3, h4, h5, h6),
+html[lang="ar"]:has(.grand-format:not(.w-condition-invisible)) :is(:is(.headline,.cover-title).article-photo, :is(.post-text,.mt-article-text) h2, :is(.post-text,.mt-article-text) h3) { line-height: 1.4; }
 html[lang="ar"] main .list-front h2 { line-height: 1.5; }
-html[lang="ar"] main .list-front .post-huge:first-child h2 { line-height: 1.35 !important; }
+html[lang="ar"] main .list-front :is(.post-huge,.story-item):first-child h2 { line-height: 1.35 !important; }
 
 /* --- Menu bar and footer --- */
 
 /* The bar and the footer keep the order and the sides they have in French and English: only their
    words change, each line still read from the right. The direction is also on their two classes in
    Webflow; the line here is for pages kept from before that. */
-html[lang="ar"] :is(.navgoat, .footer-v2, .mt-chapters) { direction: ltr; text-align: left; }
-html[lang="ar"] :is(.navgoat, .footer-v2, .mt-chapters) * { unicode-bidi: plaintext; }
+html[lang="ar"] :is(:is(.navgoat,.mt-menu), :is(.footer-v2,.mt-footer), .mt-chapters) { direction: ltr; text-align: left; }
+html[lang="ar"] :is(:is(.navgoat,.mt-menu), :is(.footer-v2,.mt-footer), .mt-chapters) * { unicode-bidi: plaintext; }
 /* "See all" keeps its arrow after the words. */
-html[lang="ar"] :is(.menu-all, .nav-dropdown-header.nav-all-label) { unicode-bidi: normal; }
+html[lang="ar"] :is(.menu-all, :is(.nav-dropdown-header,.menu-label):is(.nav-all-label,.all-label)) { unicode-bidi: normal; }
 /* The footer leaves room on the right for the button back to the top. */
-html[lang="ar"] .up-button { right: 16px; left: auto; }
-html[lang="ar"] .navgoat :is(.w-dropdown, .nav-categories),
-html[lang="ar"] .nav-tools .nav-search .search-form-input { text-align: left; }
+html[lang="ar"] :is(.up-button,.top-button) { right: 16px; left: auto; }
+html[lang="ar"] :is(.navgoat,.mt-menu) :is(.w-dropdown, :is(.nav-categories,.menu-section-list)),
+html[lang="ar"] :is(.nav-tools,.menu-tools) :is(.nav-search,.menu-search) :is(.search-form-input,.menu-search-field) { text-align: left; }
 
 /* Arrows point the way the text runs. */
 html[lang="ar"] .block-heading-more::after { display: inline-block; transform: scaleX(-1); }
@@ -107,53 +107,53 @@ html[lang="ar"] .block-heading-more::after { display: inline-block; transform: s
 /* Labels: Arabic has no capitals and reads smaller, so its labels are larger and not spaced out. */
 html[lang="ar"] .block-heading-title { font-size: 18px; letter-spacing: 0; }
 html[lang="ar"] .block-heading-more { font-size: 15px; letter-spacing: 0; }
-html[lang="ar"] [data-wf--posts-v1--variant="news-row"] .post-category { font-size: 13px; letter-spacing: 0; }
-html[lang="ar"] [data-wf--posts-v1--variant="news-lead"] .post-category { font-size: 14px; letter-spacing: 0; }
+html[lang="ar"] [data-wf--posts-v1--variant="news-row"] :is(.post-category,.article-card-label) { font-size: 13px; letter-spacing: 0; }
+html[lang="ar"] [data-wf--posts-v1--variant="news-lead"] :is(.post-category,.article-card-label) { font-size: 14px; letter-spacing: 0; }
 html[lang="ar"] :is(.w-pagination-next-icon, .w-pagination-previous-icon) { transform: translateY(1px) scaleX(-1); }
 
 /* --- News list: its titles are set to the left --- */
 
-html[lang="ar"] .post-v1-info-auto > .capitalize { text-align: start; }
+html[lang="ar"] :is(.post-v1-info-auto,.article-card-text) > :is(.capitalize,.article-card-title) { text-align: start; }
 
 /* Classes the Designer still floats to the left */
 html[lang="ar"] .w-dropdown { text-align: start; }
-html[lang="ar"] :is(.button-icon, .post-tag-text, .post-tag-symbol, .sidebar-tag-text, .sidebar-featured-thumb) { float: right; }
+html[lang="ar"] :is(.button-icon, :is(.post-tag-text,.article-tag-text), :is(.post-tag-symbol,.article-tag-symbol), :is(.sidebar-tag-text,.rail-tag-text), :is(.sidebar-featured-thumb,.rail-story-picture)) { float: right; }
 
 /* --- Article header (mt-article.css): each part carries its dot on the right --- */
 
-html[lang="ar"] :is(.hero-meta-row, .hero-byline-row).article-photo {
+html[lang="ar"] :is(:is(.hero-meta-row,.article-details), :is(.hero-byline-row,.article-byline)).article-photo {
   margin-right: calc(-1 * var(--mt-dot));
   margin-left: 0;
   clip-path: inset(-10px var(--mt-dot) -10px -100vw);
 }
 
-html[lang="ar"] :is(.hero-meta-row, .hero-byline-row).article-photo > * { padding-right: var(--mt-dot); padding-left: 0; }
-html[lang="ar"] :is(.hero-meta-row, .hero-byline-row).article-photo > *::before { right: 0; left: auto; }
-html[lang="ar"] .hero-byline-row.article-photo > .updated-date:not(:has(.mt-revised)) { padding-right: 5px; padding-left: 0; }
+html[lang="ar"] :is(:is(.hero-meta-row,.article-details), :is(.hero-byline-row,.article-byline)).article-photo > * { padding-right: var(--mt-dot); padding-left: 0; }
+html[lang="ar"] :is(:is(.hero-meta-row,.article-details), :is(.hero-byline-row,.article-byline)).article-photo > *::before { right: 0; left: auto; }
+html[lang="ar"] :is(.hero-byline-row,.article-byline).article-photo > .updated-date:not(:has(.mt-revised)) { padding-right: 5px; padding-left: 0; }
 
-html[lang="ar"]:has(.grand-format:not(.w-condition-invisible)) .hero-gradient.article-photo {
+html[lang="ar"]:has(.grand-format:not(.w-condition-invisible)) :is(.hero-gradient,.cover-shade).article-photo {
   background-image: linear-gradient(to left, #15151580, #15151500 65%), linear-gradient(to bottom, #15151599 0, #15151500 150px, #15151500 30%, #151515d1 68%, var(--dark) 97%);
 }
 
 /* --- Article body --- */
 
-html[lang="ar"] article.page-content > .post-first-letter {
+html[lang="ar"] article.page-content > :is(.post-first-letter,.drop-cap) {
   margin-right: max(20px, calc((100cqi - var(--mt-measure)) / 2 + 3px));
   margin-left: 0;
 }
 
 @container (min-width: 1100px) {
-  html[lang="ar"] .post-text figure.mt-wide.w-richtext-align-fullwidth:not([style*="max-width"]) {
+  html[lang="ar"] :is(.post-text,.mt-article-text) figure.mt-wide.w-richtext-align-fullwidth:not([style*="max-width"]) {
     margin-right: calc(-1 * var(--mt-out));
     margin-left: 0;
   }
 
-  html[lang="ar"] .post-text figure.mt-wide.w-richtext-align-fullwidth:not([style*="max-width"]) > figcaption {
+  html[lang="ar"] :is(.post-text,.mt-article-text) figure.mt-wide.w-richtext-align-fullwidth:not([style*="max-width"]) > figcaption {
     right: calc(100% + 32px);
     left: auto;
   }
 
-  html[lang="ar"]:has(.grand-format:not(.w-condition-invisible)) .post-text:not(.references) .mt-quote-source {
+  html[lang="ar"]:has(.grand-format:not(.w-condition-invisible)) :is(.post-text,.mt-article-text):not(.references) .mt-quote-source {
     right: auto;
     left: calc(100% + 32px);
   }
@@ -185,21 +185,21 @@ html[lang="ar"] .mt-lightbox__next {
 
 /* --- Section and tag pages (mt-fronts.css) --- */
 
-html[lang="ar"] main .category-hero .headline { right: max(32px, 50% - 640px) !important; left: auto !important; text-align: start !important; }
-html[lang="ar"] main .category-hero .post-tags { right: max(32px, 50% - 640px) !important; left: 32px !important; }
-html[lang="ar"] main .category-hero .post-tags .w-dyn-items { padding-right: 0 !important; }
-html[lang="ar"] main .category-hero .headline-paragraph { text-align: start !important; }
-html[lang="ar"] main .category-hero .post-tag-symbol { margin-right: 0 !important; margin-left: 6px; }
-html[lang="ar"] main :is(.list-articles, .tag-news) .post-huge:first-child h2 { margin-left: auto !important; text-align: start; }
+html[lang="ar"] main :is(.category-hero,.section-top) :is(.headline,.cover-title) { right: max(32px, 50% - 640px) !important; left: auto !important; text-align: start !important; }
+html[lang="ar"] main :is(.category-hero,.section-top) :is(.post-tags,.article-tags) { right: max(32px, 50% - 640px) !important; left: 32px !important; }
+html[lang="ar"] main :is(.category-hero,.section-top) :is(.post-tags,.article-tags) .w-dyn-items { padding-right: 0 !important; }
+html[lang="ar"] main :is(.category-hero,.section-top) :is(.headline-paragraph,.cover-intro) { text-align: start !important; }
+html[lang="ar"] main :is(.category-hero,.section-top) :is(.post-tag-symbol,.article-tag-symbol) { margin-right: 0 !important; margin-left: 6px; }
+html[lang="ar"] main :is(.list-articles, .tag-news) :is(.post-huge,.story-item):first-child h2 { margin-left: auto !important; text-align: start; }
 
 @media (min-width: 992px) {
   html[lang="ar"] .has-years .mt-year { margin-right: -132px; margin-left: 0; }
-  html[lang="ar"] .has-years .post-columns .post-huge:first-child {
+  html[lang="ar"] .has-years :is(.post-columns,.story-list) :is(.post-huge,.story-item):first-child {
     margin-right: calc(50% - 50vw - var(--yr, 0px) / 2) !important;
     margin-left: calc(50% - 50vw + var(--yr, 0px) / 2) !important;
   }
 }
 
 @media (max-width: 767px) {
-  html[lang="ar"] main .category-hero :is(.headline, .post-tags) { right: 16px !important; left: 0 !important; }
+  html[lang="ar"] main :is(.category-hero,.section-top) :is(:is(.headline,.cover-title), :is(.post-tags,.article-tags)) { right: 16px !important; left: 0 !important; }
 }

@@ -1,7 +1,7 @@
-.blog-side-posts .post-huge.row .post-v1-info-auto{background:none}
-body.white-body .post-huge.row .post-date{color:var(--_tokens---list-soft,#a8a8a8)}
-.post-huge.row .post-v1-huge-thumb{overflow:hidden}
-.post-huge.row .post-v1:hover h3{color:var(--_tokens---night-link,#62a9dc)}
-.post-huge.row:last-child .post-v1{border-bottom:0}
+:is(.blog-side-posts,.rail-main) :is(.post-huge,.story-item).row :is(.post-v1-info-auto,.article-card-text){background:none}
+body:is(.white-body,.page-white) :is(.post-huge,.story-item).row :is(.post-date,.article-card-date){color:var(--_tokens---list-soft,#a8a8a8)}
+:is(.post-huge,.story-item).row :is(.post-v1-huge-thumb,.article-card-frame){overflow:hidden}
+:is(.post-huge,.story-item).row :is(.post-v1,.mt-article-card):hover h3{color:var(--_tokens---night-link,#62a9dc)}
+:is(.post-huge,.story-item).row:last-child :is(.post-v1,.mt-article-card){border-bottom:0}
 .search-results-content .search-result-summary{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.blog-side-posts:has(.w-pagination-previous) .first-article,.blog-side-posts:not(:has(.w-pagination-previous)) .first-article~.w-dyn-list .post-huge.row:first-child{display:none}
+:is(.blog-side-posts,.rail-main):has(.w-pagination-previous) .first-article,:is(.blog-side-posts,.rail-main):not(:has(.w-pagination-previous)) .first-article~.w-dyn-list :is(.post-huge,.story-item).row:first-child{display:none}

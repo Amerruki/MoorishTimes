@@ -14,7 +14,7 @@
  * Listing pages (no thread) still derive card counts and load count.js.
  *
  * v1.2: Posts V1 cards are no longer anchors (de-anchored 2026-07-22 — the link
- * lives on the inner .post-info-link plate). The card's URL is now derived from
+ * lives on the inner :is(.post-info-link,.article-card-link) plate). The card's URL is now derived from
  * the first inner anchor when the root carries no href of its own.
  *
  * Why: Site components cannot host CMS-bound embeds (five separate platform
@@ -24,8 +24,8 @@
  * .disqus-comment-count elements. Each card already knows its article URL — its
  * own href — so the embed can be derived instead of bound.
  *
- * Behavior: for every article card (a.post-v1 / .post-v2 / .post-v3) that has a
- * .post-read row and no count element yet, injects the count element with
+ * Behavior: for every article card (a:is(.post-v1,.mt-article-card) / :is(.post-v2,.mt-article-card-on-photo) / :is(.post-v3,.grand-card)) that has a
+ * :is(.post-read,.read-link) row and no count element yet, injects the count element with
  * data-disqus-url built from the card's href — normalized to the FR canonical
  * (https://moorishtimes.com/articles/<slug>), preserving the site's historical
  * unified-count behavior across locales. Then asks Disqus to (re)count: via
@@ -185,14 +185,14 @@
 
   function init() {
     var gated = mountGate();
-    var cards = document.querySelectorAll(".post-v1, a.post-v2, a.post-v3");
+    var cards = document.querySelectorAll(":is(.post-v1,.mt-article-card), a:is(.post-v2,.mt-article-card-on-photo), a:is(.post-v3,.grand-card)");
     var added = 0;
 
     for (var i = 0; i < cards.length; i++) {
       var card = cards[i];
       if (card.querySelector(".disqus-comment-count")) continue;
 
-      var read = card.querySelector(".post-read");
+      var read = card.querySelector(":is(.post-read,.read-link)");
       if (!read) continue;
 
       var path = card.getAttribute("href") || "";

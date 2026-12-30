@@ -187,7 +187,7 @@
     var richTexts = document.querySelectorAll('.w-richtext');
     for (var i = 0; i < richTexts.length; i++) {
       var rt = richTexts[i];
-      var parent = rt.closest('[class*="post-text"]') || rt;
+      var parent = rt.closest('[class*="post-text"], [class*="mt-article-text"]') || rt;
       if (parent.classList.contains('references')) continue;
       if (rt.textContent.trim() || rt.querySelector('img') || rt.querySelector('figure')) continue;
       parent.style.display = 'none';
@@ -360,7 +360,7 @@
       return;
     }
     hideEmptySections();
-    var figures = document.querySelectorAll('article.page-content .post-text figure.w-richtext-figure-type-image > div > img');
+    var figures = document.querySelectorAll('article.page-content :is(.post-text,.mt-article-text) figure.w-richtext-figure-type-image > div > img');
     if (built.length || figures.length) {
       createLightbox();
       attachHandlers(built);

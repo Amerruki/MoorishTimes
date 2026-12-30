@@ -147,7 +147,7 @@ test('on an iPhone a header search box takes the focus without a scroll; other f
   assert.ok(status.on.includes('steady'));
   const press = (field) => {
     const calls = [];
-    listeners.mousedown.forEach((run) => run({ button: 0, preventDefault() { calls.push('stopped'); }, target: { focus(how) { calls.push(how.preventScroll); }, closest: (query) => (query === '.navgoat' && field.header ? {} : null), ...field } }));
+    listeners.mousedown.forEach((run) => run({ button: 0, preventDefault() { calls.push('stopped'); }, target: { focus(how) { calls.push(how.preventScroll); }, closest: (query) => (query === ':is(.navgoat,.mt-menu)' && field.header ? {} : null), ...field } }));
     return calls;
   };
   assert.deepEqual(press({ name: 'query', header: true }), ['stopped', true]);

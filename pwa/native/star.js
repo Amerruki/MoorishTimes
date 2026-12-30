@@ -139,7 +139,7 @@
 
   var d = document;
   var EN = /^en/i.test(d.documentElement.lang);
-  var place = d.querySelector('#projet .static-section-body');
+  var place = d.querySelector('#projet :is(.static-section-body,.page-section-text)');
   if (!place || d.querySelector('.mt-star')) return;
 
   var css = d.createElement('style');

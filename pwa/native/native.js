@@ -313,7 +313,7 @@
         if (done || spot || w.pageYOffset < 200) return;
         w.removeEventListener('scroll', landed);
         var node = d.elementFromPoint(w.innerWidth / 2, w.innerHeight / 2);
-        node = node && node.closest('.post-text ' + BLOCK.split(',').join(',.post-text '));
+        node = node && node.closest(':is(.post-text,.mt-article-text) ' + BLOCK.split(',').join(',:is(.post-text,.mt-article-text) '));
         if (!node) return;
         spot = d.createRange();
         spot.selectNode(node);
@@ -672,7 +672,7 @@
       if (!article.contains(holder)) return hide();
       var parts = passage(range, article);
       if (parts.some(function (line) { return line.block.classList.contains('mt-tr-text'); })) return hide();
-      if (!parts.length || !parts[0].block.closest('.post-text') || parts[0].block.closest('.references')) return hide();
+      if (!parts.length || !parts[0].block.closest(':is(.post-text,.mt-article-text)') || parts[0].block.closest('.references')) return hide();
       var text = plain(parts.map(function (line) { return line.text.slice(line.from, line.to); }).join(' '));
       if (text.length < 12 || text.length > 1200) return hide();
       var link = directive(parts, article);
@@ -753,10 +753,10 @@
   // ── A finished chapter sends one glint across the star in the header ──
   // Finished means read: a chapter crossed in under eight seconds was only passed over.
   function glint() {
-    var DWELL = 8000, texts = article.querySelectorAll('.post-text:not(.references)');
-    var heads = article.querySelectorAll('.post-text:not(.references) h2');
+    var DWELL = 8000, texts = article.querySelectorAll(':is(.post-text,.mt-article-text):not(.references)');
+    var heads = article.querySelectorAll(':is(.post-text,.mt-article-text):not(.references) h2');
     // The chapters MoorishArticle.js counts: older articles have theirs one level down.
-    if (heads.length < 2) heads = article.querySelectorAll('.post-text:not(.references) h3');
+    if (heads.length < 2) heads = article.querySelectorAll(':is(.post-text,.mt-article-text):not(.references) h3');
     heads = [].filter.call(heads, function (head) { return head.textContent.trim(); });
     if (heads.length < 2) return;
     var done = {}, now = -1, since = 0, waiting = 0;
@@ -765,7 +765,7 @@
     function shine() {
       if (still() || d.visibilityState !== 'visible') return;
       // Asked for each time: beside a chapter's name the header swaps the logo for the short one.
-      var seen = [].filter.call(d.querySelectorAll('.nav-logo-link .logo-text,.nav-logo-link [data-glint]'), function (star) { return star.offsetParent && star.complete && star.naturalWidth && +getComputedStyle(star).opacity > 0.1; });
+      var seen = [].filter.call(d.querySelectorAll(':is(.nav-logo-link,.menu-logo) .logo-text,:is(.nav-logo-link,.menu-logo) [data-glint]'), function (star) { return star.offsetParent && star.complete && star.naturalWidth && +getComputedStyle(star).opacity > 0.1; });
       if (!seen.length) return;
       // A picture used as a mask is asked for again, this time as shared: the light waits for it.
       Promise.all(seen.map(function (star) {
@@ -833,7 +833,7 @@
     d.body.appendChild(card);
 
     function target(e) {
-      var link = e.target.closest && e.target.closest('.post-text a[href]');
+      var link = e.target.closest && e.target.closest(':is(.post-text,.mt-article-text) a[href]');
       if (!link || !article.contains(link) || link.origin !== location.origin) return null;
       var piece = PIECE.exec(link.pathname);
       return piece && link.pathname !== location.pathname ? { link: link, piece: piece } : null;
@@ -957,7 +957,7 @@
     // The header gets its own, and the blur is drawn live behind it.
     style('html.mt-reveal::view-transition-group(*){animation:none}' +
       'html.mt-reveal::view-transition-old(*),html.mt-reveal::view-transition-new(*){animation:none;mix-blend-mode:normal}' +
-      'html.mt-reveal .navgoat{view-transition-name:mt-nav!important}' +
+      'html.mt-reveal :is(.navgoat,.mt-menu){view-transition-name:mt-nav!important}' +
       'html.mt-reveal::view-transition-group(mt-nav){z-index:1;-webkit-backdrop-filter:var(--mt-nav-blur,none);backdrop-filter:var(--mt-nav-blur,none)}' +
       // The reading line and its chapter cuts lie over the header.
       'html.mt-reveal .progress-bar{view-transition-name:mt-line!important}html.mt-reveal .mt-cuts{view-transition-name:mt-cuts!important}' +
@@ -1026,7 +1026,7 @@
       var y = box.width ? box.top + box.height / 2 : 0;
       var far = Math.hypot(Math.max(x, w.innerWidth - x), Math.max(y, w.innerHeight - y));
       var was = root.getAttribute('data-theme'), same = false, move;
-      var bar = d.querySelector('.navgoat'), look = bar && getComputedStyle(bar);
+      var bar = d.querySelector(':is(.navgoat,.mt-menu)'), look = bar && getComputedStyle(bar);
       if (look) root.style.setProperty('--mt-nav-blur', look.backdropFilter || look.webkitBackdropFilter || 'none');
       root.classList.add('mt-reveal');
       try {
@@ -1064,7 +1064,7 @@
   function keys() {
     var KEY = 'mt-keys', off = read(KEY) === 'off', box = null;
 
-    function search() { return d.querySelector('.nav-tools .search-form-input') || d.querySelector('input[type=search]'); }
+    function search() { return d.querySelector(':is(.nav-tools,.menu-tools) :is(.search-form-input,.menu-search-field)') || d.querySelector('input[type=search]'); }
     function seenBox(node) { return !!node && node.getClientRects().length > 0; }
     function theme() { return d.querySelector('.theme-button'); }
     function save() { return d.querySelector('[data-mt-save]'); }
@@ -1195,7 +1195,7 @@
 
   // ── The printed piece: masthead, cover, author, address, copyright ──
   function sheet() {
-    var PICTURES = '.post-text img,.mt-gallery img,.news-lead-image';
+    var PICTURES = ':is(.post-text,.mt-article-text) img,.mt-gallery img,:is(.news-lead-image,.news-cover-picture)';
     var added = [], ready = false, waiting = false;
     var logo = new Image(), cover = null;
 
@@ -1213,7 +1213,7 @@
       if (d.fonts && d.fonts.load) ['400', '600'].forEach(function (weight) { d.fonts.load(weight + ' 12px "MT News"').catch(function () {}); });
       logo.src = '/pwa/native/logo.svg';
       logo.alt = 'The Moorish Times';
-      var hero = d.querySelector('.hero-image.article-photo');
+      var hero = d.querySelector(':is(.hero-image,.cover-picture).article-photo');
       var url = hero && /url\((["']?)(.+?)\1\)/.exec(w.getComputedStyle(hero).backgroundImage);
       if (!url) return;
       cover = new Image();
@@ -1229,10 +1229,10 @@
     function dress() {
       if (added.length) return;
       var title = pageTitle();
-      var author = d.querySelector('.hero-byline-row a:not(.w-condition-invisible) .post-hero-author');
+      var author = d.querySelector(':is(.hero-byline-row,.article-byline) a:not(.w-condition-invisible) :is(.post-hero-author,.article-author)');
       var address = location.host + location.pathname;
       var year = new Date().getFullYear();
-      var intro = d.querySelector('.hero-intro') || d.querySelector('.news-intro');
+      var intro = d.querySelector(':is(.hero-intro,.cover-text)') || d.querySelector('.news-intro');
 
       var head = el('div', 'mt-print-head');
       if (here(logo)) head.appendChild(logo);
@@ -1240,10 +1240,10 @@
       head.appendChild(el('span', '', location.host));
       if (intro) {
         add(head, intro, intro.firstChild);
-        var labels = [].map.call(d.querySelectorAll('.hero-meta-row > a, .hero-meta-row > .article-date'), function (a) { return a.offsetWidth ? clean(a.textContent) : ''; })
+        var labels = [].map.call(d.querySelectorAll(':is(.hero-meta-row,.article-details) > a, :is(.hero-meta-row,.article-details) > .article-date'), function (a) { return a.offsetWidth ? clean(a.textContent) : ''; })
           .filter(function (text, i, all) { return text && all.indexOf(text) === i; });
         if (labels.length) add(el('div', 'mt-print-section', labels.join(AR ? '، ' : ', ')), intro, head.nextSibling);
-        var date = d.querySelector('.hero-byline-row .article-date');
+        var date = d.querySelector(':is(.hero-byline-row,.article-byline) .article-date');
         if (author || date) {
           var byline = el('div', 'mt-print-byline', author ? (AR ? 'بقلم ' : EN ? 'By ' : 'Par ') + clean(author.textContent) : '');
           if (date) byline.appendChild(el('span', '', (author ? (AR ? '،\u200f ' : ', ') : '') + (/\d{1,2}(?:\/\d{1,2}\/| [\u0621-\u064a]+ )\d{4}/.exec(date.textContent) || [''])[0]));
@@ -1281,7 +1281,7 @@
         var box = img.closest('figure') || img;
         if (!here(img)) box.classList.add('mt-print-skip');
         // One landscape picture in three runs across the page, the others sit in their column.
-        else if (img.closest('.post-text') && !img.closest('.mt-wrap') && img.naturalWidth > img.naturalHeight * 1.15 && landscapes++ % 3 === 0) box.classList.add('mt-print-wide');
+        else if (img.closest(':is(.post-text,.mt-article-text)') && !img.closest('.mt-wrap') && img.naturalWidth > img.naturalHeight * 1.15 && landscapes++ % 3 === 0) box.classList.add('mt-print-wide');
       });
     }
     function undress() {
@@ -1398,7 +1398,7 @@
         }
       }).catch(function () { /* the browser refused the window: the page is unchanged */ });
     }
-    [].forEach.call(article.querySelectorAll('.post-text figure'), function (figure) {
+    [].forEach.call(article.querySelectorAll(':is(.post-text,.mt-article-text) figure'), function (figure) {
       var img = figure.querySelector('img');
       if (!img) return;
       var go = el('button', 'mt-aside');
@@ -1517,7 +1517,7 @@
   function steady() {
     d.addEventListener('mousedown', function (e) {
       var field = e.target;
-      if (e.button || field.name !== 'query' || field === d.activeElement || !field.closest('.navgoat')) return;
+      if (e.button || field.name !== 'query' || field === d.activeElement || !field.closest(':is(.navgoat,.mt-menu)')) return;
       e.preventDefault();
       field.focus({ preventScroll: true });
     });
@@ -1535,8 +1535,8 @@
 
   // ── The phone menu keeps the page still behind it, and its last line above the keyboard ──
   function menu() {
-    var sheet = d.querySelector('.navgoat .nav-menu'), view = w.visualViewport;
-    style('@media(max-width:991px){html:has(.navgoat .nav-menu.w--open){overflow:hidden}.navgoat .nav-menu{overscroll-behavior:contain}.mt-tight .navgoat :is(.menu-button,.nav-tools){visibility:hidden}}');
+    var sheet = d.querySelector(':is(.navgoat,.mt-menu) :is(.nav-menu,.menu-body)'), view = w.visualViewport;
+    style('@media(max-width:991px){html:has(:is(.navgoat,.mt-menu) :is(.nav-menu,.menu-body).w--open){overflow:hidden}:is(.navgoat,.mt-menu) :is(.nav-menu,.menu-body){overscroll-behavior:contain}.mt-tight :is(.navgoat,.mt-menu) :is(.menu-button,:is(.nav-tools,.menu-tools)){visibility:hidden}}');
     function fit() {
       var hidden = Math.round(w.innerHeight - view.height * view.scale);
       var typing = hidden > 120 && sheet.contains(d.activeElement);
@@ -1666,7 +1666,7 @@
 
     var french = d.querySelector('a.language-button[hreflang="fr"]');
     var name = french && PIECE.exec(french.pathname);
-    var texts = [].filter.call(article.querySelectorAll('.post-text:not(.references)'), function (node) { return node.offsetParent && node.textContent.trim(); });
+    var texts = [].filter.call(article.querySelectorAll(':is(.post-text,.mt-article-text):not(.references)'), function (node) { return node.offsetParent && node.textContent.trim(); });
     var last = texts[texts.length - 1];
     if (!last) return;
     style('.mt-seal{clear:both;display:block;width:84px;height:84px;margin:44px auto 36px}.mt-seal svg{display:block;width:100%;height:100%}' +
@@ -1703,7 +1703,7 @@
     ['facing', function () { return article && (media('(horizontal-viewport-segments: 1)') || media('(horizontal-viewport-segments: 2)')); }, facing],
     ['back', function () { return article && 'CloseWatcher' in w; }, back],
     ['steady', onApplePhone, steady],
-    ['menu', function () { return w.visualViewport && media('(pointer: coarse)') && d.querySelector('.navgoat .nav-menu'); }, menu],
+    ['menu', function () { return w.visualViewport && media('(pointer: coarse)') && d.querySelector(':is(.navgoat,.mt-menu) :is(.nav-menu,.menu-body)'); }, menu],
     // The search the box asks knows French and English only: in Arabic, Enter opens the search page.
     ['find', function () { return !AR && 'fetch' in w && 'closest' in root && d.querySelector('input[name="query"]'); }, find],
     ['seal', function () { return article && /articles/.test(here[2]) && 'imul' in Math; }, seal],

@@ -8,7 +8,7 @@
  * article-relative math, which IX2 cannot express.
  *
  * Progress = (viewport bottom - article top) / article span, where the
- * span runs from the first to the last visible .post-text section
+ * span runs from the first to the last visible :is(.post-text,.mt-article-text) section
  * (references included). Done = the end of the piece enters the viewport.
  *
  * Anatomy contract: figure.progress-bar — fixed top strip, width:100%,
@@ -33,7 +33,7 @@
 
   function frame() {
     ticking = false;
-    var sections = document.querySelectorAll('.post-text');
+    var sections = document.querySelectorAll(':is(.post-text,.mt-article-text)');
     var first = null, last = null, i, el;
     for (i = 0; i < sections.length; i++) {
       el = sections[i];

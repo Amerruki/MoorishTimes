@@ -40,7 +40,7 @@
   var root = doc.documentElement;
   var article = doc.querySelector('article.page-content');
   if (!article) return;
-  var texts = article.querySelectorAll('.post-text:not(.references)');
+  var texts = article.querySelectorAll(':is(.post-text,.mt-article-text):not(.references)');
   if (!texts.length) return;
 
   var base = ((doc.currentScript || {}).src || '').split('scripts/')[0];
@@ -110,7 +110,7 @@
   }
 
   function quoteSources() {
-    each(article.querySelectorAll('.post-text:not(.references) blockquote'), function (quote) {
+    each(article.querySelectorAll(':is(.post-text,.mt-article-text):not(.references) blockquote'), function (quote) {
       var last = quote.lastElementChild;
       if (last && last.tagName === 'P' && last !== quote.firstElementChild) {
         if (readsAsSource(last.textContent, last.previousElementSibling.textContent)) last.className += ' mt-quote-source';
@@ -149,7 +149,7 @@
   }
 
   function credits() {
-    each(article.querySelectorAll('.post-text figcaption'), function (caption) {
+    each(article.querySelectorAll(':is(.post-text,.mt-article-text) figcaption'), function (caption) {
       if (caption.children.length) return;
       var parts = CREDIT.exec(caption.textContent.trim());
       if (!parts) return;
@@ -159,7 +159,7 @@
   }
 
   function shapes() {
-    each(article.querySelectorAll('.post-text figure.w-richtext-figure-type-image img'), function (img) {
+    each(article.querySelectorAll(':is(.post-text,.mt-article-text) figure.w-richtext-figure-type-image img'), function (img) {
       var figure = img.closest('figure');
       function mark() {
         if (!img.naturalWidth) return;
@@ -176,7 +176,7 @@
   }
 
   function foldSources() {
-    var list = article.querySelector('.post-text.references');
+    var list = article.querySelector(':is(.post-text,.mt-article-text).references');
     if (!list || !list.textContent.trim()) return;
     var label = article.querySelector('.references-label, .block-heading.sources');
     var count = list.querySelectorAll('li').length;
@@ -192,6 +192,7 @@
        class while closed, the references no longer count in the reading progress. */
     function refit() {
       list.classList.toggle('post-text', box.open);
+      list.classList.toggle('mt-article-text', box.open);
       window.dispatchEvent(new Event('resize'));
     }
     box.addEventListener('toggle', refit);
@@ -200,17 +201,17 @@
     window.addEventListener('beforeprint', function () {
       if (box.open) return;
       openedToPrint = box.open = true;
-      list.classList.add('post-text');
+      list.classList.add('post-text', 'mt-article-text');
     });
     window.addEventListener('afterprint', function () {
       if (openedToPrint) box.open = openedToPrint = false;
     });
-    list.classList.remove('post-text');
+    list.classList.remove('post-text', 'mt-article-text');
   }
 
   function findChapters() {
-    var heads = article.querySelectorAll('.post-text:not(.references) h2');
-    if (heads.length < 2) heads = article.querySelectorAll('.post-text:not(.references) h3');
+    var heads = article.querySelectorAll(':is(.post-text,.mt-article-text):not(.references) h2');
+    if (heads.length < 2) heads = article.querySelectorAll(':is(.post-text,.mt-article-text):not(.references) h3');
     var found = [];
     each(heads, function (head) {
       if (head.textContent.trim()) found.push({ head: head, title: head.textContent.trim(), words: 0 });
@@ -251,7 +252,7 @@
   }
 
   function mark(nav) {
-    var pack = nav.querySelector('.nav-logo-link .logo-pack');
+    var pack = nav.querySelector(':is(.nav-logo-link,.menu-logo) .logo-pack');
     if (!pack || !base) return;
     var logo = el('img', 'mt-mark');
     logo.alt = '';
@@ -262,7 +263,7 @@
 
   function chapterBar(chapters) {
     var bar = doc.querySelector('.progress-bar');
-    var nav = doc.querySelector('.nav-container');
+    var nav = doc.querySelector(':is(.nav-container,.menu-container)');
     if (!bar || !nav) return;
 
     var cuts = el('div', 'mt-cuts');
@@ -308,7 +309,7 @@
 
     function lastText() {
       var last = null;
-      each(article.querySelectorAll('.post-text'), function (text) {
+      each(article.querySelectorAll(':is(.post-text,.mt-article-text)'), function (text) {
         if (text.offsetParent !== null) last = text;
       });
       return last;
@@ -359,7 +360,7 @@
 
   /* The dot before the revision date takes the only ::before its element has */
   function revisionDate() {
-    var date = doc.querySelector('.hero-byline-row .updated-date:not(.w-dyn-bind-empty)');
+    var date = doc.querySelector(':is(.hero-byline-row,.article-byline) .updated-date:not(.w-dyn-bind-empty)');
     if (!date) return;
     var label = el('span', 'mt-revised', date.textContent);
     label.setAttribute('data-label', L.updated);
@@ -400,9 +401,9 @@
   function citation() {
     var title = doc.querySelector('h1');
     var after = article.querySelector('.mt-sources');
-    var tags = article.querySelector('.post-tags');
+    var tags = article.querySelector(':is(.post-tags,.article-tags)');
     if (!title || !title.textContent.trim() || (!after && !tags)) return;
-    var author = [].filter.call(doc.querySelectorAll('.hero-byline-row .post-hero-author a'), function (one) {
+    var author = [].filter.call(doc.querySelectorAll(':is(.hero-byline-row,.article-byline) :is(.post-hero-author,.article-author) a'), function (one) {
       return one.textContent.trim() && !one.closest('.w-condition-invisible');
     })[0];
     var date = doc.querySelector('meta[property="article:published_time"]');
@@ -422,7 +423,7 @@
   /* One quiet line of plain links after the text. The page brings the WhatsApp link;
      the others need no more than an address, so no outside script loads for them. */
   function shareRow() {
-    var row = article.querySelector('.social-share-buttons');
+    var row = article.querySelector(':is(.social-share-buttons,.share-buttons)');
     if (!row) return;
     var url = pageAddress();
     var title = doc.querySelector('h1');
