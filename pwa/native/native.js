@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.7.0 — uses what each browser and system offers.
+ * MoorishNative v1.7.1 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -18,7 +18,7 @@
   var PIECE = /^(\/(?:en|ar))?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.7.0', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.7.1', on: [], off: [], broken: {} };
 
   var T = AR ? {
     share: 'شارك هذا المقتطف', copied: 'تم النسخ', keep: 'حفظ', kept: 'حُفظ في محفوظاتك', drop: 'إزالة', full: 'تعذّر الحفظ هنا', by: 'The Moorish Times',
@@ -1368,58 +1368,6 @@
     style('.mt-print-note{' + SURFACE + 'position:fixed;z-index:950;left:50%;bottom:32px;transform:translateX(-50%);padding:12px 18px;border-radius:3px;font-size:15px;line-height:1.3}@media print{.mt-print-note{display:none}}');
   }
 
-  // ── The text follows the size chosen in the phone's or the browser's settings ──
-  // The page is set in pixels, so each reading size is multiplied by the reader's own ratio.
-  function textRatio() {
-    var probe = el('div');
-    probe.style.cssText = 'position:absolute;visibility:hidden;font-size:medium;width:calc(1000px*env(preferred-text-scale,1))';
-    d.body.appendChild(probe);
-    var ratio = parseFloat(getComputedStyle(probe).fontSize) / 16 * (probe.offsetWidth / 1000 || 1);
-    // 17 px is the iPhone's and the iPad's own body size before anyone changes it.
-    if (navigator.maxTouchPoints > 1 && w.CSS && CSS.supports('font', '-apple-system-body')) {
-      probe.style.font = '-apple-system-body';
-      ratio = parseFloat(getComputedStyle(probe).fontSize) / 17;
-    }
-    probe.remove();
-    return Math.min(2, Math.max(0.85, ratio || 1));
-  }
-  function textSize() {
-    var SIZED = [
-      '.post-text:not(.references) p:not(.mt-quote-source)', '.post-text li', '.post-text h2', '.post-text h3', '.post-text h4',
-      '.post-text blockquote', '.post-text figcaption', '.post-text .mt-quote-source', '.references li', '.headline-paragraph.standfirst',
-      '.mt-contents li b', '.mt-contents li span', '.mt-app-line', '.passage-first', '.passage-rest'
-    ];
-    var sheet = el('style');
-    sheet.media = 'screen';
-    d.head.appendChild(sheet);
-    var width = 0, applied = 1, later = 0;
-    function fit(again) {
-      var ratio = textRatio();
-      if (again !== true && w.innerWidth === width && ratio === applied) return;
-      width = w.innerWidth;
-      applied = ratio;
-      sheet.textContent = '';
-      if (Math.abs(ratio - 1) < 0.03) return;
-      sheet.textContent = SIZED.map(function (selector) {
-        var node = article.querySelector(selector) || d.querySelector(selector);
-        if (!node) return '';
-        var now = getComputedStyle(node);
-        var size = parseFloat(now.fontSize), line = parseFloat(now.lineHeight) || size * 1.5;
-        return selector + '{font-size:' + (size * ratio).toFixed(2) + 'px!important;line-height:' + (line * ratio).toFixed(2) + 'px!important}';
-      }).join('') + (ratio > 1.25 ? '.post-text p,.post-text li{text-align:start!important;hyphens:auto}' : '');
-    }
-    fit();
-    w.addEventListener('resize', fit);
-    // The contents list, the quote sources and the lines at the end are added by other scripts.
-    if (applied !== 1 && 'MutationObserver' in w) {
-      new MutationObserver(function () {
-        clearTimeout(later);
-        later = setTimeout(fit, 120, true);
-      }).observe(article, { childList: true, subtree: true });
-    }
-    d.addEventListener('visibilitychange', function () { if (d.visibilityState === 'visible') fit(); });
-  }
-
   // ── A map or a photo stays in its own window beside the text ──
   function aside() {
     var pip = w.documentPictureInPicture;
@@ -1748,7 +1696,6 @@
     ['reveal', function () { return 'animate' in root && ('startViewTransition' in d || (onApplePhone() && !navigator.standalone)); }, reveal],
     ['keys', function () { return media('(hover: hover) and (pointer: fine)') && 'HTMLDialogElement' in w; }, keys],
     ['sheet', function () { return article && 'onbeforeprint' in w; }, sheet],
-    ['textSize', function () { return article && w.CSS && CSS.supports; }, textSize],
     ['hold', function () { return article && 'ResizeObserver' in w && asked(); }, function () { hold(asked()); }],
     ['aside', function () { return article && 'documentPictureInPicture' in w && media('(hover: hover) and (min-width: 992px)'); }, aside],
     ['ahead', function () { return w.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'); }, ahead],
