@@ -1675,7 +1675,7 @@
     box.setAttribute('aria-hidden', 'true');
     box.innerHTML = '<svg viewBox="-101 -101 202 202" focusable="false" stroke="#151515" stroke-width="1.1" stroke-linejoin="round">' +
       shapes(name ? name[3] : here[3]).map(function (one) { return '<polygon points="' + one[1] + '" fill="' + one[0] + '"/>'; }).join('') + '</svg>';
-    var after = article.querySelector('.mt-sources:not(.mt-cite)') || article.querySelector('.references-label');
+    var after = article.querySelector('.mt-sources:not(.mt-cite)') || article.querySelector('.references-label, .block-heading.sources');
     if (after) after.parentNode.insertBefore(box, after);
     else last.parentNode.insertBefore(box, last.nextSibling);
   }

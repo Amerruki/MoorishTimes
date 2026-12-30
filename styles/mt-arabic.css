@@ -52,7 +52,7 @@ html[lang="ar"] .updated-date::before { content: "تم التحديث في "; }
 html[lang="ar"] .hero-byline-row.article-photo > .updated-date:not(:has(.mt-revised))::before { content: "· تم التحديث في " !important; }
 html[lang="ar"] [data-mt="archive-date"]::before { content: "نُشر في "; }
 html[lang="ar"] [data-mt="archive-note"]:empty::before { content: "النسخة الأصلية. اقرأ النسخة الحالية:\00a0"; }
-html[lang="ar"] [data-mt="references-label"]:empty::before { content: "مصادر:"; }
+html[lang="ar"] [data-mt="references-label"]:empty::before { content: "مصادر"; }
 html[lang="ar"] [data-mt="revised-label"]:empty::before { content: "تم التحديث في\00a0"; }
 html[lang="ar"] [data-mt="view-original"]:empty::before { content: "عرض النسخة الأصلية"; }
 
@@ -100,7 +100,13 @@ html[lang="ar"] .navgoat :is(.w-dropdown, .nav-categories),
 html[lang="ar"] .nav-tools .nav-search .search-form-input { text-align: left; }
 
 /* Arrows point the way the text runs. */
-html[lang="ar"] .home-head-more::after { display: inline-block; transform: scaleX(-1); }
+html[lang="ar"] .block-heading-more::after { display: inline-block; transform: scaleX(-1); }
+
+/* Labels: Arabic has no capitals and reads smaller, so its labels are larger and not spaced out. */
+html[lang="ar"] .block-heading-title { font-size: 18px; letter-spacing: 0; }
+html[lang="ar"] .block-heading-more { font-size: 15px; letter-spacing: 0; }
+html[lang="ar"] [data-wf--posts-v1--variant="news-row"] .post-category { font-size: 13px; letter-spacing: 0; }
+html[lang="ar"] [data-wf--posts-v1--variant="news-lead"] .post-category { font-size: 14px; letter-spacing: 0; }
 html[lang="ar"] :is(.w-pagination-next-icon, .w-pagination-previous-icon) { transform: translateY(1px) scaleX(-1); }
 
 /* --- News list: its titles are set to the left --- */
