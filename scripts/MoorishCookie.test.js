@@ -22,7 +22,7 @@ function part(extra) {
 
 function visit({ cookie = "", starts = false, tag = true, asked = false } = {}) {
   const jar = new Map(cookie ? [cookie.split("=")] : []);
-  const parts = { banner: part(), allow: part(), deny: part(), close: part(), visits: part({ firstElementChild: part() }), profile: part({ firstElementChild: part() }) };
+  const parts = { banner: part(), allow: part(), deny: part(), dismiss: part(), close: part(), visits: part({ firstElementChild: part() }), profile: part({ firstElementChild: part() }) };
   parts.panel = part({ open: false, showModal() { this.open = true; }, close() { this.open = false; } });
   const link = part();
   const role = (selector) => (/mtcc="(\w+)"/.exec(selector) || [])[1];
@@ -65,6 +65,17 @@ test("an unanswered banner leaves, keeps no choice, and asks again only on the n
   assert.ok(!page.jar.has("moorishcookie"));
   const next = visit({ asked: true });
   assert.equal(next.woken.scroll, undefined);
+});
+
+test("the cross gives no yes and keeps the question away", () => {
+  const page = visit();
+  page.after(8000);
+  page.parts.dismiss.click();
+  page.after(450);
+  assert.equal(page.parts.banner.style.display, "none");
+  assert.ok(!page.jar.has("moorishcookie"));
+  assert.equal(page.consent(), undefined);
+  assert.equal(visit({ cookie: "mtcc-asked=1" }).woken.scroll, undefined);
 });
 
 test("a tab nobody is looking at keeps its question", () => {
