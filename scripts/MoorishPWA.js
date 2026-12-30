@@ -1,4 +1,4 @@
-// MoorishPWA v3.3.4: alerts, resume reading, and the installed site's own controls.
+// MoorishPWA v3.4.0: alerts, resume reading, and the installed site's own controls.
 //
 //   Every browser    one line at the top of an article left halfway takes the
 //                    reader back to it. The place stays on the device.
@@ -64,7 +64,7 @@
         later: 'اقرأ لاحقًا', keep: 'حفظ', keeping: 'لحظة…', kept: 'محفوظ، ويُقرأ دون اتصال', keptOnly: 'محفوظ', remove: 'إزالة', removed: 'أُزيل', passages: 'مقتطفاتي',
         whole: 'احفظ هذه المقالات للقراءة دون اتصال', wholeOn: 'المقالات محفوظة، وتُقرأ دون اتصال', coming: 'جارٍ التنزيل…', cancel: 'إلغاء',
         stopped: 'توقفت عند «\u00a0', stoppedEnd: '\u00a0»', stoppedPlain: 'كنت قد بدأت قراءة هذا المقال', resume: 'متابعة القراءة',
-        install: 'تثبيت The Moorish Times', dock: 'على جهاز Mac: ملف \u203a إضافة إلى Dock', back: 'رجوع', saved: 'محفوظاتي', close: 'إغلاق',
+        install: 'تثبيت The Moorish Times', dock: 'على جهاز Mac: ملف \u203a إضافة إلى Dock', saved: 'محفوظاتي', close: 'إغلاق',
         empty: 'لا محفوظات بعد. اختر «\u00a0اقرأ لاحقًا\u00a0» في نهاية المقال لتجده هنا.',
         offline: 'يُقرأ دون اتصال',
       }
@@ -79,7 +79,7 @@
         later: 'Read later', keep: 'Save', keeping: 'Saving\u2026', kept: 'Saved, readable offline', keptOnly: 'Saved', remove: 'Remove', removed: 'Removed', passages: 'My passages',
         whole: 'Keep these articles for offline', wholeOn: 'Articles saved, readable offline', coming: 'Downloading\u2026', cancel: 'Cancel',
         stopped: 'You stopped at \u201c', stoppedEnd: '\u201d', stoppedPlain: 'You left this article halfway', resume: 'Resume',
-        install: 'Install The Moorish Times', dock: 'On your Mac: File \u203a Add to Dock', back: 'Back', saved: 'My bookmarks', alerts: 'Alerts', close: 'Close',
+        install: 'Install The Moorish Times', dock: 'On your Mac: File \u203a Add to Dock', saved: 'My bookmarks', alerts: 'Alerts', close: 'Close',
         all: 'Everything', articles: 'Articles', news: 'News', featured: 'Front page',
         topics: { 'art-hist': 'History', 'art-cult': 'Culture', 'art-pol': 'Politics', pol: 'Politics', eco: 'Economy', sport: 'Sport', actu: 'News wire' },
         empty: 'No bookmarks yet. Choose \u201cRead later\u201d at the end of a piece to keep it here.',
@@ -95,7 +95,7 @@
         later: 'Lire plus tard', keep: 'Garder', keeping: 'Un instant\u2026', kept: 'Gard\u00e9, lisible hors ligne', keptOnly: 'Gard\u00e9', remove: 'Retirer', removed: 'Retir\u00e9', passages: 'Mes passages',
         whole: 'Garder ces articles hors ligne', wholeOn: 'Articles gard\u00e9s, lisibles hors ligne', coming: 'T\u00e9l\u00e9chargement\u2026', cancel: 'Annuler',
         stopped: 'Vous en \u00e9tiez \u00e0 \u00ab\u00a0', stoppedEnd: '\u00a0\u00bb', stoppedPlain: 'Vous aviez commenc\u00e9 cet article', resume: 'Reprendre',
-        install: 'Installer The Moorish Times', dock: 'Sur votre Mac: Fichier \u203a Ajouter au Dock', back: 'Retour', saved: 'Mes signets', alerts: 'Alertes', close: 'Fermer',
+        install: 'Installer The Moorish Times', dock: 'Sur votre Mac: Fichier \u203a Ajouter au Dock', saved: 'Mes signets', alerts: 'Alertes', close: 'Fermer',
         all: 'Tout', articles: 'Articles', news: 'Actualit\u00e9s', featured: '\u00c0 la une',
         topics: { 'art-hist': 'Histoire', 'art-cult': 'Culture', 'art-pol': 'Politique', pol: 'Politique', eco: '\u00c9conomie', sport: 'Sport', actu: 'Actualit\u00e9' },
         empty: 'Aucun signet. Choisissez \u00ab\u00a0Lire plus tard\u00a0\u00bb \u00e0 la fin d\u2019un article pour le retrouver ici.',
@@ -147,13 +147,6 @@
     'footer .mt-app-row{font-size:13px}' +
     'footer .mt-app-note{margin:0;min-height:44px;display:flex;align-items:center;color:#bdb6ab;font:400 13px/20px var(--_tokens---font-reading,sans-serif)}' +
     '@media (max-width:991px){footer .mt-app-rows{display:none}}' +
-    '.mt-app-back{position:absolute;z-index:2001;left:calc(50px + env(safe-area-inset-left,0px));bottom:0;width:44px;height:60px;border:0;background:none;padding:0;color:#fff;cursor:pointer}' +
-    '.mt-app-back.mt-dark{color:#151515}.mt-app-back svg{display:block;width:22px;height:22px;margin:auto}' +
-    '.navgoat:has(.menu-button.w--open)>.mt-app-back{display:none}' +
-    '.mt-app-back:focus-visible{outline:2px solid var(--pacha-blue,#1d7bbc);outline-offset:-6px}' +
-    '@media (max-width:991px){.mt-in-chapter .navgoat:has(>.mt-app-back) .nav-logo-link{visibility:hidden}}' +
-    '@media (min-width:768px){.mt-app-back{left:calc(60px + env(safe-area-inset-left,0px));height:80px}}' +
-    '@media (min-width:992px){.mt-app-back{left:calc(8px + env(safe-area-inset-left,0px))}.navgoat:has(>.mt-app-back) .nav-logo-link{margin-left:32px}}' +
     '#mt-app-panel{box-sizing:border-box;width:min(400px,calc(100vw - 32px));max-height:min(80vh,620px);margin:auto;padding:0;overflow:auto;' +
     ' background:#201f1d;color:#ebe5db;border:1px solid #3b3936;border-radius:10px;font:400 14px/20px var(--_tokens---font-reading,sans-serif)}' +
     '#mt-app-panel::backdrop{background:rgba(0,0,0,.6)}' +
@@ -173,14 +166,6 @@
     '#mt-app-panel .mt-passage{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;padding-left:12px;border-left:3px solid #f8db5a;font-weight:400}' +
     '#mt-app-panel .mt-passage+small{padding:4px 0 0 15px}' +
     '#mt-app-panel .mt-saved button{min-width:44px;min-height:44px;border:0;background:none;color:#bdb6ab;font:600 13px/20px var(--_tokens---font-reading,sans-serif);cursor:pointer}' +
-    '@media (display-mode:window-controls-overlay){' +
-    '.navgoat{-webkit-app-region:drag;app-region:drag}' +
-    '.navgoat :is(a,button,input,form,.w-nav-menu,.w-nav-button,.w-dropdown-toggle,.w-dropdown-list){-webkit-app-region:no-drag;app-region:no-drag}' +
-    '.navgoat .nav-container{box-sizing:border-box;max-width:none;width:auto;margin-left:max(0px,env(titlebar-area-x,0px) - 20px);' +
-    'margin-right:max(0px,100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,100vw) - 20px)}' +
-    '.navgoat>.mt-app-back{margin-left:max(0px,env(titlebar-area-x,0px) - 20px)}' +
-    '.mt-lightbox.active,dialog[open],[popover]:popover-open,.cookie-banner,#mt-update-toast{-webkit-app-region:no-drag;app-region:no-drag}' +
-    '.mt-lightbox .mt-lightbox__close{top:calc(env(titlebar-area-height,0px) + 12px)}}' +
     '#mt-update-toast{position:fixed;z-index:1001;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom,0px));' +
     ' display:flex;align-items:center;box-sizing:border-box;width:max-content;max-width:calc(100vw - 24px);padding:6px 4px 6px 18px;' +
     ' background:#151515;color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:4px;box-shadow:0 8px 32px rgba(0,0,0,.5);' +
@@ -426,6 +411,7 @@
       }).then(function () {
         alertsDown = false;
         writeStore(LS_ALERTS, prefs);
+        drawnFor = alertState();
         return 'ok';
       });
     }).catch(function () { return 'failed'; });
@@ -578,10 +564,13 @@
     return delBookmark(url);
   }
 
+  var freshenLater = null;
   function laterLine() {
     var line = el('div', 'mt-app-line');
-    var path = location.pathname;
+    var path = location.pathname, shown;
+    function state(bookmark) { return bookmark ? (bookmark.offlineAt ? 'offline' : 'kept') : 'none'; }
     function draw(bookmark, busy) {
+      shown = busy ? 'busy' : state(bookmark);
       clearChildren(line);
       line.classList.toggle('mt-is-on', !!bookmark);
       line.appendChild(bookmarkIcon());
@@ -609,6 +598,9 @@
       draw(bookmark);
       if (bookmark && navigator.onLine !== false) saveOffline(bookmark).then(function (ok) { if (ok) draw(bookmark); });
     });
+    freshenLater = function () {
+      if (shown !== 'busy') getBookmark(path).then(function (bookmark) { if (state(bookmark) !== shown) draw(bookmark); });
+    };
     return line;
   }
 
@@ -986,6 +978,8 @@
 
   // ---- lines at the end of a piece, rows in the menu and the footer -----------
   var lines = null;
+  var drawnFor;
+  function alertState() { return (hasAlerts ? Notification.permission : '') + JSON.stringify(readStore(LS_ALERTS, {})); }
   function renderLines() {
     var comments = PIECE && document.querySelector('article.page-content .comment-section');
     if (!comments || (isIOS && !installed)) return;
@@ -996,6 +990,7 @@
       comments.parentNode.insertBefore(lines, comments);
     }
     clearChildren(lines);
+    drawnFor = alertState();
     if (hasAlerts && Notification.permission !== 'denied') lines.appendChild(alertLine(PIECE[1] === 'articles'));
     if (later) lines.appendChild(laterLine());
   }
@@ -1003,6 +998,12 @@
   /* A choice being made stays on the screen. */
   function redrawLines() {
     if (lines && !lines.querySelector('.mt-chips')) renderLines();
+  }
+
+  /* A page the browser brings back keeps its lines: only what changed meanwhile is written again. */
+  function freshenLines() {
+    if (alertState() !== drawnFor) return redrawLines();
+    if (freshenLater) freshenLater();
   }
 
   /* An alert's own button can keep a piece in a browser where the site is not installed: that
@@ -1051,27 +1052,7 @@
     });
   }
 
-  // ---- the installed site has no browser bar: a way back, and a fresh front page ---
-  function canGoBack() {
-    if (window.navigation && typeof navigation.canGoBack === 'boolean') return navigation.canGoBack;
-    return history.length > 1 && document.referrer.indexOf(location.origin + '/') === 0;
-  }
-  function mountBack() {
-    var nav = document.querySelector('.navgoat');
-    if (!nav || !canGoBack()) return;
-    var back = button('', function () { history.back(); }, 'mt-app-back');
-    back.setAttribute('aria-label', T.back);
-    back.appendChild(svgIcon([['path', { d: 'M14.5 5.5 8 12l6.5 6.5' }]]));
-    function match() {
-      var line = nav.querySelector('.menu-line-top');
-      var parts = line && /(\d+)[^\d]+(\d+)[^\d]+(\d+)/.exec(getComputedStyle(line).backgroundColor);
-      back.classList.toggle('mt-dark', !!parts && +parts[1] + +parts[2] + +parts[3] < 384);
-    }
-    nav.appendChild(back);
-    match();
-    new MutationObserver(function () { setTimeout(match, 60); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] });
-  }
-
+  // ---- the installed site has no browser bar: a fresh front page ---
   var FRONT = /^(?:\/(?:en|ar))?\/?(?:|news|articles|(?:cat|tags|aut)\/[^/]+)$/;
   function renewFront() {
     var STALE_MS = 30 * 60 * 1000;
@@ -1254,10 +1235,9 @@
       navigator.serviceWorker.startMessages();
     }
     window.addEventListener('storage', function (e) { if (e.key === LS_ALERTS) redrawLines(); });
-    window.addEventListener('pageshow', function (e) { if (e.persisted) redrawLines(); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) freshenLines(); });
     if (!installed) return;
     launchAnalytics();
-    mountBack();
     renewFront();
     openShortcut();
     wireUpdateChecks();

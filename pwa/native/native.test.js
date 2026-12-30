@@ -41,7 +41,7 @@ test('a browser with none of it gets only the icon, the name and the closing sta
   assert.deepEqual(Object.keys(status.broken), []);
 });
 
-test('an iPhone gets the opening screen of its exact size, and the clock pill only once installed', () => {
+test('an iPhone gets the opening screen of its exact size, in Safari and once installed', () => {
   const tags = [];
   const element = () => ({ content: '', textContent: '', attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, appendChild() {}, classList: { add() {} } });
   const run = (standalone) => {
@@ -56,8 +56,7 @@ test('an iPhone gets the opening screen of its exact size, and the clock pill on
   const pictures = tags.filter((t) => t.attributes.rel === 'apple-touch-startup-image').map((t) => t.attributes.href);
   assert.deepEqual(pictures, ['/pwa/icons/open-1206x2622.png', '/pwa/icons/open-2622x1206.png']);
   pictures.forEach((href) => assert.ok(fs.existsSync(path.join(__dirname, '..', '..', href)), href));
-  assert.ok(inSafari.on.includes('opening') && !inSafari.on.includes('clock'));
-  assert.ok(run(true).on.includes('clock'));
+  assert.ok(inSafari.on.includes('opening') && run(true).on.includes('opening'));
 });
 
 test('the screen lock is asked for on articles and briefs only', () => {
