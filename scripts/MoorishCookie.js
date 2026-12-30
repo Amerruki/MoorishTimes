@@ -4,7 +4,7 @@
 // The choice is one cookie, `moorishcookie`:
 //   accepted  visit statistics, and age and interests
 //   visits    visit statistics only
-//   refused   neither
+//   no        neither ("refused" when it was given to the banner before v3.0)
 // With no choice yet, <html data-counted> says that the reader is somewhere
 // both may start on without asking first: no banner there. Without that
 // attribute the banner asks, once the reader has begun to read, and an answer
@@ -23,8 +23,9 @@
   var COOKIE_DAYS = 365;
   var ACCEPTED = 'accepted';
   var VISITS = 'visits';
-  var REFUSED = 'refused';
-  var CHOICE = /^(accepted|visits|refused)$/;
+  var REFUSED = 'no';
+  var REFUSED_BEFORE = 'refused';
+  var CHOICE = /^(accepted|visits|no)$/;
   var ANALYTICS_ID = 'G-V4X4EZ9LGQ';
   var ANALYTICS_COOKIE = /^_ga(_|$)/;
   var ASKED_KEY = 'mtcc-asked';
@@ -194,6 +195,7 @@
 
   function stored() {
     var value = getCookie(COOKIE_NAME);
+    if (value === REFUSED_BEFORE) return REFUSED;
     return CHOICE.test(value) ? value : null;
   }
 
