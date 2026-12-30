@@ -72,7 +72,7 @@ function createDocument(lang) {
   }
 
   function queryAll(root, selector) {
-    const parts = String(selector).split(",").map((s) => s.trim()).filter(Boolean);
+    const parts = String(selector).split(/,(?![^(]*\))/).map((s) => s.trim()).filter(Boolean);
     const out = [];
     walk(root, (el) => {
       if (el.nodeType !== 1) return;
