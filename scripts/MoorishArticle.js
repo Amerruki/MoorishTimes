@@ -1,6 +1,9 @@
 /*!
- * MoorishArticle v1.7: contents, chapter bar, quote sources, picture credits,
+ * MoorishArticle v1.8: chapter bar, quote sources, picture credits,
  * folded references, the citation and the share line for the article template.
+ *
+ * v1.8: the contents and the reading time come written in the page, so the text
+ * no longer moves when this script arrives.
  *
  * v1.6: the Arabic edition, with its own number agreement and the chapter cuts
  * counted from the right.
@@ -16,15 +19,13 @@
  * from the same release as this file), and it opens the homepage.
  *
  * v1.2: a picture on its way is held as a wide one, the most common, so it does
- * not grow when it lands. Load the script without defer and outside any script
- * optimizer: the contents are then there before the reader reaches the text.
+ * not grow when it lands.
  *
  * v1.1: « Citer cet article », a second folded line under the sources.
  *
  * Everything is read from the page: chapters are the level 2 headings of the
  * text, or its level 3 headings when it has fewer than two of the former.
- * Under three chapters the contents and the chapter bar stay off. Reading time
- * is the text's word count at 200 words a minute, rounded up.
+ * Under three chapters the chapter bar stays off.
  *
  * The gold bar itself belongs to MoorishProgress. This script lays the chapter
  * cuts over it and names the current chapter beside the logo.
@@ -46,10 +47,10 @@
   var EN = /^en/i.test(root.lang);
   var AR = /^ar/i.test(root.lang);
   var L = AR
-    ? { contents: 'محتويات المقال', chapters: 'الفصول', source: ' مصدر', sources: ' مصادر', plain: 'مصادر', top: 'العودة إلى الأعلى', share: 'شارك', link: 'الرابط', copied: 'تم النسخ', cite: 'اقتبس هذا المقال', copy: 'نسخ', updated: 'تم التحديث في', open: '«\u00A0', close: '\u00A0»' }
+    ? { chapters: 'الفصول', source: ' مصدر', sources: ' مصادر', plain: 'مصادر', top: 'العودة إلى الأعلى', share: 'شارك', link: 'الرابط', copied: 'تم النسخ', cite: 'اقتبس هذا المقال', copy: 'نسخ', updated: 'تم التحديث في', open: '«\u00A0', close: '\u00A0»' }
     : EN
-    ? { contents: 'Contents', chapters: 'Chapters', source: ' source', sources: ' sources', plain: 'Sources', top: 'Top', share: 'Share', link: 'Link', copied: 'Copied', cite: 'Cite this article', copy: 'Copy', updated: 'updated', open: '“', close: '”' }
-    : { contents: 'Sommaire', chapters: 'Chapitres', source: ' source', sources: ' sources', plain: 'Sources', top: 'Haut de page', share: 'Partager', link: 'Lien', copied: 'Copié', cite: 'Citer cet article', copy: 'Copier', updated: 'mis à jour le', open: '«\u00A0', close: '\u00A0»' };
+    ? { chapters: 'Chapters', source: ' source', sources: ' sources', plain: 'Sources', top: 'Top', share: 'Share', link: 'Link', copied: 'Copied', cite: 'Cite this article', copy: 'Copy', updated: 'updated', open: '“', close: '”' }
+    : { chapters: 'Chapitres', source: ' source', sources: ' sources', plain: 'Sources', top: 'Haut de page', share: 'Partager', link: 'Lien', copied: 'Copié', cite: 'Citer cet article', copy: 'Copier', updated: 'mis à jour le', open: '«\u00A0', close: '\u00A0»' };
 
   /* The words can be changed in the Designer: the site's footer holds one empty element
      per word, with the word in data-text, in each language. The list above is what shows when one is missing or empty. */
@@ -57,7 +58,7 @@
     var node = doc.querySelector('[data-mt-word="' + name + '"]');
     return (node && (node.getAttribute('data-text') || '').trim()) || fallback;
   }
-  ['contents', 'chapters', 'top', 'share', 'link', 'copied', 'cite', 'copy', 'updated'].forEach(function (name) {
+  ['chapters', 'top', 'share', 'link', 'copied', 'cite', 'copy', 'updated'].forEach(function (name) {
     L[name] = word(name, L[name]);
   });
   L.source = ' ' + word('source', L.source.trim());
@@ -66,13 +67,6 @@
   // The mark after the Arabic comma keeps a date that follows a Latin name on its own side of it.
   var COMMA = AR ? '،\u200f ' : ', ';
 
-  /* Arabic counts one and two without a figure, 3 to 10 with a plural, and the rest with a singular. */
-  function minutesText(n) {
-    if (!AR) return n + ' min';
-    if (n === 1) return 'دقيقة واحدة';
-    if (n === 2) return 'دقيقتان';
-    return n + (n % 100 >= 3 && n % 100 <= 10 ? ' دقائق' : ' دقيقة');
-  }
   function minutesShort(n) {
     return n + (AR ? ' د' : ' min');
   }
@@ -225,17 +219,13 @@
   }
 
   function countWords(chapters) {
-    var total = 0;
     var current = -1;
     each(texts, function (text) {
       each(text.children, function (block) {
         if (current + 1 < chapters.length && chapters[current + 1].head === block) current++;
-        var n = words(block);
-        total += n;
-        if (current >= 0) chapters[current].words += n;
+        if (current >= 0) chapters[current].words += words(block);
       });
     });
-    return total;
   }
 
   /* The site's own handler for in-page links stops headings flush under the header.
@@ -253,22 +243,11 @@
       link.href = '#' + chapter.head.id;
       link.appendChild(el('b', 'contents-number' + menu, String(i + 1)));
       link.appendChild(el('span', 'contents-title', chapter.title));
-      link.appendChild(el('i', 'contents-minutes' + menu, minutesShort(Math.max(1, Math.round(chapter.words / WORDS_A_MINUTE)))));
+      link.appendChild(el('i', 'contents-minutes' + menu, chapter.minutes || minutesShort(Math.max(1, Math.round(chapter.words / WORDS_A_MINUTE)))));
       item.appendChild(link);
       list.appendChild(item);
     });
     return list;
-  }
-
-  function contents(chapters, minutes) {
-    var box = el('details', 'fold-box contents mt-contents');
-    var line = el('summary', 'fold-line');
-    line.appendChild(el('span', '', L.contents));
-    line.appendChild(el('i', 'fold-count', minutesShort(minutes)));
-    box.appendChild(line);
-    box.appendChild(chapterList(chapters, ''));
-    if (window.matchMedia && matchMedia('(min-width: 992px)').matches) box.open = true;
-    article.insertBefore(box, article.firstChild);
   }
 
   function mark(nav) {
@@ -376,11 +355,6 @@
     window.addEventListener('resize', ask);
     window.addEventListener('load', ask);
     ask();
-  }
-
-  function readingTime(minutes) {
-    var date = doc.querySelector('.hero-byline-row .article-date');
-    if (date) date.appendChild(el('span', 'mt-minutes', minutesText(minutes)));
   }
 
   /* The dot before the revision date takes the only ::before its element has */
@@ -499,12 +473,15 @@
   each(chapters, function (chapter, i) {
     if (!chapter.head.id) chapter.head.id = 'chapitre-' + (i + 1);
   });
-  var minutes = Math.max(1, Math.ceil(countWords(chapters) / WORDS_A_MINUTE));
-  readingTime(minutes);
+  countWords(chapters);
+  var box = article.querySelector('.contents-list');
+  if (box) {
+    box.addEventListener('click', ownJump);
+    each(box.querySelectorAll('.contents-minutes'), function (minutes, i) {
+      if (chapters[i]) chapters[i].minutes = minutes.textContent;
+    });
+  }
   revisionDate();
   dropRepeats();
-  if (chapters.length >= 3) {
-    contents(chapters, minutes);
-    chapterBar(chapters);
-  }
+  if (chapters.length >= 3) chapterBar(chapters);
 })();
