@@ -415,7 +415,7 @@
     return gap;
   }
   function most() { return root.scrollHeight - w.innerHeight; }
-  function chipsOf() { return [].slice.call(d.querySelectorAll('.filter-row:not([data-mt-sample]) .filter-chip')); }
+  function chipsOf() { return [].slice.call(d.querySelectorAll('.filter-row:not([data-mt-sample]):not([data-sent]) .filter-chip')); }
   function listed(row) {
     return [].slice.call(row.parentNode.querySelectorAll('.w-dyn-item[data-mt-tag]'));
   }
