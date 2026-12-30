@@ -28,7 +28,7 @@ The live site loads these files from jsDelivr pinned to a full 40-character comm
 | Arabic edition stylesheet | Arabic pages, page head | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/styles/mt-arabic.css` |
 | Arabic edition dates | Arabic pages, page head, before the other scripts | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishArabic.js` |
 
-On the article template, the gallery and article scripts load with `data-cfasync="false"`, without `defer`, and are preloaded in the page head at the same URLs: move the pin in both places. That way the galleries and the contents are built before the reader gets to them.
+On the article template, the gallery and article scripts load with `data-cfasync="false"`, without `defer`, and are preloaded in the page head at the same URLs: move the pin in both places. That way the galleries are built before the reader gets to them. The contents box and the reading time come written in the page; the article script only follows the reader through them.
 
 Disqus `count.js` is Disqus, not this repo.
 

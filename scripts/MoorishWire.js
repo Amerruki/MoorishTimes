@@ -1,5 +1,6 @@
 /*!
- * MoorishWire v1.1: day headings and tag filters for the news list.
+ * MoorishWire v1.2: day headings and tag filters for the news list.
+ * v1.2: a date already written in words keeps its figures in data-date.
  * v1.1: the Arabic edition.
  * Reads the dates and tags already on the page. Inert without the list.
  */
@@ -34,7 +35,8 @@
     var last = '';
     for (var i = 0; i < items.length; i++) {
       var date = items[i].querySelector('.post-date');
-      var text = date ? label(date.textContent) : '';
+      var figures = date && date.querySelector('[data-date]');
+      var text = date ? label(figures ? figures.getAttribute('data-date') : date.textContent) : '';
       if (!text) return;
       if (text !== last) {
         var head = document.createElement('div');
