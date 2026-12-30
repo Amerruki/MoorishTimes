@@ -19,7 +19,8 @@
 
 html[lang="ar"], html[lang="ar"] body {
   --_tokens---font-reading: "MT Arabic Text", "MT Text", "MT Text A", "MT Text B", "MT Signs", Georgia, serif;
-  --_tokens---font-title: "MT Arabic Title", "MT Arabic Text", "MT Title", "MT Title A", "MT Title B", "MT Text", "MT Signs", Georgia, serif;
+  --_tokens---font-magazine: "MT Arabic Title", "MT Arabic Text", "MT Title", "MT Title A", "MT Title B", "MT Text", "MT Signs", Georgia, serif;
+  --_tokens---font-title: var(--_tokens---font-magazine);
   --_tokens---font-news: "MT Arabic News", "MT Arabic Text", "MT News", "MT News A", "MT News B", "MT Signs", system-ui, sans-serif;
   --_tokens---font-brand: "MT Arabic Label", "MT Label", "MT Label A", "MT Label B", "MT News", "MT Signs", system-ui, sans-serif;
 }
@@ -39,7 +40,8 @@ html[lang="ar"] .post-text:not(.references) .mt-quote-source,
 html[lang="ar"] .post-text:not(.references) .article-aside-text,
 html[lang="ar"] .post-text:not(.references) .article-aside-text :is(p, li) { text-align: start; }
 html[lang="ar"] .post-text.references :is(li, p) { unicode-bidi: plaintext; text-align: start; }
-html[lang="ar"] .post-text.references a[target="_blank"] { padding-right: 0; padding-left: .8em; }
+html[lang="ar"] .references a[target="_blank"] { padding: 0; }
+html[lang="ar"] .references a[target="_blank"]::after { position: static; display: inline-block; margin: 0 .2em; vertical-align: .35em; }
 
 /* Code stays left to right. */
 html[lang="ar"] :is(pre, code, .assistants-url) { direction: ltr; text-align: left; }
