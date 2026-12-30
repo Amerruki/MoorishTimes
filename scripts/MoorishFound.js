@@ -11,6 +11,10 @@
     var node = document.querySelector('[data-mt-word="' + name + '"]');
     return (node && (node.getAttribute('data-text') || '').trim()) || fallback;
   }
+  /* What the page arrives with holds the places until the parts below take them, in one go. */
+  var sent = box.querySelectorAll('[data-sent]');
+  for (var s = 0; s < sent.length; s++) box.removeChild(sent[s]);
+
   var nav = document.querySelector('form.nav-search, form.sheet-form');
 
   function make(tag, cls, text) {
