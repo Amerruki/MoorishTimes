@@ -30,6 +30,8 @@ The live site loads these files from jsDelivr pinned to a full 40-character comm
 
 On the article template, the gallery and article scripts load with `data-cfasync="false"`, without `defer`, and are preloaded in the page head at the same URLs: move the pin in both places. That way the galleries are built before the reader gets to them. The contents box and the reading time come written in the page; the article script only follows the reader through them.
 
+The news list's day headings and filters, the 404 page's search field and the footer's line on the Dock also come written in the page, marked `data-sent`, so nothing appears after the first paint. The script puts its own part in the place of the one that came, in one go. Change the words or the markup on both sides.
+
 Disqus `count.js` is Disqus, not this repo.
 
 The short words the scripts write (Share, Contents, Show comments, See all and so on) can be set on the site: each script first looks for an element with `data-mt-word="<name>"` and uses the word in its `data-text`, in the page's language. The elements stay empty, so the site's own search does not index the words. Without one, or with an empty one, it writes the word in its own file.

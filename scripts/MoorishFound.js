@@ -11,6 +11,13 @@
     var node = document.querySelector('[data-mt-word="' + name + '"]');
     return (node && (node.getAttribute('data-text') || '').trim()) || fallback;
   }
+  /* What the page arrives with holds the places until the parts below take them, in one go. The search
+     field stays: the reader may already be typing in it. */
+  var field = box.querySelector('.found-search[data-sent]');
+  if (field) field.removeAttribute('data-sent');
+  var sent = box.querySelectorAll('[data-sent]');
+  for (var s = 0; s < sent.length; s++) box.removeChild(sent[s]);
+
   var nav = document.querySelector('form.nav-search, form.sheet-form');
 
   function make(tag, cls, text) {
@@ -20,7 +27,7 @@
     return el;
   }
 
-  if (nav) {
+  if (nav && !field) {
     var form = make('form', 'found-search');
     var input = make('input', 'found-input');
     var go = make('button', 'found-button', ar ? '←' : '→');
