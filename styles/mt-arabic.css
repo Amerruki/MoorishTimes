@@ -111,13 +111,6 @@ html[lang="ar"] .post-v1-info-auto > .capitalize { text-align: start; }
 html[lang="ar"] .w-dropdown { text-align: start; }
 html[lang="ar"] :is(.button-icon, .post-tag-text, .post-tag-symbol, .sidebar-tag-text, .sidebar-featured-thumb) { float: right; }
 
-/* The cookie script slides the banner 15px to the left. */
-html[lang="ar"] .cookie-banner { left: 30px; }
-
-@media (max-width: 767px) {
-  html[lang="ar"] .cookie-banner { left: auto; right: 0; margin-right: -15px; margin-left: 0; }
-}
-
 /* --- Article header (mt-article.css): each part carries its dot on the right --- */
 
 html[lang="ar"] :is(.hero-meta-row, .hero-byline-row).article-photo {
