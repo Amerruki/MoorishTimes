@@ -92,7 +92,7 @@ test("a tab nobody is looking at keeps its question", () => {
 });
 
 test("where both start on, or once a choice is made, there is no banner", () => {
-  for (const reader of [{ starts: true }, { cookie: "moorishcookie=refused" }, { cookie: "moorishcookie=visits" }, { cookie: "moorishcookie=accepted" }]) {
+  for (const reader of [{ starts: true }, { cookie: "moorishcookie=refused" }, { cookie: "moorishcookie=no" }, { cookie: "moorishcookie=visits" }, { cookie: "moorishcookie=accepted" }]) {
     assert.equal(visit(reader).parts.banner.style.display, "none", JSON.stringify(reader));
   }
 });
@@ -126,7 +126,7 @@ test("turning visits off keeps the no, clears the analytics cookies and turns in
   const page = visit({ cookie: "moorishcookie=accepted" });
   page.jar.set("_ga", "1");
   page.parts.visits.click();
-  assert.equal(page.jar.get("moorishcookie"), "refused");
+  assert.equal(page.jar.get("moorishcookie"), "no");
   assert.ok(!page.jar.has("_ga"));
   assert.equal(page.consent().ad_storage, "denied");
   assert.equal(page.parts.profile.attributes["aria-checked"], "false");
@@ -160,7 +160,7 @@ test("where both start on, each can be turned off", () => {
   assert.equal(page.jar.get("moorishcookie"), "visits");
   assert.equal(page.consent().ad_storage, "denied");
   page.parts.visits.click();
-  assert.equal(page.jar.get("moorishcookie"), "refused");
+  assert.equal(page.jar.get("moorishcookie"), "no");
   assert.equal(page.consent().analytics_storage, "denied");
 });
 
