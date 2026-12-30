@@ -8,7 +8,7 @@ The live site loads these files from jsDelivr pinned to a full 40-character comm
 
 | Role | Where | URL |
 | --- | --- | --- |
-| Cookie banner | Every page | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishCookie.js` |
+| Cookie banner, and the cookie pop-up of the privacy page | Every page | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishCookie.js` |
 | Pagination | Every page | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishPaginate.js` |
 | Comment counts | Every page | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishQus.js` |
 | Reading progress | Every page | `https://cdn.jsdelivr.net/gh/amerruki/MoorishTimes@<sha>/scripts/MoorishProgress.js` |
