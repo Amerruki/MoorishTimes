@@ -43,7 +43,7 @@ function visit({ cookie = "", starts = false, tag = true, asked = false } = {}) 
   };
   vm.runInNewContext(SOURCE, { window, document, location: { hostname: "moorishtimes.com", protocol: "https:", hash: "" }, setTimeout: (run, after) => { timers.push([after, run]); return timers.length; }, clearTimeout() {}, sessionStorage: { getItem: () => (asked ? "1" : null), setItem: () => { asked = true; } }, Date });
   const sent = (kind) => window.dataLayer.filter((entry) => entry[0] === kind);
-  return { jar, parts, link, window, woken, after: (time) => timers.filter((timer) => timer[0] === time).pop()[1](), wasAsked: () => asked, views: () => sent("event").filter((entry) => entry[1] === "page_view").length, consent: () => (sent("consent").pop() || [])[2] };
+  return { jar, parts, link, window, document, woken, after: (time) => timers.filter((timer) => timer[0] === time).pop()[1](), wasAsked: () => asked, views: () => sent("event").filter((entry) => entry[1] === "page_view").length, consent: () => (sent("consent").pop() || [])[2] };
 }
 
 test("with no choice and no mark, the banner asks once the reader has begun to read", () => {
@@ -65,6 +65,19 @@ test("an unanswered banner leaves, keeps no choice, and asks again only on the n
   assert.ok(!page.jar.has("moorishcookie"));
   const next = visit({ asked: true });
   assert.equal(next.woken.scroll, undefined);
+});
+
+test("a tab nobody is looking at keeps its question", () => {
+  const page = visit();
+  page.document.hidden = true;
+  page.after(8000);
+  assert.equal(page.parts.banner.style.display, undefined);
+  page.document.hidden = false;
+  page.after(8000);
+  page.document.hidden = true;
+  page.after(20000);
+  assert.equal(page.parts.banner.style.display, "flex");
+  assert.ok(!page.wasAsked());
 });
 
 test("where both start on, or once a choice is made, there is no banner", () => {

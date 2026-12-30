@@ -137,6 +137,11 @@
     var shown = false;
     function show() {
       if (shown || choice) return;
+      if (document.hidden) { // a tab nobody is looking at yet
+        clearTimeout(timer);
+        timer = setTimeout(show, ASK_AFTER);
+        return;
+      }
       shown = true;
       window.removeEventListener('scroll', onScroll);
       clearTimeout(timer);
@@ -157,7 +162,7 @@
     }
     function leave() {
       var panel = find('panel');
-      if (el.matches(':hover, :focus-within') || (panel && panel.open)) {
+      if (document.hidden || el.matches(':hover, :focus-within') || (panel && panel.open)) {
         timer = setTimeout(leave, STAY / 4);
         return;
       }
