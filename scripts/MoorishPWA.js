@@ -563,10 +563,13 @@
     return delBookmark(url);
   }
 
+  var freshenLater = null;
   function laterLine() {
     var line = el('div', 'mt-app-line');
-    var path = location.pathname;
+    var path = location.pathname, shown;
+    function state(bookmark) { return bookmark ? (bookmark.offlineAt ? 'offline' : 'kept') : 'none'; }
     function draw(bookmark, busy) {
+      shown = busy ? 'busy' : state(bookmark);
       clearChildren(line);
       line.classList.toggle('mt-is-on', !!bookmark);
       line.appendChild(bookmarkIcon());
@@ -594,6 +597,9 @@
       draw(bookmark);
       if (bookmark && navigator.onLine !== false) saveOffline(bookmark).then(function (ok) { if (ok) draw(bookmark); });
     });
+    freshenLater = function () {
+      if (shown !== 'busy') getBookmark(path).then(function (bookmark) { if (state(bookmark) !== shown) draw(bookmark); });
+    };
     return line;
   }
 
@@ -971,6 +977,8 @@
 
   // ---- lines at the end of a piece, rows in the menu and the footer -----------
   var lines = null;
+  var drawnFor;
+  function alertState() { return (hasAlerts ? Notification.permission : '') + JSON.stringify(readStore(LS_ALERTS, {})); }
   function renderLines() {
     var comments = PIECE && document.querySelector('article.page-content .comment-section');
     if (!comments || (isIOS && !installed)) return;
@@ -981,6 +989,7 @@
       comments.parentNode.insertBefore(lines, comments);
     }
     clearChildren(lines);
+    drawnFor = alertState();
     if (hasAlerts && Notification.permission !== 'denied') lines.appendChild(alertLine(PIECE[1] === 'articles'));
     if (later) lines.appendChild(laterLine());
   }
@@ -988,6 +997,12 @@
   /* A choice being made stays on the screen. */
   function redrawLines() {
     if (lines && !lines.querySelector('.mt-chips')) renderLines();
+  }
+
+  /* A page the browser brings back keeps its lines: only what changed meanwhile is written again. */
+  function freshenLines() {
+    if (alertState() !== drawnFor) return redrawLines();
+    if (freshenLater) freshenLater();
   }
 
   /* An alert's own button can keep a piece in a browser where the site is not installed: that
@@ -1219,7 +1234,7 @@
       navigator.serviceWorker.startMessages();
     }
     window.addEventListener('storage', function (e) { if (e.key === LS_ALERTS) redrawLines(); });
-    window.addEventListener('pageshow', function (e) { if (e.persisted) redrawLines(); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) freshenLines(); });
     if (!installed) return;
     launchAnalytics();
     renewFront();
