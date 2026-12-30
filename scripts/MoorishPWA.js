@@ -411,6 +411,7 @@
       }).then(function () {
         alertsDown = false;
         writeStore(LS_ALERTS, prefs);
+        drawnFor = alertState();
         return 'ok';
       });
     }).catch(function () { return 'failed'; });
