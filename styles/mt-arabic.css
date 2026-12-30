@@ -84,8 +84,8 @@ html[lang="ar"] :is(:is(.headline,.cover-title), :is(.headline,.cover-title).art
 html[lang="ar"] :is(:is(.post-suggestions,.article-card-title-on-photo) h2, h2:is(.post-suggestions,.article-card-title-on-photo), .article-link-title),
 html[lang="ar"] :is(.post-text,.mt-article-text) :is(h2, h3, h4, h5, h6),
 html[lang="ar"]:has(.grand-format:not(.w-condition-invisible)) :is(:is(.headline,.cover-title).article-photo, :is(.post-text,.mt-article-text) h2, :is(.post-text,.mt-article-text) h3) { line-height: 1.4; }
-html[lang="ar"] main .list-front h2 { line-height: 1.5; }
-html[lang="ar"] main .list-front :is(.post-huge,.story-item):first-child h2 { line-height: 1.35 !important; }
+html[lang="ar"] main .list-front :is(h2:not(.line-under),.front-title:not(h2)) { line-height: 1.5; }
+html[lang="ar"] main .list-front :is(.post-huge,.story-item):first-child :is(h2:not(.line-under),.front-title:not(h2)) { line-height: 1.35 !important; }
 
 /* --- Menu bar and footer --- */
 
@@ -190,7 +190,7 @@ html[lang="ar"] main :is(.category-hero,.section-top) :is(.post-tags,.article-ta
 html[lang="ar"] main :is(.category-hero,.section-top) :is(.post-tags,.article-tags) .w-dyn-items { padding-right: 0 !important; }
 html[lang="ar"] main :is(.category-hero,.section-top) :is(.headline-paragraph,.cover-intro) { text-align: start !important; }
 html[lang="ar"] main :is(.category-hero,.section-top) :is(.post-tag-symbol,.article-tag-symbol) { margin-right: 0 !important; margin-left: 6px; }
-html[lang="ar"] main :is(.list-articles, .tag-news) :is(.post-huge,.story-item):first-child h2 { margin-left: auto !important; text-align: start; }
+html[lang="ar"] main :is(.list-articles, .tag-news) :is(.post-huge,.story-item):first-child :is(h2:not(.line-under),.front-title:not(h2)) { margin-left: auto !important; text-align: start; }
 
 @media (min-width: 992px) {
   html[lang="ar"] .has-years .mt-year { margin-right: -132px; margin-left: 0; }
@@ -203,3 +203,9 @@ html[lang="ar"] main :is(.list-articles, .tag-news) :is(.post-huge,.story-item):
 @media (max-width: 767px) {
   html[lang="ar"] main :is(.category-hero,.section-top) :is(:is(.headline,.cover-title), :is(.post-tags,.article-tags)) { right: 16px !important; left: 0 !important; }
 }
+
+/* --- Entrances and the line under a title, from the right --- */
+
+html[lang="ar"] { --_tokens---label-shift: 14px; }
+html[lang="ar"] .block-heading-line { transform-origin: 100% 50%; }
+html[lang="ar"] :is(.line-under, .rail-story-link) { background-position: 100% 100%; }
