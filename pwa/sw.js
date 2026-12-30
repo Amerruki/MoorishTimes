@@ -1,4 +1,4 @@
-/* MoorishSW v5.4.2: The Moorish Times service worker.
+/* MoorishSW v5.4.3: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
  * is shown only when the network fails, or takes too long to answer.
@@ -49,9 +49,10 @@ function isFile(url) {
   return (url.protocol === 'https:' && ASSET_HOSTS.indexOf(url.hostname) !== -1) || url.href.indexOf(OWN_FILES) === 0;
 }
 
-var WORDMARK = OWN_FILES + SITE_FILES + '6b2dddb360c6e315bdc0025a_moorish-times-logo-animated.svg';
-var APP_ICON = '/pwa/icons/icon-192-v3.png';
-var PRECACHE = [WORDMARK, APP_ICON];
+var WORDMARK = OWN_FILES + SITE_FILES + '6b345b9c117bf21d541a289b_moorish-times-logo-entrance-white.svg';
+var WORDMARK_AR = OWN_FILES + SITE_FILES + '6b345b9cc3f21a366b491025_moorish-times-logo-arabic-entrance-white.svg';
+var APP_ICON = '/pwa/icons/icon-192-v4.png';
+var PRECACHE = [WORDMARK, WORDMARK_AR, APP_ICON];
 
 /* The site's own font files, the same addresses as in its page head. */
 var FONT_FILES = OWN_FILES + SITE_FILES + 'fonts/';
@@ -724,7 +725,7 @@ self.addEventListener('push', function (event) {
   var title = (n && n.title) || 'The Moorish Times';
   var options = {
     body: (n && n.body) || '',
-    icon: '/pwa/icons/icon-192-v3.png',
+    icon: '/pwa/icons/icon-192-v4.png',
     badge: '/pwa/icons/badge-96.png',
     tag: (n && n.tag) || 'mt-news',
     data: { url: (n && n.url) || '/', locale: n && n.locale === 'en' ? 'en' : 'fr' },
@@ -872,7 +873,7 @@ async function offlinePage(url) {
     '</style>\n' +
     '<style id="mt-night" media="screen and (prefers-color-scheme:dark)">:root{--sheet:#201f1d;--text:#ebe5db;--soft:#bdb6ab;--meta:#a79b8e;--line:#3b3936}</style>\n' +
     LOOK + '\n</head>\n<body>\n' +
-    '<header><a href="' + (lang === 'fr' ? '/' : '/' + lang) + '"><img src="' + WORDMARK + '" alt="The Moorish Times"></a></header>\n' +
+    '<header><a href="' + (lang === 'fr' ? '/' : '/' + lang) + '"><img src="' + (lang === 'ar' ? WORDMARK_AR : WORDMARK) + '" alt="The Moorish Times"></a></header>\n' +
     '<main>\n<h1>' + t.title + '</h1>\n<p>' + t.body + '</p>\n' +
     '<button onclick="location.reload()">' + t.retry + '</button>\n' +
     list(t.saved, lists.saved) + list(t.ahead, lists.ahead) +

@@ -1,5 +1,5 @@
 /*!
- * MoorishArticle v1.6: contents, chapter bar, quote sources, picture credits,
+ * MoorishArticle v1.7: contents, chapter bar, quote sources, picture credits,
  * folded references, the citation and the share line for the article template.
  *
  * v1.6: the Arabic edition, with its own number agreement and the chapter cuts
@@ -272,13 +272,12 @@
   }
 
   function mark(nav) {
-    var star = nav.querySelector('.nav-logo-link .disassemled-logo:not(.missing-piece)');
-    if (!star || !base) return;
-    var logo = star.cloneNode(false);
-    logo.classList.add('mt-mark');
-    logo.removeAttribute('loading');
+    var pack = nav.querySelector('.nav-logo-link .logo-pack');
+    if (!pack || !base) return;
+    var logo = el('img', 'mt-mark');
+    logo.alt = '';
     logo.setAttribute('data-glint', '');
-    logo.onload = function () { star.parentNode.appendChild(logo); };
+    logo.onload = function () { pack.appendChild(logo); };
     logo.src = base + 'styles/mt-logo.svg';
   }
 

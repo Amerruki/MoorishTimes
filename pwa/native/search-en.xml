@@ -6,6 +6,6 @@
   <Language>en</Language>
   <InputEncoding>UTF-8</InputEncoding>
   <OutputEncoding>UTF-8</OutputEncoding>
-  <Image width="192" height="192" type="image/png">https://moorishtimes.com/pwa/icons/icon-192-v3.png</Image>
+  <Image width="192" height="192" type="image/png">https://moorishtimes.com/pwa/icons/icon-192-v4.png</Image>
   <Url type="text/html" method="get" template="https://moorishtimes.com/en/search?query={searchTerms}"/>
 </OpenSearchDescription>

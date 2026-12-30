@@ -1,5 +1,5 @@
 /* ============================================
-   MT Article v1.1: the reading page. Loaded on the
+   MT Article v1.2: the reading page. Loaded on the
    article template only, after mt-gallery.css.
    The classes come from the site; what is written here
    is what its style panel cannot say: rich text children,
@@ -416,12 +416,10 @@ article.page-content .mt-gallery {
 .mt-in-chapter .logo-text { opacity: 0 !important; }
 
 /* While a chapter's name stands beside it, the mark is the short logo, and only the mark opens the homepage */
-.disassemled-logo { transition: opacity 0.3s ease; }
-.mt-mark { z-index: 4; opacity: 0 !important; }
+.mt-mark { position: absolute; z-index: 5; top: 2px; left: 2px; width: 76px; height: auto; opacity: 0 !important; transition: opacity 0.3s ease; }
 .mt-in-chapter .mt-mark { opacity: 1 !important; }
-.mt-in-chapter .logo-pack:has(.mt-mark) .disassemled-logo:not(.mt-mark) { opacity: 0 !important; }
 .mt-in-chapter .nav-logo-link { pointer-events: none; }
-.mt-in-chapter .nav-logo-link .disassemled-logo { pointer-events: auto; }
+.mt-in-chapter .nav-logo-link .mt-mark { pointer-events: auto; }
 
 .mt-chapter {
   position: absolute;
@@ -480,7 +478,12 @@ button.mt-chapter::after {
 @media (max-width: 991px) {
   .nav-logo-link { transition: transform 0.4s cubic-bezier(0.215, 0.61, 0.355, 1); }
   .mt-in-chapter .nav-logo-link { transform: translateX(-36px); }
+  .mt-mark { left: 34px; width: 66px; }
   .mt-chapter { left: calc(50% - 62px); right: 60px; width: auto; max-width: 260px; }
+}
+
+@media (max-width: 479px) {
+  .mt-mark { left: 32px; width: 50px; }
 }
 
 /* Installed site: the back arrow stands where the mark was, so the name starts beside it */

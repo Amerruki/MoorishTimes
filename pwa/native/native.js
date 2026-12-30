@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.6.0 — uses what each browser and system offers.
+ * MoorishNative v1.6.1 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -18,7 +18,7 @@
   var PIECE = /^(\/(?:en|ar))?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.6.0', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.6.1', on: [], off: [], broken: {} };
 
   var T = AR ? {
     share: 'شارك هذا المقتطف', copied: 'تم النسخ', keep: 'حفظ', kept: 'حُفظ في محفوظاتك', drop: 'إزالة', full: 'تعذّر الحفظ هنا', by: 'The Moorish Times',
@@ -764,8 +764,8 @@
 
     function shine() {
       if (still() || d.visibilityState !== 'visible') return;
-      // Asked for each time: beside a chapter's name the header swaps its star for the short logo.
-      var seen = [].filter.call(d.querySelectorAll('.nav-logo-link .disassemled-logo,.nav-logo-link [data-glint]'), function (star) { return star.offsetParent && star.complete && star.naturalWidth && +getComputedStyle(star).opacity > 0.1; });
+      // Asked for each time: beside a chapter's name the header swaps the logo for the short one.
+      var seen = [].filter.call(d.querySelectorAll('.nav-logo-link .logo-text,.nav-logo-link [data-glint]'), function (star) { return star.offsetParent && star.complete && star.naturalWidth && +getComputedStyle(star).opacity > 0.1; });
       if (!seen.length) return;
       // A picture used as a mask is asked for again, this time as shared: the light waits for it.
       Promise.all(seen.map(function (star) {
@@ -1507,7 +1507,7 @@
     }
     icon.setAttribute('rel', 'apple-touch-icon');
     icon.setAttribute('sizes', '180x180');
-    icon.setAttribute('href', '/pwa/icons/apple-touch-180-v4.png');
+    icon.setAttribute('href', '/pwa/icons/apple-touch-180-v5.png');
     meta('apple-mobile-web-app-title', 'Moorish Times');
   }
   function onApplePhone() { return typeof navigator.standalone === 'boolean' && navigator.maxTouchPoints > 1; }
