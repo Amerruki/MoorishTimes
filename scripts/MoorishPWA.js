@@ -1,4 +1,4 @@
-// MoorishPWA v3.3.2: alerts, resume reading, and the installed site's own controls.
+// MoorishPWA v3.3.3: alerts, resume reading, and the installed site's own controls.
 //
 //   Every browser    one line at the top of an article left halfway takes the
 //                    reader back to it. The place stays on the device.
@@ -697,7 +697,7 @@
           var requests = answer.files.map(function (u) { return new Request(u, { mode: 'cors', credentials: 'omit' }); });
           var started = reg.backgroundFetch.fetch(id, requests, {
             title: (document.querySelector('h1') || {}).textContent || 'The Moorish Times',
-            icons: [{ src: '/pwa/icons/icon-192-v3.png', sizes: '192x192', type: 'image/png' }],
+            icons: [{ src: '/pwa/icons/icon-192-v4.png', sizes: '192x192', type: 'image/png' }],
           });
           var silent = new Promise(function (resolve, reject) { setTimeout(reject, 8000, new Error('silent')); });
           return Promise.race([started, silent]).then(refresh, function () {
