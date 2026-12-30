@@ -8,7 +8,6 @@ main :is(.blog-sides,.rail-layout){display:block}
 main :is(.blog-sidebar,.rail){position:static;height:auto}
 .list-front :is(.post-date,.article-card-date){font-variant-numeric:tabular-nums}
 .list-front :is(.post-thumb,.article-card-picture){border-radius:0;transform:none!important}
-@media (hover:hover){.list-front :is(.post-v4,.front-card):hover h2{text-decoration:underline 1px;text-underline-offset:.18em}}
 .list-front :focus-visible{outline:2px solid var(--_tokens---gold,#f8db5a);outline-offset:3px}
 .tag-news,.front-news{--_tokens---font-reading:var(--_tokens---font-news);--_tokens---font-title:var(--_tokens---font-news)}
 main .list-front:not(:has(>.w-dyn-items)),main .front-head:not(:has(+.list-front>.w-dyn-items)),main :is(.blog-sidebar,.rail).tag-side>:is(.sidebar-block,.rail-block):first-child{display:none}
@@ -28,7 +27,7 @@ main:has(.list-articles>.w-dyn-items):not(:has(.list-articles .w-pagination-prev
 main:has(.list-articles>.w-dyn-items):not(:has(.list-articles .w-pagination-previous)) .list-articles :is(.post-huge,.story-item):first-child .front-photo{display:block}
 main:has(.list-articles>.w-dyn-items):not(:has(.list-articles .w-pagination-previous)) .list-articles :is(.post-huge,.story-item):first-child :is(.post-v4,.front-card)::after{content:"";position:absolute;inset:0;background:linear-gradient(#151515a6,#15151526 24%,#15151559 44%,#151515c7 74%,#151515)}
 main:has(.list-articles>.w-dyn-items):not(:has(.list-articles .w-pagination-previous)) .list-articles :is(.post-huge,.story-item):first-child :is(.post-v4-info,.front-card-text){position:relative;z-index:2;display:block;width:min(100% - 64px,1280px);margin:0 auto;padding:0 0 36px;text-shadow:0 1px 18px #0008;anchor-name:--mt-lead}
-main:has(.list-articles>.w-dyn-items):not(:has(.list-articles .w-pagination-previous)) .list-articles :is(.post-huge,.story-item):first-child h2{max-width:17em;margin:10px 0 0;font-size:var(--_tokens---lead-title-size,clamp(31px,4.4vw,58px));line-height:var(--_tokens---lead-title-line,1.08);letter-spacing:-.015em;font-weight:600}
+main:has(.list-articles>.w-dyn-items):not(:has(.list-articles .w-pagination-previous)) .list-articles :is(.post-huge,.story-item):first-child :is(h2:not(.line-under),.front-title:not(h2)){max-width:17em;margin:10px 0 0;font-size:var(--_tokens---lead-title-size,clamp(31px,4.4vw,58px));line-height:var(--_tokens---lead-title-line,1.08);letter-spacing:-.015em;font-weight:600}
 main:has(.list-articles>.w-dyn-items):not(:has(.list-articles .w-pagination-previous)) .list-articles :is(.post-huge,.story-item):first-child :is(.post-category,.article-card-label){color:#fff;font-size:12px}
 main:has(.list-articles>.w-dyn-items):not(:has(.list-articles .w-pagination-previous)) .list-articles :is(.post-huge,.story-item):first-child :is(.post-date,.article-card-date){display:none}
 main:has(.list-articles>.w-dyn-items):not(:has(.list-articles .w-pagination-previous)) .list-articles :is(.post-huge,.story-item):first-child .front-summary{display:block}
@@ -46,7 +45,7 @@ main:has(.tag-news>.w-dyn-items):not(:has(.list-articles>.w-dyn-items,.tag-news 
 main:has(.tag-news>.w-dyn-items):not(:has(.list-articles>.w-dyn-items,.tag-news .w-pagination-previous)) .tag-news :is(.post-huge,.story-item):first-child .front-photo{display:block}
 main:has(.tag-news>.w-dyn-items):not(:has(.list-articles>.w-dyn-items,.tag-news .w-pagination-previous)) .tag-news :is(.post-huge,.story-item):first-child :is(.post-v4,.front-card)::after{content:"";position:absolute;inset:0;background:linear-gradient(#151515a6,#15151526 24%,#15151559 44%,#151515c7 74%,#151515)}
 main:has(.tag-news>.w-dyn-items):not(:has(.list-articles>.w-dyn-items,.tag-news .w-pagination-previous)) .tag-news :is(.post-huge,.story-item):first-child :is(.post-v4-info,.front-card-text){position:relative;z-index:2;display:block;width:min(100% - 64px,1280px);margin:0 auto;padding:0 0 36px;text-shadow:0 1px 18px #0008;anchor-name:--mt-lead}
-main:has(.tag-news>.w-dyn-items):not(:has(.list-articles>.w-dyn-items,.tag-news .w-pagination-previous)) .tag-news :is(.post-huge,.story-item):first-child h2{max-width:17em;margin:10px 0 0;font-size:var(--_tokens---lead-title-size,clamp(31px,4.4vw,58px));line-height:var(--_tokens---lead-title-line,1.08);letter-spacing:-.015em;font-weight:600}
+main:has(.tag-news>.w-dyn-items):not(:has(.list-articles>.w-dyn-items,.tag-news .w-pagination-previous)) .tag-news :is(.post-huge,.story-item):first-child :is(h2:not(.line-under),.front-title:not(h2)){max-width:17em;margin:10px 0 0;font-size:var(--_tokens---lead-title-size,clamp(31px,4.4vw,58px));line-height:var(--_tokens---lead-title-line,1.08);letter-spacing:-.015em;font-weight:600}
 main:has(.tag-news>.w-dyn-items):not(:has(.list-articles>.w-dyn-items,.tag-news .w-pagination-previous)) .tag-news :is(.post-huge,.story-item):first-child :is(.post-category,.article-card-label){color:#fff;font-size:12px}
 main:has(.tag-news>.w-dyn-items):not(:has(.list-articles>.w-dyn-items,.tag-news .w-pagination-previous)) .tag-news :is(.post-huge,.story-item):first-child :is(.post-date,.article-card-date){display:none}
 main:has(.tag-news>.w-dyn-items):not(:has(.list-articles>.w-dyn-items,.tag-news .w-pagination-previous)) .tag-news :is(.post-huge,.story-item):first-child .front-summary{display:block}
@@ -62,7 +61,7 @@ main:has(.tag-news>.w-dyn-items):not(:has(.list-articles>.w-dyn-items,.tag-news 
 .section-news :is(.post-huge,.story-item):first-child :is(.post-thumb,.article-card-picture){display:none}
 .section-news :is(.post-huge,.story-item):first-child .front-photo{display:block}
 .section-news :is(.post-huge,.story-item):first-child :is(.post-v4-info,.front-card-text){grid-area:1/2}
-.section-news :is(.post-huge,.story-item):first-child h2{font-size:var(--_tokens---lead-title-news-size,clamp(26px,2.9vw,38px));line-height:1.16;letter-spacing:-.01em}
+.section-news :is(.post-huge,.story-item):first-child :is(h2:not(.line-under),.front-title:not(h2)){font-size:var(--_tokens---lead-title-news-size,clamp(26px,2.9vw,38px));line-height:1.16;letter-spacing:-.01em}
 .section-news :is(.post-huge,.story-item):first-child .front-summary{display:block}
 main:has(.section-news) :is(.blog-sidebar,.rail)>:is(.sidebar-block,.rail-block):first-child,main:has(.section-news) .front-head:not(:has(+.list-front>.w-dyn-items)),main:has(.section-news):not(:has(.list-articles>.w-dyn-items)) .front-head{display:none}
 main:has(.section-articles>.w-dyn-items) :is(.category-hero,.section-top) :is(.headline-paragraph,.cover-intro){display:none}
@@ -75,7 +74,6 @@ main:has(.section-articles>.w-dyn-items):not(:has(.list-articles .w-pagination-p
 .front-rails .home-rail::-webkit-scrollbar{display:none}
 .front-rails .home-rail-item{scroll-snap-align:start}
 .front-rails :focus-visible{outline:2px solid var(--_tokens---gold,#f8db5a);outline-offset:3px}
-@media (hover:hover){.home-plate:hover .home-plate-title{text-decoration:underline 1px;text-underline-offset:.2em}}
 @media (max-width:991px){.section-news :is(.post-huge,.story-item):first-child :is(.post-v4,.front-card){grid-template-columns:minmax(0,1fr);gap:18px}.section-news :is(.post-huge,.story-item):first-child :is(.post-v4-info,.front-card-text){grid-area:auto}}
 @media (max-width:767px){main:has(.section-articles>.w-dyn-items) :is(.category-hero,.section-top) :is(.post-tags,.article-tags){left:16px!important;right:0}main:has(.section-articles>.w-dyn-items) :is(.category-hero,.section-top) :is(.post-tags,.article-tags) .w-dyn-items{gap:0 16px}main:has(.section-articles>.w-dyn-items):not(:has(.list-articles .w-pagination-previous)) .list-articles :is(.post-huge,.story-item):first-child :is(.post-v4-info,.front-card-text){padding-bottom:66px}
 }
