@@ -57,12 +57,12 @@
   box.appendChild(head);
   box.appendChild(out);
 
-  /* The look of a row is the "Article Row" version of the card in the Designer. */
+  /* The look of a row is the "Row" version of the card in the Designer. */
   function asRow(row) {
     row.classList.remove('first');
     row.classList.add('row');
     var parts = row.querySelectorAll(':is(.post-v1,.mt-article-card), :is(.post-v1,.mt-article-card) [class]');
-    for (var i = 0; i < parts.length; i++) parts[i].classList.add('w-variant-a2182093-cef5-a148-bc32-347998d3b4f8');
+    for (var i = 0; i < parts.length; i++) parts[i].classList.add('w-variant-05f76a01-f01b-2c4a-f4f5-4fe96e554f4c', 'w-variant-a2182093-cef5-a148-bc32-347998d3b4f8');
     return row;
   }
 

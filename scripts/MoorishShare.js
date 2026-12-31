@@ -1,9 +1,9 @@
 /*!
- * MoorishShare v1.2: one Share button on phones and tablets.
+ * MoorishShare v1.3: one Share button on phones and tablets.
+ *
+ * v1.3: the button is the site's own, Button and Quiet, with its icon in Button Icon.
  *
  * v1.2: the Arabic edition, where what leaves the screen leaves it on the right.
- *
- * v1.1: the button's look is in the site's own classes, Share Sheet and Share Sheet Button.
  *
  * Where the browser has the system's share sheet and the reader uses a finger,
  * the row of share links gives way to one button that opens the sheet with the
@@ -37,10 +37,10 @@
 
   var box = doc.createElement('div');
   box.className = 'share-sheet mt-share-sheet';
-  box.innerHTML = '<button type="button" class="share-sheet-button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" ' +
-    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg><span></span></button>';
+  box.innerHTML = '<button type="button" class="button quiet"><span class="button-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg></span><span></span></button>';
   var shareWord = doc.querySelector('[data-mt-word="share"]');
-  box.querySelector('span').textContent = (shareWord && (shareWord.getAttribute('data-text') || '').trim()) || (/^ar/i.test(lang) ? 'شارك' : /^en/i.test(lang) ? 'Share' : 'Partager');
+  box.querySelector('button > span:last-child').textContent = (shareWord && (shareWord.getAttribute('data-text') || '').trim()) || (/^ar/i.test(lang) ? 'شارك' : /^en/i.test(lang) ? 'Share' : 'Partager');
 
   /* The links stay in the page, out of sight, so the scripts that fill them still find them.
      Closing the sheet rejects with AbortError. Any other refusal brings the links back. */
