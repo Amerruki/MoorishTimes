@@ -65,7 +65,7 @@ What an iPhone or a Mac copies when the site is installed (icon, name, opening s
 
    Use all 40 characters. A short SHA is not a pin.
 
-2. Confirm each URL you are about to change returns 200 at that SHA and that its body matches the blob in the commit (`git rev-parse <sha>:scripts/MoorishCookie.js` and so on). The first request for a new SHA can be slow while jsDelivr fetches the commit.
+2. Open each URL you are about to change once: it must answer 200. The full SHA names the exact content, so nothing else needs comparing. The first request for a new SHA can be slow while jsDelivr fetches the commit.
 
 3. In Webflow, change the SHA in the URL of each file the change touched, in the custom code of the pages or templates the table names, and publish the site.
 
