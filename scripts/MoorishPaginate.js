@@ -1,11 +1,12 @@
 /*!
- * MoorishPaginate v1.8: page numbers that load the next items in place.
+ * MoorishPaginate v1.9: page numbers that load the next items in place.
  *
  * A click on Next or Previous fetches that page, puts its list in the place of
  * the one on screen, changes the address and scrolls up to the first item. The
  * pages next door are fetched ahead. Lists: #seamless-replace (articles, news,
  * authors) and .list-front (sections and tags, two lists on a page). A page
- * that fails or takes more than 2.5 seconds opens as a normal link.
+ * that fails or takes more than 2.5 seconds opens as a normal link. The event
+ * mt:list tells the page that a list has changed.
  */
 (function () {
   'use strict';
@@ -40,21 +41,6 @@
 
   function pageOf(address, name) {
     return +new URL(address).searchParams.get(name) || 1;
-  }
-
-  // Webflow ties its hover effects to the elements present when the page loads.
-  function tieHovers() {
-    try {
-      var ix = window.Webflow.require('ix3').getInstance();
-      var hovers = Array.from(ix.interactions.values()).filter(function (one) {
-        return one.triggers.length && one.triggers.every(function (t) {
-          return t[0] === 'wf:hover' || t[0] === 'wf:mouse-move';
-        });
-      });
-      var steps = Array.from(ix.timelineDefs.values());
-      ix.remove(hovers.map(function (one) { return one.id; }));
-      ix.register(hovers, steps);
-    } catch (e) { /* no effects on this page */ }
   }
 
   function reducedMotion() {
@@ -203,7 +189,6 @@
       if (push) history.pushState({ mtPaginate: shown.slice() }, '', address);
       if (found.title) document.title = found.title;
       document.dispatchEvent(new CustomEvent('mt:list', { detail: list }));
-      tieHovers();
       list.getBoundingClientRect();
       list.style.transition = 'opacity .25s';
       list.style.opacity = '1';
