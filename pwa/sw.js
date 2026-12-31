@@ -1,4 +1,4 @@
-/* MoorishSW v5.4.3: The Moorish Times service worker.
+/* MoorishSW v5.4.4: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
  * is shown only when the network fails, or takes too long to answer.
@@ -223,10 +223,6 @@ function besideClock() {
 var KEPT_NOTE = { fr: 'Copie hors ligne', en: 'Offline copy', ar: 'نسخة محفوظة للقراءة دون اتصال' };
 var CLOCK_ROOM = ':root{--mt-bar:70px;--mt-top:env(safe-area-inset-top,0px)}@media (min-width:768px){:root{--mt-bar:90px}}' +
   ':is(.navgoat,.menu-bar){box-sizing:border-box!important;height:calc(var(--mt-bar) + var(--mt-top))!important;padding-top:calc(10px + var(--mt-top))!important}' +
-  // A blur that fades down from the top edge, and an ink tint behind the clock.
-  'html::before{content:"";position:fixed;inset:0 0 auto;height:calc(var(--mt-bar) + var(--mt-top));z-index:2021;pointer-events:none;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);-webkit-mask-image:linear-gradient(#000 15%,#0000 80%);mask-image:linear-gradient(#000 15%,#0000 80%)}' +
-  ':is(.navgoat,.menu-bar)::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--mt-top) + 8px);background:linear-gradient(#15151599,#15151580 62%,#15151540 84%,#15151500);pointer-events:none}' +
-  '@media (max-width:991px){html:not(:has(.grand-format:not(.w-condition-invisible))) :is(.hero-background,.cover).article-photo{margin-top:0;aspect-ratio:auto;height:calc(66.67vw + var(--mt-bar));max-height:calc(64svh + var(--mt-bar))}}' +
   'main{border-left:env(safe-area-inset-left,0px) solid transparent;border-right:env(safe-area-inset-right,0px) solid transparent}' +
   'main:not(:has(:is(.hero-image,.cover-picture))){padding-top:var(--mt-top)}';
 

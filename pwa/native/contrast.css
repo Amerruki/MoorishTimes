@@ -3,6 +3,7 @@
 html:root{--mt-sheet:#fff;--mt-raised:#fff;--mt-text:#000;--mt-soft:#1c1c1c;--mt-meta:#2e2a26;--mt-line:#000;--mt-accent:#0a4a78;--mt-link:#0a4a78;--dark:#000;--dim-grey:#3a332d;--pacha-blue:#0a4a78;--hover-pacha:#000;--grey-1:#000;--grey-2:#1c1c1c;--grey-3:#333;--grey-4:#6a6a6a;--grey-5:#8a8a8a}
 html[data-theme=dark] :is(.page-content,:is(.white-body,.page-white),:is(.post-v1-info-auto,.article-card-text),.home-band,:is(.sidebar-block,.rail-block).in-article){--mt-sheet:#000;--mt-raised:#111;--mt-text:#fff;--mt-soft:#f0f0f0;--mt-meta:#ddd3c8;--mt-line:#fff;--mt-accent:#9fd4ff;--mt-link:#9fd4ff;--dark:#fff;--white:#000;--dim-grey:#ddd3c8;--pacha-blue:#9fd4ff;--hover-pacha:#fff;--grey-1:#fff;--grey-2:#f0f0f0;--grey-3:#ddd3c8;--grey-4:#a8a8a8;--grey-5:#8a8a8a}
 html[data-theme=dark] :is(.page-content,:is(.white-body,.page-white),:is(.sidebar-block,.rail-block).in-article){background-color:#000}
+:is(.navgoat,.menu-bar)::before{display:none!important}
 :is(.navgoat,.menu-bar),:is(.navgoat,.menu-bar).w-nav{background-color:#000!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:1px solid #fff}
 html:not([data-theme=dark]) :is(.white-body,.page-white) :is(.navgoat,.menu-bar){background-color:#fff!important;border-bottom-color:#000}
 :is(.footer-v2,.mt-footer){background-color:#000}

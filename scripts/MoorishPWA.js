@@ -1,4 +1,4 @@
-// MoorishPWA v3.4.0: alerts, resume reading, and the installed site's own controls.
+// MoorishPWA v3.4.1: alerts, resume reading, and the installed site's own controls.
 //
 //   Every browser    one line at the top of an article left halfway takes the
 //                    reader back to it. The place stays on the device.
@@ -730,7 +730,7 @@
     if (!overlay || !meta || !nav) return;
     var usual = meta.content;
     function paint() {
-      var c = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(getComputedStyle(nav).backgroundColor);
+      var c = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(getComputedStyle(nav, '::before').backgroundColor);
       meta.content = overlay.matches && c && (c[4] === undefined || +c[4] > 0) ? 'rgb(' + [c[1], c[2], c[3]].join(',') + ')' : usual;
     }
     overlay.addEventListener('change', paint);
