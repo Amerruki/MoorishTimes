@@ -1,58 +1,51 @@
 /*!
- * MoorishPaginate v1.6 — seamless CMS pagination for moorishtimes.com
- * Replaces jquery.pjax 2.0.1 (archived upstream). Zero dependencies.
+ * MoorishPaginate v1.8: page numbers that load the next items in place.
  *
- * Behavior: intercepts CMS pagination links (.w-pagination-wrapper a),
- * fetches the target page (cache-first), swaps the #seamless-replace
- * container in place (inside a View Transition where supported), updates
- * the URL, re-inits page interactions once, and smooth-scrolls back to
- * the top of the list — offset by the fixed nav's clearance. Neighbor pages
- * are prefetched at idle and after every swap, so clicks are instant.
- * Any failure (timeout, missing container, HTTP error) falls back to a
- * normal full navigation. Inert on pages without the container.
- *
- * v1.1: nav-clearance scroll offset (reads the Nav Clearance design token,
- * falls back to 104px) · pagination prefetch with a small session cache ·
- * double-click guard + busy dim on the container.
- * v1.2: the scroll starts immediately on click, in parallel with the fetch —
- * the swap lands mid-glide (target Y precomputed from the stable layout
- * above the list, so the destination never shifts).
- * v1.3: honors prefers-reduced-motion — instant jump instead of the glide,
- * plain swap instead of the View Transition crossfade. Queried per action,
- * so an OS-level toggle applies without a reload. The opacity dim stays:
- * fades are the reduced-motion-safe feedback.
- * v1.4: a pager outside the container (a second list on the page) is left to
- * a normal navigation, since swapping the container would not update that list.
- * v1.5: a page that takes more than a blink shows the rows as grey shapes
- * (the site's --mt-skel look) in place of the old page's titles and photos.
- * v1.6: hover effects are tied to the new list with Webflow's GSAP engine.
- * v1.7: a list from another published version of the site opens in full.
+ * A click on Next or Previous fetches that page, puts its list in the place of
+ * the one on screen, changes the address and scrolls up to the first item. The
+ * pages next door are fetched ahead. Lists: #seamless-replace (articles, news,
+ * authors) and .list-front (sections and tags, two lists on a page). A page
+ * that fails or takes more than 2.5 seconds opens as a normal link.
  */
 (function () {
   'use strict';
 
-  var SEL = '#seamless-replace';
-  var SCROLL_TARGET = '#Beginarticles';
+  var LISTS = '#seamless-replace,.list-front';
+  var PAGER = '.w-pagination-wrapper a[href]';
   var TIMEOUT_MS = 2500;
   var SCROLL_MS = 1000;
-  var NAV_CLEARANCE_FALLBACK = 104;   // px — mirrors the Nav Clearance token
+  var NAV_CLEARANCE = 104;
   var CACHE_MAX = 8;
   var SHAPES_AFTER_MS = 150;
 
-  if (window.__mtPaginate) return;            // paste-twice / double-load guard
-  if (!document.querySelector(SEL)) return;   // no container on this page → stay inert
+  if (window.__mtPaginate) return;
+  if (!document.querySelector(LISTS)) return;
   window.__mtPaginate = true;
 
-  var pages = new Map();                      // absolute URL → Promise<html text>
+  var pages = new Map();                      // address -> Promise of its text
+  var kept = {};                              // list and page number -> the list taken off the screen
   var busy = false;
+  var shown = lists(document).map(function (list) {
+    var name = pagerName(list);
+    return name && +new URLSearchParams(location.search).get(name) || 1;
+  });
 
-  // Webflow ties its effects to the elements present when the page loads, so the
-  // new list needs its hover effects tied again. Page-load and scroll effects are
-  // left alone, or they would play a second time.
-  function reinitInteractions() {
+  function lists(page) { return Array.from(page.querySelectorAll(LISTS)); }
+
+  function pagerName(list) {
+    var a = list.querySelector(PAGER);
+    var m = a && /[?&]([^=&]+_page)=/.exec(a.getAttribute('href'));
+    return m ? m[1] : '';
+  }
+
+  function pageOf(address, name) {
+    return +new URL(address).searchParams.get(name) || 1;
+  }
+
+  // Webflow ties its hover effects to the elements present when the page loads.
+  function tieHovers() {
     try {
-      var ix = window.Webflow && window.Webflow.require('ix3').getInstance();
-      if (!ix) return;
+      var ix = window.Webflow.require('ix3').getInstance();
       var hovers = Array.from(ix.interactions.values()).filter(function (one) {
         return one.triggers.length && one.triggers.every(function (t) {
           return t[0] === 'wf:hover' || t[0] === 'wf:mouse-move';
@@ -64,78 +57,68 @@
     } catch (e) { /* no effects on this page */ }
   }
 
-  function navOffset() {
-    var v = parseFloat(getComputedStyle(document.documentElement)
-      .getPropertyValue('--_tokens---nav-clearance'));
-    return isNaN(v) ? NAV_CLEARANCE_FALLBACK : v;
-  }
-
   function reducedMotion() {
-    return window.matchMedia
-      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  // jQuery-free equivalent of the old $('html,body').animate(..., 1000),
-  // landing the target just below the fixed nav instead of underneath it
-  function scrollToList() {
-    var t = document.querySelector(SCROLL_TARGET) || document.querySelector(SEL);
-    if (!t) return;
-    var from = window.pageYOffset || document.documentElement.scrollTop || 0;
-    var to = Math.max(0, t.getBoundingClientRect().top + from - navOffset());
-    if (reducedMotion()) { window.scrollTo(0, to); return; }
-    var start;
-    function step(ts) {
-      if (start === undefined) start = ts;
-      var p = Math.min((ts - start) / SCROLL_MS, 1);
-      var eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-      window.scrollTo(0, from + (to - from) * eased);
-      if (p < 1) window.requestAnimationFrame(step);
+  function scrollToList(index) {
+    var from = window.pageYOffset, last = from, start;
+    var room = parseFloat(getComputedStyle(document.documentElement)
+      .getPropertyValue('--_tokens---nav-clearance')) || NAV_CLEARANCE;
+    function top() {
+      var list = lists(document)[index];
+      var first = list.id === 'seamless-replace' && document.getElementById('Beginarticles') || list;
+      return Math.max(0, first.getBoundingClientRect().top + window.pageYOffset - room);
     }
-    window.requestAnimationFrame(step);
+    function to(y) { window.scrollTo({ top: y, behavior: 'instant' }); }
+    if (reducedMotion()) { to(top()); return; }
+    function stop() { start = -1; }
+    ['wheel', 'touchstart'].forEach(function (what) {
+      window.addEventListener(what, stop, { once: true, passive: true });
+    });
+    function step(now) {
+      if (start === -1) return;
+      if (start === undefined) start = now;
+      var p = Math.min((now - start) / SCROLL_MS, 1);
+      var eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      to(from + (top() - from) * eased);
+      if (p < 1) requestAnimationFrame(step);
+      else ['wheel', 'touchstart'].forEach(function (what) { window.removeEventListener(what, stop); });
+    }
+    requestAnimationFrame(step);
   }
 
-  // Single fetch path for prefetches and clicks — concurrent callers share
-  // one request; failures evict so a retry stays possible.
-  function fetchPage(url) {
-    if (!pages.has(url)) {
+  function fetchPage(address) {
+    if (!pages.has(address)) {
       if (pages.size >= CACHE_MAX) pages.delete(pages.keys().next().value);
-      pages.set(url, fetch(url, { credentials: 'same-origin' })
+      pages.set(address, fetch(address, { credentials: 'same-origin' })
         .then(function (r) {
           if (!r.ok) throw new Error('HTTP ' + r.status);
           return r.text();
         })
         .catch(function (e) {
-          pages.delete(url);
+          pages.delete(address);
           throw e;
         }));
     }
-    return pages.get(url);
+    return pages.get(address);
   }
 
-  // Warm the cache with every pagination link in the current container
-  // (the CMS emits at most prev + next). Respects the browser's data saver.
   function prefetch() {
     if (navigator.connection && navigator.connection.saveData) return;
-    var c = document.querySelector(SEL);
-    if (!c) return;
-    var links = c.querySelectorAll('.w-pagination-wrapper a[href]');
-    for (var i = 0; i < links.length; i++) {
-      if (links[i].origin === window.location.origin) {
-        fetchPage(links[i].href).catch(function () {});
-      }
-    }
+    lists(document).forEach(function (list) {
+      Array.from(list.querySelectorAll(PAGER)).forEach(function (a) {
+        if (a.origin === location.origin) fetchPage(a.href).catch(function () {});
+      });
+    });
   }
 
-  function schedulePrefetch() {
-    var go = function () {
-      if (window.requestIdleCallback) window.requestIdleCallback(prefetch, { timeout: 4000 });
-      else setTimeout(prefetch, 800);
-    };
-    if (document.readyState === 'complete') go();
-    else window.addEventListener('load', go, { once: true });
+  function whenIdle() {
+    if (window.requestIdleCallback) requestIdleCallback(prefetch, { timeout: 4000 });
+    else setTimeout(prefetch, 800);
   }
 
-  function shape(container) {
+  function shape(list) {
     if (!document.getElementById('mt-turning-css')) {
       var css = document.createElement('style');
       css.id = 'mt-turning-css';
@@ -147,97 +130,116 @@
         '@media (prefers-reduced-motion:no-preference){.mt-turning:not(img){animation:mt-breathe 1.1s ease-in-out .3s infinite alternate}}';
       document.head.appendChild(css);
     }
-    container.style.opacity = '';
-    var parts = container.querySelectorAll('.w-dyn-item *');
-    for (var i = 0; i < parts.length; i++) {
-      var words = false;
-      for (var n = parts[i].firstChild; n; n = n.nextSibling) {
-        if (n.nodeType === 3 && n.nodeValue.trim()) words = true;
-      }
-      if (words || parts[i].tagName === 'IMG') parts[i].classList.add('mt-turning');
-    }
+    list.style.opacity = '';
+    Array.from(list.querySelectorAll('.w-dyn-item *')).forEach(function (part) {
+      var words = Array.from(part.childNodes).some(function (n) {
+        return n.nodeType === 3 && n.nodeValue.trim();
+      });
+      if (words || part.tagName === 'IMG') part.classList.add('mt-turning');
+    });
   }
 
-  function unshape(container) {
-    var parts = container.querySelectorAll('.mt-turning');
-    for (var i = 0; i < parts.length; i++) parts[i].classList.remove('mt-turning');
-    container.style.opacity = '';
+  function unshape(list) {
+    Array.from(list.querySelectorAll('.mt-turning')).forEach(function (part) {
+      part.classList.remove('mt-turning');
+    });
+    list.style.opacity = '';
+    list.style.transition = '';
   }
 
-  // Each published version of the site has its own stylesheet, so a list from
-  // another version would arrive unstyled: that page is opened in full instead.
+  // A page made by an earlier publish can carry a class this page's stylesheet no longer has.
+  function looks(page, list) {
+    var ours = sheet(document), theirs = sheet(page), css = '';
+    if (!ours || !theirs || ours.getAttribute('href') === theirs.getAttribute('href')) return true;
+    try {
+      css = Array.from(ours.sheet.cssRules).map(function (rule) { return rule.cssText; }).join('');
+    } catch (e) { return false; }
+    return Array.from(list.querySelectorAll('.w-dyn-item,.w-dyn-item [class]')).every(function (part) {
+      return Array.from(part.classList).every(function (name) {
+        return /^w-/.test(name) || css.indexOf('.' + name) !== -1 || document.getElementsByClassName(name).length;
+      });
+    });
+  }
+
   function sheet(page) {
-    var link = page.querySelector('link[rel="stylesheet"][href*=".webflow."]');
-    return link ? link.getAttribute('href') : '';
+    return page.querySelector('link[rel="stylesheet"][href*=".webflow."]');
   }
 
-  function swap(url, push) {
-    var container = document.querySelector(SEL);
-    if (!container) { window.location.href = url; return; }
-    if (busy) return;                          // double-tap guard
-    busy = true;
-    container.style.transition = 'opacity .15s';
-    container.style.opacity = '0.55';          // instant feedback on cold fetches
-    var shapes = setTimeout(shape, SHAPES_AFTER_MS, container);
-    scrollToList();                            // v1.2: glide starts NOW, parallel with the fetch
-
-    var timedOut = new Promise(function (ignore, reject) {
+  function find(index, page, address) {
+    var was = kept[index + ':' + page];
+    if (was) return Promise.resolve({ list: was });
+    var late = new Promise(function (ignore, reject) {
       setTimeout(reject, TIMEOUT_MS, new Error('timeout'));
     });
+    return Promise.race([fetchPage(address), late]).then(function (text) {
+      var doc = new DOMParser().parseFromString(text, 'text/html');
+      var list = lists(doc)[index];
+      if (!list || !looks(doc, list)) throw new Error('a page of another make');
+      if (page === 1 && list.matches('.list-articles') && doc.querySelector('.dynasty:not([data-period=""])')) {
+        throw new Error('the box of the dynasty is placed as the page opens');
+      }
+      return { list: list, title: doc.title };
+    });
+  }
 
-    Promise.race([fetchPage(url), timedOut])
-      .then(function (html) {
-        clearTimeout(shapes);
-        var doc = new DOMParser().parseFromString(html, 'text/html');
-        var next = doc.querySelector(SEL);
-        if (!next) throw new Error('no ' + SEL + ' in response');
-        if (sheet(doc) !== sheet(document)) throw new Error('another version of the site');
+  function turn(index, page, address, push) {
+    if (busy) return;
+    busy = true;
+    var old = lists(document)[index];
+    old.style.transition = 'opacity .15s';
+    old.style.opacity = '0.55';
+    var shapes = setTimeout(shape, SHAPES_AFTER_MS, old);
+    scrollToList(index);
 
-        function apply() {
-          container.replaceWith(next);
-          reinitInteractions();
-        }
-
-        var transitioned = (document.startViewTransition && !reducedMotion())
-          ? document.startViewTransition(apply).finished.catch(function () {})
-          : (apply(), Promise.resolve());
-
-        return transitioned.then(function () {
-          if (push) {
-            // mark the current entry the first time, so Back can return to it seamlessly
-            if (!window.history.state || !window.history.state.mtPaginate) {
-              window.history.replaceState({ mtPaginate: true }, '', window.location.href);
-            }
-            window.history.pushState({ mtPaginate: true }, '', url);
-          }
-          if (doc.title) document.title = doc.title;
-          busy = false;
-          prefetch();                          // warm the new neighbors (page 3, …)
-        });
-      })
-      .catch(function () {
-        clearTimeout(shapes);
-        unshape(container);
-        busy = false;
-        // On the way back the address is already this one: only a reload brings the page.
-        if (push) window.location.href = url; else window.location.reload();
-      });
+    find(index, page, address).then(function (found) {
+      clearTimeout(shapes);
+      var list = found.list;
+      list.style.opacity = '0.55';
+      old.replaceWith(list);
+      unshape(old);
+      if (old.id !== 'seamless-replace') kept[index + ':' + shown[index]] = old;
+      if (push) history.replaceState({ mtPaginate: shown.slice() }, '', location.href);
+      shown[index] = page;
+      if (push) history.pushState({ mtPaginate: shown.slice() }, '', address);
+      if (found.title) document.title = found.title;
+      document.dispatchEvent(new CustomEvent('mt:list', { detail: list }));
+      tieHovers();
+      list.getBoundingClientRect();
+      list.style.transition = 'opacity .25s';
+      list.style.opacity = '1';
+      setTimeout(function () { list.style.opacity = list.style.transition = ''; }, 300);
+      busy = false;
+      prefetch();
+    }).catch(function () {
+      clearTimeout(shapes);
+      unshape(old);
+      busy = false;
+      if (push) location.href = address; else location.reload();
+    });
   }
 
   document.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    var a = e.target && e.target.closest && e.target.closest('.w-pagination-wrapper a');
-    if (!a || !a.href) return;
-    if (!a.closest(SEL)) return;               // a list outside the container pages natively
-    if (a.target && a.target !== '_self') return;
-    if (a.origin !== window.location.origin) return;
+    var a = e.target && e.target.closest && e.target.closest(PAGER);
+    var list = a && a.closest(LISTS);
+    if (!list || a.origin !== location.origin || (a.target && a.target !== '_self')) return;
     e.preventDefault();
-    swap(a.href, true);
+    turn(lists(document).indexOf(list), pageOf(a.href, pagerName(list)), a.href, true);
   });
 
-  window.addEventListener('popstate', function (e) {
-    if (e.state && e.state.mtPaginate) swap(window.location.href, false);
-  });
+  function back() {
+    var at = history.state && history.state.mtPaginate;
+    if (!at || !at.length) return;
+    if (busy) { setTimeout(back, 100); return; }
+    lists(document).some(function (list, index) {
+      if (at[index] === shown[index]) return false;
+      var address = location.pathname + '?' + pagerName(list) + '=' + at[index];
+      turn(index, at[index], new URL(address, location.href).href, false);
+      return true;
+    });
+  }
+  window.addEventListener('popstate', back);
 
-  schedulePrefetch();
+  if (document.readyState === 'complete') whenIdle();
+  else window.addEventListener('load', whenIdle, { once: true });
 })();
