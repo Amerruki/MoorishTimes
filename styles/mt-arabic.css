@@ -1,5 +1,5 @@
 /* ============================================
-   MT Arabic v1.1: the Arabic edition, loaded on
+   MT Arabic v1.2: the Arabic edition, loaded on
    /ar pages only. The site's own classes mirror by
    themselves (start and end instead of left and
    right). This file holds the Arabic fonts, the
@@ -107,8 +107,8 @@ html[lang="ar"] .block-heading-more::after { display: inline-block; transform: s
 /* Labels: Arabic has no capitals and reads smaller, so its labels are larger and not spaced out. */
 html[lang="ar"] .block-heading-title { font-size: 18px; letter-spacing: 0; }
 html[lang="ar"] .block-heading-more { font-size: 15px; letter-spacing: 0; }
-html[lang="ar"] [data-wf--posts-v1--variant="news-row"] :is(.post-category,.article-card-label) { font-size: 13px; letter-spacing: 0; }
-html[lang="ar"] [data-wf--posts-v1--variant="news-lead"] :is(.post-category,.article-card-label) { font-size: 14px; letter-spacing: 0; }
+html[lang="ar"] :is([data-wf--mt-article-card--variant="news-row"],[data-wf--posts-v1--variant="news-row"]) :is(.post-category,.article-card-label) { font-size: 13px; letter-spacing: 0; }
+html[lang="ar"] :is([data-wf--mt-article-card--variant="news-large"],[data-wf--posts-v1--variant="news-lead"]) :is(.post-category,.article-card-label) { font-size: 14px; letter-spacing: 0; }
 html[lang="ar"] :is(.w-pagination-next-icon, .w-pagination-previous-icon) { transform: translateY(1px) scaleX(-1); }
 
 /* --- News list: its titles are set to the left --- */
