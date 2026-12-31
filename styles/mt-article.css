@@ -394,9 +394,6 @@ article.page-content .mt-gallery {
   background: var(--dark);
 }
 
-:is(.navgoat,.menu-bar) { transition: background-color 0.4s cubic-bezier(0.215, 0.61, 0.355, 1); }
-.mt-reading :is(.navgoat,.menu-bar) { background-color: rgba(21, 21, 21, 0.94); }
-
 /* The strip under the gold bar, so the cuts read as gaps and not as marks on the page */
 :is(.navgoat,.menu-bar)::after {
   content: "";

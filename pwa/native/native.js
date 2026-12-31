@@ -1,5 +1,5 @@
 /*!
- * MoorishNative v1.7.1 — uses what each browser and system offers.
+ * MoorishNative v1.7.2 — uses what each browser and system offers.
  *
  * Every feature has a test and a run. The test asks the browser for the exact
  * thing the feature needs, never for the browser's name, so a feature turns on
@@ -18,7 +18,7 @@
   var PIECE = /^(\/(?:en|ar))?\/(articles|news)\/([^\/]+)\/?$/;
   var here = PIECE.exec(location.pathname);
   var article = here && d.querySelector('article.page-content');
-  var status = w.mtNative = { version: '1.7.1', on: [], off: [], broken: {} };
+  var status = w.mtNative = { version: '1.7.2', on: [], off: [], broken: {} };
 
   var T = AR ? {
     share: 'شارك هذا المقتطف', copied: 'تم النسخ', keep: 'حفظ', kept: 'حُفظ في محفوظاتك', drop: 'إزالة', full: 'تعذّر الحفظ هنا', by: 'The Moorish Times',
@@ -1026,7 +1026,7 @@
       var y = box.width ? box.top + box.height / 2 : 0;
       var far = Math.hypot(Math.max(x, w.innerWidth - x), Math.max(y, w.innerHeight - y));
       var was = root.getAttribute('data-theme'), same = false, move;
-      var bar = d.querySelector(':is(.navgoat,.menu-bar)'), look = bar && getComputedStyle(bar);
+      var bar = d.querySelector(':is(.navgoat,.menu-bar)'), look = bar && getComputedStyle(bar, '::before');
       if (look) root.style.setProperty('--mt-nav-blur', look.backdropFilter || look.webkitBackdropFilter || 'none');
       root.classList.add('mt-reveal');
       try {
