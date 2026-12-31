@@ -1,5 +1,6 @@
 /*!
- * MoorishWire v1.3: day headings and tag filters for the news list.
+ * MoorishWire v1.4: day headings and tag filters for the news list.
+ * v1.4: a filter picked far down brings the reader back to the start of the list.
  * v1.3: takes the place of the headings and filters the page arrives with.
  * v1.2: a date already written in words keeps its figures in data-date.
  * v1.1: the Arabic edition.
@@ -108,6 +109,9 @@
           if (!n.hidden && head) head.hidden = false;
         }
       }
+      chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      var gone = (parseFloat(getComputedStyle(row).top) || 0) + row.offsetHeight - list.getBoundingClientRect().top;
+      if (gone > 0) window.scrollBy({ top: -gone, behavior: 'instant' });
     }
   }
 
