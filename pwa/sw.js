@@ -1,4 +1,4 @@
-/* MoorishSW v5.4.4: The Moorish Times service worker.
+/* MoorishSW v5.4.5: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
  * is shown only when the network fails, or takes too long to answer.
@@ -82,7 +82,6 @@ var EDITION_SIZE = 4;
 var EDITION_PICTURES = 12;
 var EDITION_AGE_MS = 12 * 60 * 60 * 1000;
 var RETRY_MS = 60 * 60 * 1000;
-var SUBJECT_SIZE = 20;
 var WIDGET = /^latest-(fr|en)$/;
 
 function isShellAsset(url) {
@@ -519,7 +518,7 @@ self.addEventListener('backgroundfetchabort', function (event) {
 });
 self.addEventListener('backgroundfetchclick', function (event) {
   var path = event.registration.id.replace('mt-subject:', '');
-  if (/^(?:\/(?:en|ar))?\/(?:tags|cat)\/[^/]+$/.test(path)) event.waitUntil(self.clients.openWindow(path));
+  if (/^(?:\/(?:en|ar))?\/(?:tags|rubriques|sections)\/[^/]+$/.test(path)) event.waitUntil(self.clients.openWindow(path));
 });
 
 // ---- the Windows widget -----------------------------------------------------------------
@@ -651,8 +650,8 @@ self.addEventListener('message', function (event) {
     answer(savePiece(m.path).then(function () { return { ok: true }; }));
   } else if (m.type === 'MT_FORGET' && PIECE.test(m.path)) {
     answer(forgetPiece(m.path).then(function () { return { ok: true }; }));
-  } else if (m.type === 'MT_SUBJECT' && /^(?:\/(?:en|ar))?\/(?:tags|cat)\/[^/]+$/.test(m.subject) && Array.isArray(m.paths)) {
-    var paths = m.paths.filter(function (path) { return typeof path === 'string' && PIECE.test(path); }).slice(0, SUBJECT_SIZE);
+  } else if (m.type === 'MT_SUBJECT' && /^(?:\/(?:en|ar))?\/(?:tags|rubriques|sections)\/[^/]+$/.test(m.subject) && Array.isArray(m.paths)) {
+    var paths = m.paths.filter(function (path) { return typeof path === 'string' && PIECE.test(path); });
     answer(keepSubject(paths, m.subject, m.background === true));
   } else if (m.type === 'MT_EDITION') {
     answer(refreshOnce(locale).then(function () { return { ok: true }; }));
