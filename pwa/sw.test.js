@@ -204,7 +204,7 @@ test('a page whose connection drops is asked for again, and the offline page is 
   sw.context.navigator.onLine = false;
   var offline = await sw.visit('/en/atlas');
   assert.equal(offline.status, 503);
-  assert.equal(drops, 8);
+  assert.equal(drops, 7);
 });
 
 test('the latest articles are kept per language, listed on the offline page and escaped', async function () {

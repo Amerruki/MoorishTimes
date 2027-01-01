@@ -178,13 +178,14 @@ async function findCopy(path) {
     (await caches.match(path, { cacheName: AHEAD + path }));
 }
 
-/* A connection that drops for a moment is not a reader without a network. */
+/* A connection that drops for a moment is not a reader without a network. The browser may also say
+   "no network" for an instant, on waking or changing networks, so the first new try ignores it. */
 async function reach(request) {
   for (var n = 0; ; n++) {
     try {
       return await fetch(request);
     } catch (e) {
-      if (n === TRY_AGAIN_MS.length || request.method !== 'GET' || navigator.onLine === false || (request.signal && request.signal.aborted)) return null;
+      if (n === TRY_AGAIN_MS.length || request.method !== 'GET' || (n && navigator.onLine === false) || (request.signal && request.signal.aborted)) return null;
       await new Promise(function (resolve) { setTimeout(resolve, TRY_AGAIN_MS[n]); });
     }
   }
