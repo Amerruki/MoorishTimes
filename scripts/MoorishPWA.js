@@ -1,4 +1,4 @@
-// MoorishPWA v3.4.1: alerts, resume reading, and the installed site's own controls.
+// MoorishPWA v3.5.0: alerts, resume reading, and the installed site's own controls.
 //
 //   Every browser    one line at the top of an article left halfway takes the
 //                    reader back to it. The place stays on the device.
@@ -14,8 +14,8 @@
 //                    itself after half an hour away. The icon counts the pieces
 //                    announced since the last visit. Except on iPhone and iPad, the
 //                    latest articles are kept for offline. A subject or section page
-//                    can be kept whole. On a computer the header runs to the top edge,
-//                    window buttons included.
+//                    can be kept too: 20 articles, 50 or all. On a computer the
+//                    header runs to the top edge, window buttons included.
 //
 // The Arabic edition holds articles only: no alerts, no latest articles kept ahead.
 // There this script neither offers them nor touches what the reader chose elsewhere.
@@ -48,7 +48,7 @@
   var PIECE = /^(?:\/(?:en|ar))?\/(articles|news)\/[^/]+$/.exec(location.pathname);
   var SUBJECT = /^(?:\/(?:en|ar))?\/(?:tags|cat)\/[^/]+$/.test(location.pathname);
   var hasAlerts = canPush && !AR;
-  var SUBJECT_SIZE = 20;
+  var SUBJECT_SIZES = [20, 50, Infinity];
   var API = location.origin + '/app-api/v1';
   var LS_ALERTS = 'mt-alerts';
   var LS_SYNCED = 'mt-push-synced-at';
@@ -62,7 +62,7 @@
     ? {
         failed: 'تعذّر ذلك الآن. حاول مرة أخرى لاحقًا.',
         later: 'اقرأ لاحقًا', keep: 'حفظ', keeping: 'لحظة…', kept: 'محفوظ، ويُقرأ دون اتصال', keptOnly: 'محفوظ', remove: 'إزالة', removed: 'أُزيل', passages: 'مقتطفاتي',
-        whole: 'احفظ هذه المقالات للقراءة دون اتصال', wholeOn: 'المقالات محفوظة، وتُقرأ دون اتصال', coming: 'جارٍ التنزيل…', cancel: 'إلغاء',
+        whole: 'احفظ هذه المقالات للقراءة دون اتصال', wholeAll: 'الكل', wholeOn: 'المقالات محفوظة، وتُقرأ دون اتصال', coming: 'جارٍ التنزيل…', cancel: 'إلغاء',
         stopped: 'توقفت عند «\u00a0', stoppedEnd: '\u00a0»', stoppedPlain: 'كنت قد بدأت قراءة هذا المقال', resume: 'متابعة القراءة',
         install: 'تثبيت The Moorish Times', dock: 'على جهاز Mac: ملف \u203a إضافة إلى Dock', saved: 'محفوظاتي', close: 'إغلاق',
         empty: 'لا محفوظات بعد. اختر «\u00a0اقرأ لاحقًا\u00a0» في نهاية المقال لتجده هنا.',
@@ -77,7 +77,7 @@
         denied: 'Notifications are blocked in your browser settings.',
         noPush: 'Alerts are not supported in this browser.',
         later: 'Read later', keep: 'Save', keeping: 'Saving\u2026', kept: 'Saved, readable offline', keptOnly: 'Saved', remove: 'Remove', removed: 'Removed', passages: 'My passages',
-        whole: 'Keep these articles for offline', wholeOn: 'Articles saved, readable offline', coming: 'Downloading\u2026', cancel: 'Cancel',
+        whole: 'Keep these articles for offline', wholeAll: 'All', wholeOn: 'Articles saved, readable offline', coming: 'Downloading\u2026', cancel: 'Cancel',
         stopped: 'You stopped at \u201c', stoppedEnd: '\u201d', stoppedPlain: 'You left this article halfway', resume: 'Resume',
         install: 'Install The Moorish Times', dock: 'On your Mac: File \u203a Add to Dock', saved: 'My bookmarks', alerts: 'Alerts', close: 'Close',
         all: 'Everything', articles: 'Articles', news: 'News', featured: 'Front page',
@@ -93,7 +93,7 @@
         denied: 'Les notifications sont bloqu\u00e9es dans les r\u00e9glages du navigateur.',
         noPush: 'Les alertes ne sont pas prises en charge par ce navigateur.',
         later: 'Lire plus tard', keep: 'Garder', keeping: 'Un instant\u2026', kept: 'Gard\u00e9, lisible hors ligne', keptOnly: 'Gard\u00e9', remove: 'Retirer', removed: 'Retir\u00e9', passages: 'Mes passages',
-        whole: 'Garder ces articles hors ligne', wholeOn: 'Articles gard\u00e9s, lisibles hors ligne', coming: 'T\u00e9l\u00e9chargement\u2026', cancel: 'Annuler',
+        whole: 'Garder ces articles hors ligne', wholeAll: 'Tous', wholeOn: 'Articles gard\u00e9s, lisibles hors ligne', coming: 'T\u00e9l\u00e9chargement\u2026', cancel: 'Annuler',
         stopped: 'Vous en \u00e9tiez \u00e0 \u00ab\u00a0', stoppedEnd: '\u00a0\u00bb', stoppedPlain: 'Vous aviez commenc\u00e9 cet article', resume: 'Reprendre',
         install: 'Installer The Moorish Times', dock: 'Sur votre Mac: Fichier \u203a Ajouter au Dock', saved: 'Mes signets', alerts: 'Alertes', close: 'Fermer',
         all: 'Tout', articles: 'Articles', news: 'Actualit\u00e9s', featured: '\u00c0 la une',
@@ -136,7 +136,7 @@
     '.mt-app-line button:focus-visible,.mt-app-row:focus-visible,#mt-app-panel :focus-visible{outline:2px solid var(--pacha-blue,#1d7bbc);outline-offset:2px}' +
     '.mt-app-line button.mt-quiet:focus-visible,#mt-app-panel .mt-quiet:focus-visible,#mt-app-panel:focus-visible{outline:0}' +
     '@media (max-width:624px){article.page-content .mt-app-lines{margin-right:var(--mt-app-side,17px);margin-left:var(--mt-app-side,17px)}article.news-article .mt-app-lines{--mt-app-side:9px}}' +
-    '.mt-app-lines.mt-app-subject{width:100%;max-width:1344px;margin:8px auto 36px;padding:0 32px;--mt-line:rgba(255,255,255,.18);--mt-link:#6cb6ea}.mt-app-subject .mt-app-line{color:#ebe5db}.mt-app-subject svg{color:#a79b8e}' +
+    '.mt-app-lines.mt-app-subject{width:100%;max-width:1344px;margin:8px auto 36px;padding:0 32px;--mt-line:rgba(255,255,255,.18);--mt-link:#6cb6ea;--mt-soft:#d6cfc5}.mt-app-subject .mt-app-line{color:#ebe5db}.mt-app-subject svg{color:#a79b8e}' +
     '@media (max-width:767px){.mt-app-lines.mt-app-subject{padding:0 16px}}@media (min-width:992px){.has-years+.mt-app-lines.mt-app-subject{padding-left:164px}}' +
     '.mt-app-rows{display:flex;flex-direction:column;align-items:flex-start;clear:both}' +
     ':is(.nav-menu,.menu-body) .mt-app-rows{border-top:1px solid rgba(255,255,255,.18);margin:14px 0 0;padding:8px 0}' +
@@ -617,11 +617,11 @@
     var next = root.querySelector('.list-front.list-articles .w-pagination-next[href]');
     return next && next.getAttribute('href');
   }
-  function subjectPieces() {
+  function subjectPieces(size) {
     function more(root, found) {
       piecesIn(root).forEach(function (path) { if (found.indexOf(path) === -1) found.push(path); });
-      var next = found.length < SUBJECT_SIZE && nextPage(root);
-      if (!next) return Promise.resolve(found.slice(0, SUBJECT_SIZE));
+      var next = found.length < size && nextPage(root);
+      if (!next) return Promise.resolve(found.slice(0, size));
       return fetch(new URL(next, location.href)).then(function (r) {
         if (!r.ok) throw new Error('page ' + r.status);
         return r.text();
@@ -642,7 +642,8 @@
     list.parentNode.insertBefore(host, list.nextSibling);
     var id = 'mt-subject:' + path;
 
-    var ours = false;
+    var ours = 0;
+    var size = 0;
     var job = null;
     var focused = false;
     function draw(state, note) {
@@ -657,11 +658,27 @@
       if (!state && !note && !nextPage(document)) text.textContent = words + ' (' + here.length + ')';
       var act = state === 'coming' && job ? button(T.cancel, function () { job.abort(); }) : button(state === 'on' ? T.remove : T.keep, state === 'on' ? drop : keep);
       act.disabled = state === 'coming' && !job;
+      if (!state && nextPage(document)) {
+        line.appendChild(sizes());
+        act.className = 'mt-go';
+      }
       /* Kept one by one by hand: this line did not keep them, so it does not take them away. */
       if (state !== 'on' || ours) line.appendChild(act);
       if (!state && ours) line.appendChild(button(T.remove, drop));
       focused = focus && act.disabled;
       if (focus) focusOn(act);
+    }
+    function sizes() {
+      var chips = el('div', 'mt-chips');
+      SUBJECT_SIZES.forEach(function (n) {
+        var chip = button(n === Infinity ? T.wholeAll : String(n), function () {
+          size = n;
+          Array.prototype.forEach.call(chips.children, function (c) { c.setAttribute('aria-pressed', String(c === chip)); });
+        });
+        chip.setAttribute('aria-pressed', String(n === size));
+        chips.appendChild(chip);
+      });
+      return chips;
     }
     function downloading() {
       return navigator.serviceWorker.getRegistration().then(function (reg) {
@@ -671,7 +688,8 @@
     function refresh() {
       return Promise.all([allBookmarks(), downloading()]).then(function (both) {
         var kept = both[0].filter(function (b) { return b.offlineAt; }).map(function (b) { return b.url; });
-        ours = both[0].some(function (b) { return b.subject === path; });
+        ours = both[0].filter(function (b) { return b.subject === path; }).length;
+        if (!size) size = SUBJECT_SIZES.filter(function (n) { return ours <= n; })[0];
         draw(job ? 'coming' : here.every(function (p) { return kept.indexOf(p) !== -1; }) ? 'on' : '');
       });
     }
@@ -679,9 +697,9 @@
       draw('coming');
       navigator.serviceWorker.ready.then(function (reg) {
         var paths = [];
-        return subjectPieces().then(function (found) {
+        return subjectPieces(size).then(function (found) {
           paths = found;
-          return askWorker({ type: 'MT_SUBJECT', subject: path, paths: paths, background: !!reg.backgroundFetch }, reg.backgroundFetch ? 60000 : 600000);
+          return askWorker({ type: 'MT_SUBJECT', subject: path, paths: paths, background: !!reg.backgroundFetch }, reg.backgroundFetch ? 60000 * Math.ceil(paths.length / 20) : 600000);
         }).then(function (answer) {
           if (!answer || !answer.ok) throw new Error('refused');
           if (!answer.files) return settle();
@@ -701,7 +719,7 @@
             });
           });
         });
-        /* The twenty latest: what an earlier visit kept and is no longer among them makes room. */
+        /* The latest, as many as chosen: what an earlier visit kept and is no longer among them makes room. */
         function settle() {
           return allBookmarks().then(function (all) {
             return Promise.all(all.filter(function (b) { return b.subject === path && paths.indexOf(b.url) === -1; }).map(function (b) { return forget(b.url); }));
