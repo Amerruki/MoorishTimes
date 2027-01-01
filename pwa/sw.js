@@ -1,7 +1,8 @@
-/* MoorishSW v5.4.5: The Moorish Times service worker.
+/* MoorishSW v5.4.6: The Moorish Times service worker.
  *
  * Pages are network-first: a site publish can never be masked. A copy of a page
- * is shown only when the network fails, or takes too long to answer.
+ * is shown only when the network fails, or takes too long to answer. A page that
+ * fails is asked for again, twice, before the reader is told they are offline.
  *
  * What is kept, one cache each:
  *   moorish-shell-v4          wordmark, app icon and fonts, for the offline page
@@ -78,6 +79,7 @@ var PIECE = /^(?:\/(?:en|ar))?\/(?:articles|news)\/[^/]+$/;
 var KEPT = '/pwa/kept';
 var ASSET_HOSTS = ['cdn.prod.website-files.com', 'cdn.jsdelivr.net'];
 var SLOW_MS = 10000;
+var TRY_AGAIN_MS = [400, 1500];
 var EDITION_SIZE = 4;
 var EDITION_PICTURES = 12;
 var EDITION_AGE_MS = 12 * 60 * 60 * 1000;
@@ -176,8 +178,20 @@ async function findCopy(path) {
     (await caches.match(path, { cacheName: AHEAD + path }));
 }
 
+/* A connection that drops for a moment is not a reader without a network. */
+async function reach(request) {
+  for (var n = 0; ; n++) {
+    try {
+      return await fetch(request);
+    } catch (e) {
+      if (n === TRY_AGAIN_MS.length || request.method !== 'GET' || navigator.onLine === false || (request.signal && request.signal.aborted)) return null;
+      await new Promise(function (resolve) { setTimeout(resolve, TRY_AGAIN_MS[n]); });
+    }
+  }
+}
+
 async function openPage(request, url) {
-  var network = fetch(request).catch(function () { return null; });
+  var network = reach(request);
   var path = trimmed(url.pathname);
   var copy = PIECE.test(path) ? await findCopy(path).catch(function () { return null; }) : null;
   if (!copy) return (await network) || offlinePage(url);
@@ -873,8 +887,9 @@ async function offlinePage(url) {
     '<button onclick="location.reload()">' + t.retry + '</button>\n' +
     list(t.saved, lists.saved) + list(t.ahead, lists.ahead) +
     '</main>\n</body>\n</html>';
+  // An error status, so a browser that prepares a page ahead of the click throws this one away and asks again.
   return new Response(html, {
-    status: 200,
+    status: 503,
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 }
