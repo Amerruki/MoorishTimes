@@ -52,7 +52,7 @@ function boot(network, windows) {
     },
   };
   var context = {
-    self: self, caches: caches, navigator: {}, URL: URL, Response: Response, setTimeout: setTimeout, console: console,
+    self: self, caches: caches, navigator: { onLine: false }, URL: URL, Response: Response, setTimeout: setTimeout, console: console,
     indexedDB: { open: function () { var r = {}; setImmediate(function () { r.onerror(); }); return r; } },
     fetch: async function (request) {
       var address = new URL(typeof request === 'string' ? request : request.url, ORIGIN).href;
@@ -193,6 +193,18 @@ test('the kept address answers for the picture hosts only', async function () {
   var res = await sw.fire('fetch', { request: { url: ORIGIN + '/pwa/kept?u=' + encodeURIComponent('https://evil.example/x'), mode: 'no-cors', method: 'GET' } });
   assert.equal(res.type, 'error');
   assert.deepEqual(asked, []);
+});
+
+test('a page whose connection drops is asked for again, and the offline page is never taken for the page itself', async function () {
+  var drops = 1;
+  var sw = boot(async function () { return drops-- > 0 ? null : html('the page'); });
+  sw.context.navigator.onLine = true;
+  assert.equal(await (await sw.visit('/en/atlas')).text(), 'the page');
+  drops = 9;
+  sw.context.navigator.onLine = false;
+  var offline = await sw.visit('/en/atlas');
+  assert.equal(offline.status, 503);
+  assert.equal(drops, 7);
 });
 
 test('the latest articles are kept per language, listed on the offline page and escaped', async function () {
