@@ -461,7 +461,7 @@ test('a subject downloads in the background and is put together at the end, by h
   plain.context.indexedDB = store();
   assert.deepEqual({ ...(await plain.ask({ type: 'MT_SUBJECT', subject: '/tags/x', paths: ['/articles/un', '/articles/deux'] })) }, { ok: true });
   assert.equal(Object.keys(plain.context.indexedDB.rows).length, 2);
-  assert.equal(await plain.ask({ type: 'MT_SUBJECT', subject: '/evil', paths: ['/articles/un'] }), undefined);
+  assert.equal(await plain.ask({ type: 'MT_SUBJECT', subject: '/cat/x', paths: ['/articles/un'] }), undefined);
 });
 
 test('a subject that ran out of room leaves nothing behind, and the next try keeps it whole', async function () {

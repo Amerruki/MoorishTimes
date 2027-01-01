@@ -518,7 +518,7 @@ self.addEventListener('backgroundfetchabort', function (event) {
 });
 self.addEventListener('backgroundfetchclick', function (event) {
   var path = event.registration.id.replace('mt-subject:', '');
-  if (/^(?:\/(?:en|ar))?\/(?:tags|cat)\/[^/]+$/.test(path)) event.waitUntil(self.clients.openWindow(path));
+  if (/^(?:\/(?:en|ar))?\/(?:tags|rubriques|sections)\/[^/]+$/.test(path)) event.waitUntil(self.clients.openWindow(path));
 });
 
 // ---- the Windows widget -----------------------------------------------------------------
@@ -650,7 +650,7 @@ self.addEventListener('message', function (event) {
     answer(savePiece(m.path).then(function () { return { ok: true }; }));
   } else if (m.type === 'MT_FORGET' && PIECE.test(m.path)) {
     answer(forgetPiece(m.path).then(function () { return { ok: true }; }));
-  } else if (m.type === 'MT_SUBJECT' && /^(?:\/(?:en|ar))?\/(?:tags|cat)\/[^/]+$/.test(m.subject) && Array.isArray(m.paths)) {
+  } else if (m.type === 'MT_SUBJECT' && /^(?:\/(?:en|ar))?\/(?:tags|rubriques|sections)\/[^/]+$/.test(m.subject) && Array.isArray(m.paths)) {
     var paths = m.paths.filter(function (path) { return typeof path === 'string' && PIECE.test(path); });
     answer(keepSubject(paths, m.subject, m.background === true));
   } else if (m.type === 'MT_EDITION') {

@@ -46,7 +46,7 @@
   var AR = location.pathname === '/ar' || location.pathname.indexOf('/ar/') === 0;
   var LOCALE = AR ? 'ar' : EN ? 'en' : 'fr';
   var PIECE = /^(?:\/(?:en|ar))?\/(articles|news)\/[^/]+$/.exec(location.pathname);
-  var SUBJECT = /^(?:\/(?:en|ar))?\/(?:tags|cat)\/[^/]+$/.test(location.pathname);
+  var SUBJECT = /^(?:\/(?:en|ar))?\/(?:tags|rubriques|sections)\/[^/]+$/.test(location.pathname);
   var hasAlerts = canPush && !AR;
   var SUBJECT_SIZES = [20, 50, Infinity];
   var API = location.origin + '/app-api/v1';
@@ -689,11 +689,14 @@
       return Promise.all([allBookmarks(), downloading()]).then(function (both) {
         var kept = both[0].filter(function (b) { return b.offlineAt; }).map(function (b) { return b.url; });
         ours = both[0].filter(function (b) { return b.subject === path; }).length;
-        if (!size) size = SUBJECT_SIZES.filter(function (n) { return ours <= n; })[0];
+        var chosen = 0;
+        try { chosen = Number(localStorage.getItem(id)) || 0; } catch (e) { /* storage is off */ }
+        if (!size) size = SUBJECT_SIZES.filter(function (n) { return Math.max(ours, chosen) <= n; })[0];
         draw(job ? 'coming' : here.every(function (p) { return kept.indexOf(p) !== -1; }) ? 'on' : '');
       });
     }
     function keep() {
+      try { localStorage.setItem(id, size); } catch (e) { /* the next visit picks it from what is kept */ }
       draw('coming');
       navigator.serviceWorker.ready.then(function (reg) {
         var paths = [];
