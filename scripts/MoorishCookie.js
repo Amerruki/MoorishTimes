@@ -1,4 +1,4 @@
-// The Moorish Times cookie consent, v3.0
+// The Moorish Times cookie consent, v3.1
 // The banner, the "manage cookies" pop-up and Google Consent Mode v2.
 //
 // The choice is one cookie, `moorishcookie`:
@@ -252,6 +252,13 @@
         e.preventDefault();
         handler();
       });
+      if (el.tagName === 'A' && el.getAttribute('role') === 'button') {
+        el.addEventListener('keydown', function (e) {
+          if (e.key !== ' ') return;
+          e.preventDefault();
+          if (!e.repeat) el.click();
+        });
+      }
     });
   }
 

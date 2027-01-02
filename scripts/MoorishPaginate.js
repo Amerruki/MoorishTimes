@@ -1,5 +1,5 @@
 /*!
- * MoorishPaginate v1.9: page numbers that load the next items in place.
+ * MoorishPaginate v1.10: page numbers that load the next items in place.
  *
  * A click on Next or Previous fetches that page, puts its list in the place of
  * the one on screen, changes the address and scrolls up to the first item. The
@@ -180,6 +180,7 @@
     find(index, page, address).then(function (found) {
       clearTimeout(shapes);
       var list = found.list;
+      var held = old.contains(document.activeElement);
       list.style.opacity = '0.55';
       old.replaceWith(list);
       unshape(old);
@@ -189,6 +190,11 @@
       if (push) history.pushState({ mtPaginate: shown.slice() }, '', address);
       if (found.title) document.title = found.title;
       document.dispatchEvent(new CustomEvent('mt:list', { detail: list }));
+      if (held) {
+        list.tabIndex = -1;
+        list.style.outline = 'none';
+        list.focus({ preventScroll: true });
+      }
       list.getBoundingClientRect();
       list.style.transition = 'opacity .25s';
       list.style.opacity = '1';
