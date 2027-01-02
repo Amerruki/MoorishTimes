@@ -1,10 +1,12 @@
-// The Moorish Times WebMCP tools — v1.3
+// The Moorish Times WebMCP tools — v1.4
 // Registers tools for in-browser AI agents through the WebMCP API
 // (https://webmachinelearning.github.io/webmcp/). The tools are the public MCP server's own
 // (https://mcp.moorish.cloud/mcp): their names, descriptions and input schemas come from its
-// tools/list and each call is forwarded to it, so the page and the server never drift.
-// Two tools only the page can offer: read_current_page reads the piece the user is on, and
-// fill_contact_form fills the Contact form for the reader to check, tick the reCAPTCHA and send.
+// /mcp/tools, read once the page has loaded, and each call is forwarded to it, so the page and
+// the server never drift. read_current_page reads the piece the user is on. fill_contact_form is
+// the Contact form itself, described by its toolname attributes in Webflow: the browser fills it,
+// the reader ticks the reCAPTCHA and sends, and this script tells the agent how that went. On
+// every other page, fill_contact_form gives the address of the Contact page.
 // Does nothing in browsers without document.modelContext (or the older
 // navigator.modelContext), so it is safe to load site-wide.
 
@@ -14,7 +16,6 @@
 
   var SITE = 'https://moorishtimes.com';
   var MCP = 'https://mcp.moorish.cloud/mcp';
-  var CACHE_KEY = 'mt-webmcp-tools-v1';
   var nextId = 1;
 
   // The server answers Streamable HTTP as a one-event SSE stream.
@@ -42,14 +43,6 @@
     try { return JSON.parse(text); } catch (e) { return { text: text }; }
   }
 
-  function readCache() {
-    try { return JSON.parse(sessionStorage.getItem(CACHE_KEY)); } catch (e) { return null; }
-  }
-
-  function writeCache(tools) {
-    try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(tools)); } catch (e) {}
-  }
-
   function register(tool) {
     // Older builds return nothing instead of a Promise.
     Promise.resolve().then(function () { return mc.registerTool(tool); }).catch(function (e) {
@@ -58,18 +51,12 @@
   }
 
   function mirror(def) {
-    // Browsers may reject the JSON Schema dialect key the server adds.
-    var source = def.inputSchema || { type: 'object', properties: {} };
-    var schema = {};
-    Object.keys(source).forEach(function (k) {
-      if (k !== '$schema') schema[k] = source[k];
-    });
     register({
       name: def.name,
       title: def.title || def.name,
-      description: (def.description || def.title || def.name) + ' (The Moorish Times, moorishtimes.com)',
-      inputSchema: schema,
-      annotations: def.annotations || { readOnlyHint: true },
+      description: def.description + ' (The Moorish Times, moorishtimes.com)',
+      inputSchema: def.inputSchema,
+      annotations: def.annotations,
       execute: function (input) {
         return rpc('tools/call', { name: def.name, arguments: input || {} }).then(unwrap);
       }
@@ -98,67 +85,55 @@
     }
   });
 
-  var TOPICS = { story: 'Story', correction: 'Correction', rights: 'Rights', ads: 'Ads', other: 'Other' };
-  var SETTERS = {
-    INPUT: Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set,
-    TEXTAREA: Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set,
-    SELECT: Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set
-  };
-
-  // The native setter plus input and change events, so the site's form script sees the values.
-  function setField(id, value) {
-    var el = document.getElementById(id);
-    if (!el) throw new Error('The Contact form has no #' + id);
-    SETTERS[el.tagName].call(el, value);
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-  }
-
-  register({
-    name: 'fill_contact_form',
-    title: 'Fill the Contact form',
-    description: 'Fill The Moorish Times Contact form with the reader\'s message, for the reader to check, tick the reCAPTCHA and press Send. It never sends the form. Off the Contact page it returns the page to open, then call it again there. Agents can also send the same message with their own tool: send_to_newsroom on the MCP server, or POST /newsroom (see https://moorishtimes.com/auth.md).',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        topic: { type: 'string', enum: Object.keys(TOPICS), description: 'story (a tip), correction (an error in a piece), rights (image rights), ads (advertising and partnerships) or other.' },
-        email: { type: 'string', format: 'email', description: 'The reader\'s email, for the reply.' },
-        message: { type: 'string', minLength: 1, maxLength: 5000, description: 'The message, in the reader\'s words.' },
-        name: { type: 'string', maxLength: 256, description: 'The reader\'s name, if they want to give it.' }
-      },
-      required: ['topic', 'email', 'message']
-    },
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    execute: function (input) {
-      var path = location.pathname;
-      var edition = /^\/(?:en|ar)(?=\/|$)/.exec(path);
-      if (!/^\/((en|ar)\/)?contact\/?$/.test(path)) {
+  var form = document.getElementById('wf-form-Contact-Form');
+  if (form) {
+    // Without an answer here, the browser tells the agent that the form failed even when it was sent.
+    form.addEventListener('submit', function (e) {
+      if (!e.agentInvoked || !e.respondWith) return;
+      e.preventDefault();
+      var box = form.parentNode;
+      var shown = function (name) {
+        var el = box.querySelector(name);
+        return el && getComputedStyle(el).display !== 'none';
+      };
+      e.respondWith(new Promise(function (resolve) {
+        var timer = setInterval(function () {
+          var sent = shown('.w-form-done');
+          if (!sent && !shown('.w-form-fail')) return;
+          clearInterval(timer);
+          resolve(sent
+            ? { sent: true, next: 'The reader sent the message.' }
+            : { sent: false, next: 'The form was not sent. The reader sees why on the page.' });
+        }, 250);
+      }));
+    });
+  } else {
+    register({
+      name: 'fill_contact_form',
+      title: 'Fill the Contact form',
+      description: 'Where to write to The Moorish Times by its Contact form. Returns the page to open; there, this tool fills the form for the reader to check and send. Agents can also send the same message with their own tool: send_to_newsroom on the MCP server, or POST /newsroom (see https://moorishtimes.com/auth.md).',
+      inputSchema: { type: 'object', properties: {} },
+      annotations: { readOnlyHint: true },
+      execute: function () {
+        var edition = /^\/(?:en|ar)(?=\/|$)/.exec(location.pathname);
         var url = SITE + (edition ? edition[0] : '') + '/contact';
-        return Promise.resolve({ filled: false, url: url, next: 'Open ' + url + ' and call fill_contact_form again there.' });
+        return Promise.resolve({ filled: false, url: url, next: 'Open ' + url + ' and call fill_contact_form there.' });
       }
-      if (!TOPICS[input.topic]) return Promise.reject(new Error('topic must be one of ' + Object.keys(TOPICS).join(', ')));
-      setField('Contact-Topic', TOPICS[input.topic]);
-      if (input.name) setField('Contact-Name', input.name);
-      setField('Contact-Email', input.email);
-      setField('Contact-Message', input.message);
-      var captcha = document.querySelector('.g-recaptcha, [data-sitekey]');
-      if (captcha) captcha.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      return Promise.resolve({
-        filled: true,
-        next: 'Filled. The reader ticks the reCAPTCHA and presses Send. Without a browser, use send_to_newsroom on https://mcp.moorish.cloud/mcp.'
-      });
-    }
-  });
-
-  var cached = readCache();
-  if (cached) {
-    cached.forEach(mirror);
-    return;
+    });
   }
-  rpc('tools/list').then(function (result) {
-    writeCache(result.tools);
-    result.tools.forEach(mirror);
+
+  var ready = new Promise(function (resolve) {
+    if (document.readyState === 'complete') resolve();
+    else window.addEventListener('load', resolve);
+  }).then(function () {
+    return fetch(MCP + '/tools');
+  }).then(function (r) {
+    if (!r.ok) throw new Error('tools ' + r.status);
+    return r.json();
+  }).then(function (list) {
+    list.tools.forEach(mirror);
   }).catch(function (e) {
     if (window.console) console.warn('MoorishWebMCP: tool list unavailable', e);
   });
+  if (mc.waitForToolsUntil) mc.waitForToolsUntil(ready);
 })();
