@@ -1,9 +1,10 @@
 <!doctype html>
-<!-- Static copy of the live Contact form markup (checked 01/11/2026), no Webflow JS, for test-webmcp-contact.cjs. -->
+<!-- Static copy of the live Contact form markup (checked 02/01/2027), no Webflow JS, for test-webmcp-contact.cjs. -->
 <html lang="fr">
 <head><meta charset="utf-8"><title>Contact | The Moorish Times</title></head>
 <body>
-<form id="wf-form-Contact-Form" name="wf-form-Contact-Form" data-name="Contact Form" method="post" class="form">
+<div class="w-form">
+<form toolname="fill_contact_form" tooldescription="Fill the Contact form" id="wf-form-Contact-Form" name="wf-form-Contact-Form" data-name="Contact Form" method="post" class="form">
   <select id="Contact-Topic" name="Contact-Topic" data-name="Contact Topic" required="" class="input light w-select">
     <option value="">Choisir un sujet</option>
     <option value="Story">Idée de sujet</option>
@@ -18,5 +19,8 @@
   <div data-sitekey="test" class="w-form-formrecaptcha contact-recaptcha g-recaptcha"></div>
   <input type="submit" class="button contact-button w-button" value="Envoyer">
 </form>
+<div class="w-form-done" style="display:none">Merci</div>
+<div class="w-form-fail" style="display:none">Erreur</div>
+</div>
 </body>
 </html>

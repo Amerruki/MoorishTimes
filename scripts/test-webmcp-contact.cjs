@@ -1,82 +1,56 @@
-// Checks MoorishWebMCP's fill_contact_form against a static copy of the Contact form, served at
-// the live URLs so location.pathname matches. Run: node scripts/test-webmcp-contact.cjs
+// Checks MoorishWebMCP against a static copy of the Contact form, in a Chromium with WebMCP on.
+// Run: node scripts/test-webmcp-contact.cjs
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert/strict');
 
 const FORM = fs.readFileSync(path.join(__dirname, 'test-webmcp-contact.html'), 'utf8');
-const SCRIPT = path.join(__dirname, 'MoorishWebMCP.js');
+const SCRIPT = fs.readFileSync(path.join(__dirname, 'MoorishWebMCP.js'), 'utf8');
+const TOOLS = JSON.stringify({ tools: [{ name: 'search', title: 'Search', description: 'Search.', inputSchema: { type: 'object', properties: {} }, annotations: { readOnlyHint: true } }] });
 
-async function open(browser, url) {
+async function open(browser, url, body) {
   const page = await browser.newPage();
-  await page.addInitScript(() => {
-    window.__tools = {};
-    document.modelContext = { registerTool: (t) => { window.__tools[t.name] = t; } };
-  });
-  await page.route('https://mcp.moorish.cloud/**', (r) => r.fulfill({ contentType: 'application/json', body: '{"jsonrpc":"2.0","id":1,"result":{"tools":[]}}' }));
-  await page.route('https://moorishtimes.com/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: FORM }));
+  await page.route('**/*', (r) => r.fulfill(r.request().url().endsWith('/mcp/tools')
+    ? { contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: TOOLS }
+    : { contentType: 'text/html; charset=utf-8', body: body + '<script>' + SCRIPT + '</script>' }));
   await page.goto(url);
-  await page.addScriptTag({ path: SCRIPT });
+  await page.waitForFunction(async () => (await document.modelContext.getTools()).some((t) => t.name === 'search'));
   return page;
 }
 
-const call = (page, input) =>
-  page.evaluate(async (input) => {
-    const t = window.__tools.fill_contact_form;
-    if (!t) throw new Error('fill_contact_form not registered');
-    const events = [];
-    for (const id of ['Contact-Topic', 'Contact-Email', 'Contact-Message']) {
-      for (const type of ['input', 'change']) document.getElementById(id).addEventListener(type, () => events.push(id + ':' + type));
-    }
-    let sent = false;
-    document.getElementById('wf-form-Contact-Form').addEventListener('submit', (e) => { sent = true; e.preventDefault(); });
-    const result = await t.execute(input);
-    return {
-      result, events, sent,
-      annotations: t.annotations, description: t.description,
-      topic: document.getElementById('Contact-Topic').value,
-      email: document.getElementById('Contact-Email').value,
-      message: document.getElementById('Contact-Message').value,
-      name: document.getElementById('Contact-Name').value,
-    };
-  }, input);
+const fillThen = (page, outcome) => page.evaluate(async (outcome) => {
+  const tool = (await document.modelContext.getTools()).find((t) => t.name === 'fill_contact_form');
+  const form = document.getElementById('wf-form-Contact-Form');
+  let submits = 0;
+  form.addEventListener('submit', () => { submits += 1; });
+  const answer = document.modelContext.executeTool(tool, { 'Contact-Topic': 'Correction', 'Contact-Email': 'a@b.co', 'Contact-Message': 'Date fausse à la ligne 3' });
+  await new Promise((r) => setTimeout(r, 500));
+  const before = { submits, topic: form.elements['Contact-Topic'].value, message: form.elements['Contact-Message'].value };
+  form.querySelector('[type=submit]').click();
+  document.querySelector(outcome).style.display = 'block';
+  return { before, answer: JSON.parse(await answer) };
+}, outcome);
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--enable-features=WebMCP'] });
   try {
-    let page = await open(browser, 'https://moorishtimes.com/contact');
-    const r = await call(page, { topic: 'correction', email: 'a@b.co', message: 'Date fausse à la ligne 3' });
-    assert.equal(r.result.filled, true);
-    assert.match(r.result.next, /reCAPTCHA and presses Send/);
-    assert.equal(r.topic, 'Correction');
-    assert.equal(r.email, 'a@b.co');
-    assert.equal(r.message, 'Date fausse à la ligne 3');
-    assert.equal(r.name, '');
-    assert.equal(r.sent, false, 'never submits');
-    for (const e of ['Contact-Topic:input', 'Contact-Topic:change', 'Contact-Message:input', 'Contact-Message:change']) assert.ok(r.events.includes(e), e);
-    assert.equal(r.annotations.readOnlyHint, false);
-    assert.match(r.description, /send_to_newsroom/);
-    assert.match(r.description, /auth\.md/);
-    await page.close();
+    let page = await open(browser, 'https://moorishtimes.com/contact', FORM);
+    const sent = await fillThen(page, '.w-form-done');
+    assert.deepEqual(sent.before, { submits: 0, topic: 'Correction', message: 'Date fausse à la ligne 3' });
+    assert.equal(sent.answer.sent, true);
 
-    page = await open(browser, 'https://moorishtimes.com/en/contact');
-    const named = await call(page, { topic: 'story', email: 'a@b.co', message: 'Tip', name: 'Nadia' });
-    assert.equal(named.result.filled, true);
-    assert.equal(named.topic, 'Story');
-    assert.equal(named.name, 'Nadia');
-    await page.close();
+    page = await open(browser, 'https://moorishtimes.com/contact', FORM);
+    assert.equal((await fillThen(page, '.w-form-fail')).answer.sent, false);
 
-    page = await open(browser, 'https://moorishtimes.com/news/x');
-    const off = await call(page, { topic: 'other', email: 'a@b.co', message: 'Bonjour' });
-    assert.equal(off.result.filled, false);
-    assert.equal(off.result.url, 'https://moorishtimes.com/contact');
-    assert.match(off.result.next, /call fill_contact_form again/);
-    await page.close();
-
-    page = await open(browser, 'https://moorishtimes.com/en/articles/x');
-    const offEn = await call(page, { topic: 'other', email: 'a@b.co', message: 'Hello' });
-    assert.equal(offEn.result.url, 'https://moorishtimes.com/en/contact');
+    for (const [at, url] of [['/news/x', '/contact'], ['/en/articles/x', '/en/contact'], ['/ar/news/x', '/ar/contact']]) {
+      page = await open(browser, 'https://moorishtimes.com' + at, '<!doctype html><title>x</title>');
+      const off = await page.evaluate(async () => {
+        const tool = (await document.modelContext.getTools()).find((t) => t.name === 'fill_contact_form');
+        return JSON.parse(await document.modelContext.executeTool(tool, {}));
+      });
+      assert.equal(off.url, 'https://moorishtimes.com' + url);
+    }
     console.log('fill_contact_form: all checks passed');
   } finally {
     await browser.close();
